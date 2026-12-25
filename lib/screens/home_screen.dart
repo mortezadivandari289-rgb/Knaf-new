@@ -146,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('کناف'),
+        title: const Text('ایران سقف'),
         actions: [
           IconButton(
             tooltip: 'خروج از حساب',
