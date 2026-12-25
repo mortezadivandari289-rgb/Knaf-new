@@ -99,11 +99,13 @@ class OrderStore extends ChangeNotifier {
             }
             continue;
           }
+          var itemStatusChanged = false;
           if (!Session.instance.isSeller) {
             final oldItems = {for (final item in old.items) item.id: item};
             for (final item in order.items) {
               final previousItem = oldItems[item.id];
               if (previousItem != null && previousItem.status != item.status) {
+                itemStatusChanged = true;
                 final label = switch (item.status) {
                   OrderItemStatus.pending => 'در انتظار آماده‌سازی',
                   OrderItemStatus.preparing => 'در حال آماده‌سازی',
@@ -132,7 +134,7 @@ class OrderStore extends ChangeNotifier {
               OrderStatus.priced => 'قیمت سفارش ${order.orderNumber} آماده شد.',
               OrderStatus.preparing => 'آماده‌سازی سفارش ${order.orderNumber} شروع شد.',
               OrderStatus.ready => 'سفارش ${order.orderNumber} آماده تحویل است.',
-              OrderStatus.delivered => 'سفارش ${order.orderNumber} تحویل شد.',
+              OrderStatus.delivered => itemStatusChanged ? null : 'سفارش ${order.orderNumber} تحویل شد.',
               _ => null,
             };
             if (message != null) {
