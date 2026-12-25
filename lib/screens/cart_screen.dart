@@ -5,6 +5,7 @@ import '../models/cart_line.dart';
 import '../services/order_store.dart';
 import '../utils/jalali_format.dart';
 import 'orders_screen.dart';
+import '../widgets/app_dialogs.dart';
 
 class CartScreen extends StatefulWidget {
   final List<CartLine> cartItems;
@@ -37,7 +38,7 @@ class _CartScreenState extends State<CartScreen> {
     widget.onRequestedAtChanged(index, DateTime(date.year, date.month, date.day));
   }
 
-  void _submitOrder() {
+  Future<void> _removeItem(int index) async {\n    final itemName = widget.cartItems[index].product.name;\n    final confirmed = await AppDialogs.confirm(\n      context,\n      title: 'حذف کالا',\n      message: 'کالای «$itemName» از سبد خرید حذف شود؟',\n      confirmText: 'حذف',\n      destructive: true,\n    );\n    if (confirmed && mounted) {\n      widget.onRemove(index);\n      AppDialogs.success(context, 'کالا از سبد خرید حذف شد');\n    }\n  }\n\n  void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
     final note = _noteCtrl.text.trim();
     final order = OrderStore.instance.createOrderFromCart(
@@ -72,7 +73,7 @@ class _CartScreenState extends State<CartScreen> {
                 Row(children: [
                   Expanded(child: Text(line.product.name, style: const TextStyle(fontWeight: FontWeight.w600))),
                   IconButton(icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                    onPressed: () => widget.onRemove(index)),
+                    onPressed: () => _removeItem(index)),
                 ]),
                 Text(line.product.code.isEmpty ? line.product.category : '${line.product.code} · ${line.product.category}'),
                 Row(children: [
