@@ -95,9 +95,19 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             stock: stockValue,
             lowStockThreshold: thresholdValue,
           ));
-          if (mounted) AppDialogs.success(context, 'اطلاعات و موجودی کالا ذخیره شد.');
+          if (mounted) {
+            AppDialogs.success(
+              context,
+              ProductStore.instance.isCloudEnabled
+                  ? 'اطلاعات و موجودی کالا ذخیره و همگام‌سازی شد.'
+                  : 'اطلاعات روی همین دستگاه ذخیره شد.',
+            );
+          }
         } catch (_) {
-          if (mounted) AppDialogs.error(context, 'ذخیره موجودی انجام نشد. اتصال و تنظیمات پایگاه داده را بررسی کنید.');
+          if (mounted) AppDialogs.error(
+            context,
+            'اطلاعات روی دستگاه ذخیره شد، اما همگام‌سازی ابری ناموفق بود. اتصال و تنظیمات پایگاه داده را بررسی کنید.',
+          );
         }
       }
       if (mounted) setState(() {});
