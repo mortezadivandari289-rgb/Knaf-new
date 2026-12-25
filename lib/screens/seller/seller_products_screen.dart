@@ -150,9 +150,24 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
               ),
             );
             if (ok == true && ctrl.text.trim().isNotEmpty) {
-              await ProductStore.instance.addCategory(ctrl.text);
+              final newCategory = ctrl.text.trim();
+              await ProductStore.instance.addCategory(newCategory);
               setDialogState(() {});
               if (mounted) AppDialogs.success(context, 'گروه اضافه شد');
+              if (dialogContext.mounted) {
+                final addChild = await showDialog<bool>(
+                  context: dialogContext,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('افزودن زیرگروه'),
+                    content: Text('برای گروه «$newCategory» زیرگروه هم اضافه می‌کنید؟'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('فعلاً نه')),
+                      ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بله، افزودن')),
+                    ],
+                  ),
+                );
+                if (addChild == true) await addSub(newCategory);
+              }
             }
             ctrl.dispose();
           }
