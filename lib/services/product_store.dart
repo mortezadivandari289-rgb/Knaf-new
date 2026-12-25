@@ -1,16 +1,67 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import '../models/product.dart';
-import '../data/catalog_products.dart';
 
 class ProductStore extends ChangeNotifier {
-  ProductStore._() {
-    _products = List<Product>.from(catalogProducts);
-  }
+  ProductStore._();
   static final ProductStore instance = ProductStore._();
 
-  late List<Product> _products;
+  List<Product> _products = [];
+  bool loaded = false;
 
   List<Product> get products => List.unmodifiable(_products);
+
+  Future<void> ensureLoaded() async {
+    if (loaded) return;
+    final parts = [
+      'assets/catalog/part0.csv',
+      'assets/catalog/part1.csv',
+      'assets/catalog/part2.csv',
+      'assets/catalog/part3.csv',
+    ];
+    final buffer = StringBuffer();
+    for (var i = 0; i < parts.length; i++) {
+      final raw = await rootBundle.loadString(parts[i]);
+      final lines = raw.split('\n');
+      for (final line in lines) {
+        final t = line.trim();
+        if (t.isEmpty) continue;
+        if (i > 0 && t.startsWith('id,')) continue; // skip header on later parts if present
+        buffer.writeln(t);
+      }
+    }
+    _products = _parseCsv(buffer.toString());
+    loaded = true;
+    notifyListeners();
+  }
+
+  List<Product> _parseCsv(String raw) {
+    final out = <Product>[];
+    final lines = raw.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i].trim();
+      if (line.isEmpty || line.startsWith('id,')) continue;
+      final cols = _splitCsv(line);
+      if (cols.length < 5) continue;
+      out.add(Product(
+        id: cols[0],
+        name: cols[1],
+        code: cols[2],
+        category: cols[3].isEmpty ? 'سایر' : cols[3],
+        subCategory: cols[4].isEmpty ? 'عمومی' : cols[4],
+        price: 0,
+        description: '',
+        stock: 0,
+        isAvailable: true,
+      ));
+    }
+    return out;
+  }
+
+  List<String> _splitCsv(String line) {
+    // simple CSV (no quoted commas in our data)
+    return line.split(',');
+  }
 
   List<String> get mainCategories {
     final set = <String>{};
