@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import '../models/product.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
+import 'orders_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,11 +38,22 @@ class _HomeScreenState extends State<HomeScreen> {
         onAddToCart: _addToCart,
         cartCount: _cart.length,
         onCartTap: () => setState(() => _currentIndex = 1),
+        onOrdersTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const OrdersScreen()),
+          );
+        },
       ),
       CartScreen(
         cartItems: _cart,
         onRemove: (index) {
           setState(() => _cart.removeAt(index));
+        },
+        onOrderPlaced: () {
+          setState(() {
+            _cart.clear();
+            _currentIndex = 0;
+          });
         },
       ),
       const ProfileScreen(),
@@ -87,12 +99,14 @@ class _ProductsPage extends StatelessWidget {
   final void Function(Product) onAddToCart;
   final int cartCount;
   final VoidCallback onCartTap;
+  final VoidCallback onOrdersTap;
 
   const _ProductsPage({
     required this.products,
     required this.onAddToCart,
     required this.cartCount,
     required this.onCartTap,
+    required this.onOrdersTap,
   });
 
   @override
@@ -102,6 +116,11 @@ class _ProductsPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('کناف'),
         actions: [
+          IconButton(
+            tooltip: 'سفارش‌های من',
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: onOrdersTap,
+          ),
           IconButton(
             icon: Badge(
               isLabelVisible: cartCount > 0,
@@ -145,7 +164,7 @@ class _ProductsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'محصولات کناف را مشاهده و سفارش دهید',
+                  'سفارش بدهید؛ فروشنده قیمت می‌دهد؛ شما تأیید نهایی کنید',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Colors.white.withOpacity(0.9),
                       ),
@@ -160,14 +179,9 @@ class _ProductsPage extends StatelessWidget {
               children: [
                 Text(
                   'محصولات',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                TextButton(
-                  onPressed: () {},
-                  child: const Text('مشاهده همه'),
-                ),
+                TextButton(onPressed: () {}, child: const Text('مشاهده همه')),
               ],
             ),
           ),
@@ -200,10 +214,7 @@ class _ProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onAdd;
 
-  const _ProductCard({
-    required this.product,
-    required this.onAdd,
-  });
+  const _ProductCard({required this.product, required this.onAdd});
 
   String _formatPrice(double price) {
     final str = price.toStringAsFixed(0);
@@ -226,11 +237,7 @@ class _ProductCard extends StatelessWidget {
             flex: 3,
             child: Container(
               color: AppColors.primaryLight.withOpacity(0.4),
-              child: const Icon(
-                Icons.inventory_2_outlined,
-                size: 48,
-                color: AppColors.primaryDark,
-              ),
+              child: const Icon(Icons.inventory_2_outlined, size: 48, color: AppColors.primaryDark),
             ),
           ),
           Expanded(
@@ -252,10 +259,7 @@ class _ProductCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     product.category,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.grey,
-                          fontSize: 12,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey, fontSize: 12),
                   ),
                   const Spacer(),
                   Text(
