@@ -37,32 +37,79 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
   Future<void> _add() async {
     final name = TextEditingController();
     final code = TextEditingController();
-    final cat = TextEditingController(text: _main ?? '');
-    final sub = TextEditingController(text: 'عمومی');
     final unit = TextEditingController(text: 'عدد');
     final desc = TextEditingController();
+    final categories = ProductStore.instance.mainCategories;
+    String? selectedCategory = _main != null && categories.contains(_main)
+        ? _main
+        : (categories.isNotEmpty ? categories.first : null);
+    var subCategories = selectedCategory == null
+        ? <String>[]
+        : ProductStore.instance.subCategoriesOf(selectedCategory!);
+    String? selectedSubCategory = subCategories.isNotEmpty
+        ? (subCategories.contains('عمومی') ? 'عمومی' : subCategories.first)
+        : 'عمومی';
+
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('افزودن کالا'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'نام کالا')),
-            TextField(controller: code, decoration: const InputDecoration(labelText: 'کد کالا')),
-            TextField(controller: cat, decoration: const InputDecoration(labelText: 'گروه اصلی')),
-            TextField(controller: sub, decoration: const InputDecoration(labelText: 'گروه فرعی')),
-            TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
-            TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
-          ]),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('افزودن کالا'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: name, decoration: const InputDecoration(labelText: 'نام کالا')),
+              TextField(controller: code, decoration: const InputDecoration(labelText: 'کد کالا')),
+              const SizedBox(height: 8),
+              if (categories.isEmpty)
+                const Text('ابتدا از بخش مدیریت گروه‌ها یک گروه اصلی بسازید.')
+              else
+                DropdownButtonFormField<String>(
+                  value: selectedCategory,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'گروه اصلی'),
+                  items: categories.map((value) => DropdownMenuItem(
+                    value: value, child: Text(value, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setDialogState(() {
+                      selectedCategory = value;
+                      subCategories = ProductStore.instance.subCategoriesOf(value);
+                      selectedSubCategory = subCategories.contains('عمومی')
+                          ? 'عمومی'
+                          : (subCategories.isNotEmpty ? subCategories.first : 'عمومی');
+                    });
+                  },
+                ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: selectedSubCategory ?? 'عمومی',
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'گروه فرعی / دسته‌بندی'),
+                items: (subCategories.isEmpty ? <String>['عمومی'] : subCategories)
+                    .map((value) => DropdownMenuItem(
+                      value: value, child: Text(value, overflow: TextOverflow.ellipsis),
+                    )).toList(),
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => selectedSubCategory = value);
+                },
+              ),
+              TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
+              TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+            ElevatedButton(
+              onPressed: categories.isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: const Text('افزودن'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
-        ],
       ),
     );
     if (ok == true) {
-      if (name.text.trim().isEmpty || cat.text.trim().isEmpty) {
+      if (name.text.trim().isEmpty || selectedCategory == null) {
         if (mounted) AppDialogs.error(context, 'نام کالا و گروه اصلی الزامی است');
       } else {
         try {
@@ -70,8 +117,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             id: 'prd_${DateTime.now().microsecondsSinceEpoch}',
             name: name.text.trim(),
             code: code.text.trim(),
-            category: cat.text.trim(),
-            subCategory: sub.text.trim().isEmpty ? 'عمومی' : sub.text.trim(),
+            category: selectedCategory!,
+            subCategory: selectedSubCategory ?? 'عمومی',
             unit: unit.text.trim().isEmpty ? 'عدد' : unit.text.trim(),
             description: desc.text.trim(),
           ));
@@ -81,7 +128,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
         }
       }
     }
-    name.dispose(); code.dispose(); cat.dispose(); sub.dispose(); unit.dispose(); desc.dispose();
+    name.dispose(); code.dispose(); unit.dispose(); desc.dispose();
   }
 
   Future<void> _manageCategories() async {
