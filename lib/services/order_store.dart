@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../models/order.dart';
 import '../models/product.dart';
+import 'notification_service.dart';
 
-/// ذخیره موقت سفارش‌ها (تا اتصال کامل Supabase)
 class OrderStore extends ChangeNotifier {
   OrderStore._();
   static final OrderStore instance = OrderStore._();
@@ -18,11 +18,7 @@ class OrderStore extends ChangeNotifier {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   List<Order> ordersForSeller() =>
-      List<Order>.from(_orders)
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-  List<Order> get pendingPricing =>
-      _orders.where((o) => o.status == OrderStatus.pendingPrice).toList();
+      List<Order>.from(_orders)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   void clearBanner() {
     _bannerMessage = null;
@@ -32,6 +28,11 @@ class OrderStore extends ChangeNotifier {
   void _showBanner(String message) {
     _bannerMessage = message;
     notifyListeners();
+  }
+
+  Future<void> _notify(String title, String body) async {
+    _showBanner(body);
+    await NotificationService.instance.show(title: title, body: body);
   }
 
   String _nextOrderNumber() {
@@ -70,15 +71,19 @@ class OrderStore extends ChangeNotifier {
       createdAt: DateTime.now(),
     );
     _orders.insert(0, order);
-    _showBanner('سفارش ${order.orderNumber} ثبت شد. منتظر قیمت‌گذاری فروشنده باشید.');
+    _notify(
+      'سفارش جدید',
+      'سفارش ${order.orderNumber} ثبت شد. منتظر قیمت‌گذاری فروشنده.',
+    );
     notifyListeners();
     return order;
   }
 
+  /// فروشنده برای هر قلم قیمت واحد می‌دهد + روز و ساعت تحویل
   Order? sellerQuote({
     required String orderId,
-    required double quotedTotal,
-    required int prepHours,
+    required List<OrderItem> pricedItems,
+    required DateTime deliveryAt,
     String? sellerNote,
     String? sellerId,
   }) {
@@ -87,41 +92,30 @@ class OrderStore extends ChangeNotifier {
     final current = _orders[index];
     if (current.status != OrderStatus.pendingPrice) return null;
 
+    double total = 0;
+    for (final item in pricedItems) {
+      total += (item.unitPrice ?? 0) * item.quantity;
+    }
+
     final updated = current.copyWith(
       status: OrderStatus.priced,
-      quotedTotal: quotedTotal,
-      prepHours: prepHours,
+      items: pricedItems,
+      quotedTotal: total,
+      deliveryAt: deliveryAt,
       sellerNote: sellerNote,
       quotedAt: DateTime.now(),
+      sellerId: sellerId,
     );
-    _orders[index] = Order(
-      id: updated.id,
-      orderNumber: updated.orderNumber,
-      customerId: updated.customerId,
-      customerName: updated.customerName,
-      sellerId: sellerId ?? updated.sellerId,
-      status: updated.status,
-      items: updated.items,
-      estimatedTotal: updated.estimatedTotal,
-      quotedTotal: updated.quotedTotal,
-      prepHours: updated.prepHours,
-      sellerNote: updated.sellerNote,
-      quotedAt: updated.quotedAt,
-      customerConfirmedAt: updated.customerConfirmedAt,
-      customerNote: updated.customerNote,
-      createdAt: updated.createdAt,
-    );
-    _showBanner(
-      'سفارش ${updated.orderNumber}: قیمت ${quotedTotal.toStringAsFixed(0)} تومان — منتظر تأیید مشتری',
+    _orders[index] = updated;
+    _notify(
+      'قیمت سفارش آماده شد',
+      'سفارش ${updated.orderNumber}: ${total.toStringAsFixed(0)} تومان — منتظر تأیید مشتری',
     );
     notifyListeners();
-    return _orders[index];
+    return updated;
   }
 
-  Order? customerConfirm({
-    required String orderId,
-    String? customerNote,
-  }) {
+  Order? customerConfirm({required String orderId, String? customerNote}) {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
     final current = _orders[index];
@@ -133,7 +127,7 @@ class OrderStore extends ChangeNotifier {
       customerNote: customerNote,
     );
     _orders[index] = updated;
-    _showBanner('سفارش ${updated.orderNumber} تأیید نهایی شد.');
+    _notify('تأیید نهایی', 'سفارش ${updated.orderNumber} توسط مشتری تأیید شد.');
     notifyListeners();
     return updated;
   }
@@ -142,16 +136,8 @@ class OrderStore extends ChangeNotifier {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
     _orders[index] = _orders[index].copyWith(status: status);
-    _showBanner('وضعیت سفارش ${_orders[index].orderNumber}: ${status.sellerLabel}');
+    _notify('وضعیت سفارش', '${_orders[index].orderNumber}: ${status.sellerLabel}');
     notifyListeners();
     return _orders[index];
-  }
-
-  Order? getById(String id) {
-    try {
-      return _orders.firstWhere((o) => o.id == id);
-    } catch (_) {
-      return null;
-    }
   }
 }
