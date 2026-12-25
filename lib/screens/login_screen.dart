@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 import '../navigation/app_nav.dart';
 import '../widgets/exit_confirmation_scope.dart';
+
+const _navy = Color(0xFF07172D);
+const _navyMid = Color(0xFF0A2B4B);
+const _cyan = Color(0xFF5AD6E8);
+const _cyanLight = Color(0xFFB7F5F8);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -34,137 +38,316 @@ class _LoginScreenState extends State<LoginScreen> {
     goHomeAfterLogin(asSeller: _asSeller);
   }
 
+  InputDecoration _inputDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: const Color(0xFF1686A5)),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      labelStyle: const TextStyle(color: Color(0xFF607887), fontSize: 13),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: Color(0xFFD8E6EC)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: Color(0xFFD8E6EC)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: Color(0xFF1686A5), width: 1.7),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ExitConfirmationScope(
       child: Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 32),
-                Center(
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(Icons.storefront_rounded, size: 44, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'ورود به کناف',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                if (pendingOrderId != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'پس از ورود به سفارش مربوط به اعلان هدایت می‌شوید',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.primaryDark, fontSize: 13),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ChoiceChip(
-                        label: const Text('مشتری'),
-                        selected: !_asSeller,
-                        onSelected: (_) => setState(() => _asSeller = false),
-                        selectedColor: AppColors.primaryLight,
+        backgroundColor: _navy,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: CustomPaint(painter: _LoginArchitecturePainter())),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight - 52),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Container(
+                              width: 112,
+                              height: 112,
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(29),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [_cyanLight, _cyan, Color(0xFF126C96)],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(color: _cyan.withOpacity(.22), blurRadius: 28, spreadRadius: 1),
+                                  const BoxShadow(color: Colors.black26, blurRadius: 18, offset: Offset(0, 9)),
+                                ],
+                              ),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF09233D),
+                                  borderRadius: BorderRadius.circular(25),
+                                  border: Border.all(color: _cyanLight.withOpacity(.55)),
+                                ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    const Positioned(
+                                      top: 8,
+                                      child: Icon(Icons.roofing_rounded, color: _cyan, size: 23),
+                                    ),
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 13),
+                                      child: Row(
+                                        textDirection: TextDirection.ltr,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text('I', style: TextStyle(fontSize: 57, height: 1, fontWeight: FontWeight.w900, color: _cyan, letterSpacing: -2)),
+                                          Text('S', style: TextStyle(fontSize: 57, height: 1, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -2)),
+                                        ],
+                                      ),
+                                    ),
+                                    const Positioned(
+                                      bottom: 7,
+                                      child: Text('IRAN SAGHF', style: TextStyle(color: _cyanLight, fontSize: 7, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 19),
+                          const Text(
+                            'ایران سقف',
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(fontSize: 29, height: 1.4, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                          const SizedBox(height: 7),
+                          const Text(
+                            'مدیریت هوشمند سفارش و فروش',
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(fontSize: 14, color: Color(0xFFD8EAF3), fontWeight: FontWeight.w500),
+                          ),
+                          const SizedBox(height: 25),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(19, 21, 19, 19),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4F9FC),
+                              borderRadius: BorderRadius.circular(25),
+                              border: Border.all(color: _cyanLight.withOpacity(.55), width: 1),
+                              boxShadow: const [
+                                BoxShadow(color: Colors.black26, blurRadius: 24, offset: Offset(0, 12)),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'ورود به حساب کاربری',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF102B43)),
+                                ),
+                                if (pendingOrderId != null) ...[
+                                  const SizedBox(height: 9),
+                                  Text(
+                                    'پس از ورود به سفارش مربوط به اعلان هدایت می‌شوید',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: const Color(0xFF087FA7), fontSize: 12),
+                                  ),
+                                ],
+                                const SizedBox(height: 19),
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE5EEF3),
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _RoleButton(
+                                          title: 'مشتری',
+                                          icon: Icons.person_outline_rounded,
+                                          selected: !_asSeller,
+                                          onTap: () => setState(() => _asSeller = false),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Expanded(
+                                        child: _RoleButton(
+                                          title: 'فروشنده',
+                                          icon: Icons.storefront_outlined,
+                                          selected: _asSeller,
+                                          onTap: () => setState(() => _asSeller = true),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 19),
+                                TextFormField(
+                                  controller: _phoneController,
+                                  keyboardType: TextInputType.phone,
+                                  textDirection: TextDirection.ltr,
+                                  textAlign: TextAlign.left,
+                                  decoration: _inputDecoration(label: 'شماره موبایل', icon: Icons.phone_android_rounded),
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) return 'شماره موبایل را وارد کنید';
+                                    if (value.length < 10) return 'شماره موبایل معتبر نیست';
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 13),
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  decoration: _inputDecoration(
+                                    label: 'رمز عبور',
+                                    icon: Icons.lock_outline_rounded,
+                                    suffix: IconButton(
+                                      icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF607887)),
+                                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                    ),
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) return 'رمز عبور را وارد کنید';
+                                    if (value.length < 4) return 'رمز عبور کوتاه است';
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 20),
+                                SizedBox(
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading ? null : _login,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF087FA7),
+                                      foregroundColor: Colors.white,
+                                      elevation: 3,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(width: 23, height: 23, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.4))
+                                        : Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(_asSeller ? Icons.storefront_rounded : Icons.login_rounded, size: 20),
+                                              const SizedBox(width: 9),
+                                              Text(_asSeller ? 'ورود فروشنده' : 'ورود مشتری', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                            ],
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 17),
+                          const Text(
+                            'برای تست: هر شماره و رمزی کافی است',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF91AFC2), fontSize: 11),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ChoiceChip(
-                        label: const Text('فروشنده'),
-                        selected: _asSeller,
-                        onSelected: (_) => setState(() => _asSeller = true),
-                        selectedColor: AppColors.primaryLight,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.left,
-                  decoration: const InputDecoration(
-                    labelText: 'شماره موبایل',
-                    hintText: '0912xxxxxxx',
-                    prefixIcon: Icon(Icons.phone_android_rounded),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'شماره موبایل را وارد کنید';
-                    if (value.length < 10) return 'شماره موبایل معتبر نیست';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: 'رمز عبور',
-                    hintText: '••••••••',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'رمز عبور را وارد کنید';
-                    if (value.length < 4) return 'رمز عبور کوتاه است';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _login,
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                          )
-                        : Text(_asSeller ? 'ورود فروشنده' : 'ورود مشتری'),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'برای تست: هر شماره و رمزی کافی است',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey),
-                ),
-              ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleButton extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RoleButton({required this.title, required this.icon, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? const Color(0xFF0B789D) : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: selected ? Colors.white : const Color(0xFF526B7C)),
+              const SizedBox(width: 6),
+              Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: selected ? Colors.white : const Color(0xFF526B7C))),
+            ],
           ),
         ),
       ),
-    ));
+    );
   }
+}
+
+class _LoginArchitecturePainter extends CustomPainter {
+  const _LoginArchitecturePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: [const Color(0x3338BBD7), Colors.transparent],
+      ).createShader(Rect.fromCircle(center: Offset(size.width * .78, size.height * .10), radius: size.width * .9));
+    canvas.drawRect(Offset.zero & size, glow);
+
+    final line = Paint()
+      ..color = const Color(0xFF8BDCE8).withOpacity(.10)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final roof = Path()
+      ..moveTo(-size.width * .08, size.height * .18)
+      ..lineTo(size.width * .50, size.height * .025)
+      ..lineTo(size.width * 1.08, size.height * .18)
+      ..moveTo(-size.width * .08, size.height * .23)
+      ..lineTo(size.width * .50, size.height * .075)
+      ..lineTo(size.width * 1.08, size.height * .23);
+    canvas.drawPath(roof, line);
+
+    final dots = Paint()..color = const Color(0xFF9AEAF0).withOpacity(.22);
+    for (var i = 0; i < 18; i++) {
+      final x = (i * 79.0) % size.width;
+      final y = (i * 137.0) % size.height;
+      canvas.drawCircle(Offset(x, y), i % 4 == 0 ? 1.5 : .8, dots);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
