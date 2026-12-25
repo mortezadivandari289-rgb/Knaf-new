@@ -157,10 +157,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           'سفارش‌های تکمیل‌شده',
         ];
         final icons = [
-          Icons.fiber_new_rounded,
-          Icons.hourglass_top_rounded,
-          Icons.inventory_2_outlined,
-          Icons.task_alt_rounded,
+          Icons.mark_email_unread_rounded,
+          Icons.price_check_rounded,
+          Icons.handyman_rounded,
+          Icons.verified_rounded,
         ];
         final colors = [
           AppColors.primary,
