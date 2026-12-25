@@ -77,6 +77,7 @@ class OrderRepository {
         'unit_price': it.unitPrice,
         'ready_at': it.readyAt?.toUtc().toIso8601String(),
         'customer_requested_at': it.customerRequestedAt?.toUtc().toIso8601String(),
+        'status': it.status.name,
         'sort_order': i,
       });
     }
@@ -107,6 +108,10 @@ class OrderRepository {
               customerRequestedAt: it['customer_requested_at'] != null
                   ? DateTime.tryParse(it['customer_requested_at'] as String)?.toLocal()
                   : null,
+              status: OrderItemStatus.values.firstWhere(
+                (s) => s.name == (it['status'] as String? ?? 'pending'),
+                orElse: () => OrderItemStatus.pending,
+              ),
             ),
           )
           .toList(),
