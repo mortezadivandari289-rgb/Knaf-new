@@ -4,6 +4,7 @@ import '../../models/order.dart';
 import '../../services/order_store.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/jalali_format.dart';
+import '../../widgets/app_dialogs.dart';
 
 /// قیمت‌گذاری: مقادیر تا ارسال موفق حفظ می‌شوند
 class SellerPricingScreen extends StatefulWidget {
@@ -99,7 +100,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final order = _order;
     if (order == null) return;
 
@@ -120,14 +121,25 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
       priced.add(order.items[i].copyWith(unitPrice: unit, readyAt: ready));
     }
 
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'ارسال قیمت به مشتری',
+      message: 'قیمت‌های واردشده برای مشتری ارسال شوند؟',
+      confirmText: 'ارسال قیمت',
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _error = null);
-    OrderStore.instance.sellerQuote(
+    final updated = OrderStore.instance.sellerQuote(
       orderId: order.id,
       pricedItems: priced,
       sellerNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
       sellerId: 'seller_demo',
     );
-    if (mounted) Navigator.of(context).pop();
+    if (updated != null && mounted) {
+      Navigator.of(context).pop();
+    } else if (mounted) {
+      AppDialogs.error(context, 'ارسال قیمت انجام نشد؛ سفارش را دوباره بررسی کنید');
+    }
   }
 
   @override
