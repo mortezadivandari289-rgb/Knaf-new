@@ -8,6 +8,7 @@ import '../login_screen.dart';
 import 'seller_pricing_screen.dart';
 import 'seller_products_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
+import '../../widgets/app_dialogs.dart';
 
 class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
@@ -49,7 +50,15 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
+            onPressed: () async {
+              final confirmed = await AppDialogs.confirm(
+                context,
+                title: 'خروج از حساب فروشنده',
+                message: 'آیا مطمئن هستید که می‌خواهید از حساب فروشنده خارج شوید؟',
+                confirmText: 'خروج',
+                destructive: true,
+              );
+              if (!confirmed || !context.mounted) return;
               Session.instance.logout();
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
