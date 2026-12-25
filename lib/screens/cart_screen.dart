@@ -4,7 +4,7 @@ import '../models/product.dart';
 import '../services/order_store.dart';
 import 'orders_screen.dart';
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   final List<Product> cartItems;
   final void Function(int index) onRemove;
   final VoidCallback? onOrderPlaced;
@@ -15,6 +15,19 @@ class CartScreen extends StatelessWidget {
     required this.onRemove,
     this.onOrderPlaced,
   });
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  final _noteCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
 
   String _formatPrice(double price) {
     final str = price.toStringAsFixed(0);
@@ -27,17 +40,21 @@ class CartScreen extends StatelessWidget {
   }
 
   double get _total {
-    return cartItems.fold(0.0, (sum, item) => sum + item.price);
+    return widget.cartItems.fold(0.0, (sum, item) => sum + item.price);
   }
 
-  void _submitOrder(BuildContext context) {
-    if (cartItems.isEmpty) return;
+  void _submitOrder() {
+    if (widget.cartItems.isEmpty) return;
+    final note = _noteCtrl.text.trim();
     final order = OrderStore.instance.createOrderFromCart(
       customerId: 'customer_demo',
       customerName: 'مشتری نمونه',
-      cartProducts: List.from(cartItems),
+      cartProducts: List.from(widget.cartItems),
+      customerNote: note.isEmpty ? null : note,
     );
-    onOrderPlaced?.call();
+    _noteCtrl.clear();
+    widget.onOrderPlaced?.call();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('سفارش ${order.orderNumber} ثبت شد — منتظر قیمت فروشنده'),
@@ -57,6 +74,7 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cartItems = widget.cartItems;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('سبد خرید')),
@@ -101,12 +119,12 @@ class CartScreen extends StatelessWidget {
                           ),
                           title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: Text(
-                            '${_formatPrice(item.price)} تومان',
-                            style: TextStyle(color: AppColors.primaryDark),
+                            item.code.isEmpty ? item.category : '${item.code} · ${item.category}',
+                            style: TextStyle(color: AppColors.grey, fontSize: 12),
                           ),
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                            onPressed: () => onRemove(index),
+                            onPressed: () => widget.onRemove(index),
                           ),
                         ),
                       );
@@ -128,12 +146,22 @@ class CartScreen extends StatelessWidget {
                   child: SafeArea(
                     child: Column(
                       children: [
+                        TextField(
+                          controller: _noteCtrl,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                            labelText: 'یادداشت برای فروشنده (اختیاری)',
+                            hintText: 'مثلاً آدرس، توضیحات خاص، زمان ترجیحی…',
+                            prefixIcon: Icon(Icons.note_alt_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('برآورد اولیه', style: Theme.of(context).textTheme.titleMedium),
+                            Text('تعداد اقلام', style: Theme.of(context).textTheme.titleMedium),
                             Text(
-                              '${_formatPrice(_total)} تومان',
+                              '${cartItems.length} قلم',
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                     color: AppColors.primaryDark,
                                     fontWeight: FontWeight.bold,
@@ -151,7 +179,7 @@ class CartScreen extends StatelessWidget {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: () => _submitOrder(context),
+                            onPressed: _submitOrder,
                             child: const Text('ثبت سفارش و ارسال به فروشنده'),
                           ),
                         ),
