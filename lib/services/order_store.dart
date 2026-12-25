@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import '../models/cart_line.dart';
 import 'notification_service.dart';
 import 'order_repository.dart';
+import 'supabase_service.dart';
+import 'session.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
@@ -12,6 +16,9 @@ class OrderStore extends ChangeNotifier {
   final List<Order> _orders = [];
   String? _bannerMessage;
   bool _loadedFromCloud = false;
+  RealtimeChannel? _realtimeChannel;
+  bool _refreshingRealtime = false;
+  bool _refreshAgain = false;
 
   List<Order> get orders => List.unmodifiable(_orders);
   String? get bannerMessage => _bannerMessage;
@@ -36,7 +43,95 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
-    await NotificationService.instance.show(title: title, body: body, orderId: orderId);
+  }
+
+  /// همگام‌سازی تغییرات سفارش از دستگاه‌های دیگر؛ اعلان فقط برای نقش مقصد
+  void startRealtimeSync() {
+    final client = SupabaseService.instance.client;
+    if (client == null || _realtimeChannel != null) return;
+
+    _realtimeChannel = client
+        .channel('knaf-orders-live')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'orders',
+          callback: (_) => unawaited(_refreshFromRealtime()),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'order_items',
+          callback: (_) => unawaited(_refreshFromRealtime()),
+        )
+        .subscribe();
+  }
+
+  Future<void> _refreshFromRealtime() async {
+    if (_refreshingRealtime) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshingRealtime = true;
+    try {
+      do {
+        _refreshAgain = false;
+        // فرصت می‌دهیم ردیف‌های اقلام سفارش نیز پس از ردیف اصلی ثبت شوند.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final remote = await OrderRepository.instance.fetchAll();
+        if (remote.isEmpty) continue;
+
+        final previous = {for (final order in _orders) order.id: order};
+        _orders
+          ..clear()
+          ..addAll(remote);
+        notifyListeners();
+
+        if (!Session.instance.isLoggedIn) continue;
+        for (final order in remote) {
+          final old = previous[order.id];
+          if (old == null) {
+            if (Session.instance.isSeller) {
+              await NotificationService.instance.show(
+                title: 'سفارش جدید',
+                body: 'سفارش ${order.orderNumber} از طرف مشتری ثبت شد.',
+                orderId: order.id,
+              );
+            }
+            continue;
+          }
+          if (old.status == order.status) continue;
+
+          if (Session.instance.isSeller &&
+              order.status == OrderStatus.confirmed) {
+            await NotificationService.instance.show(
+              title: 'تأیید سفارش توسط مشتری',
+              body: 'مشتری سفارش ${order.orderNumber} را تأیید کرد.',
+              orderId: order.id,
+            );
+          } else if (!Session.instance.isSeller) {
+            final message = switch (order.status) {
+              OrderStatus.priced => 'قیمت سفارش ${order.orderNumber} آماده شد.',
+              OrderStatus.preparing => 'آماده‌سازی سفارش ${order.orderNumber} شروع شد.',
+              OrderStatus.ready => 'سفارش ${order.orderNumber} آماده تحویل است.',
+              OrderStatus.delivered => 'سفارش ${order.orderNumber} تحویل شد.',
+              _ => null,
+            };
+            if (message != null) {
+              await NotificationService.instance.show(
+                title: 'به‌روزرسانی سفارش',
+                body: message,
+                orderId: order.id,
+              );
+            }
+          }
+        }
+      } while (_refreshAgain);
+    } catch (e, st) {
+      debugPrint('OrderStore realtime refresh: $e\\n$st');
+    } finally {
+      _refreshingRealtime = false;
+    }
   }
 
   Future<void> _persist(Order order) async {
