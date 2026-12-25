@@ -82,13 +82,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
       },
     );
     if (picked != null) {
-      setState(() {
-        _orderTime = picked;
-        _orderDate = DateTime(
-          _orderDate.year, _orderDate.month, _orderDate.day,
-          picked.hour, picked.minute,
-        );
-      });
+      setState(() => _orderTime = picked);
     }
   }
 
