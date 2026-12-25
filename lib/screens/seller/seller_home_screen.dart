@@ -57,13 +57,38 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(['سفارش‌ها', 'مدیریت کالاها', 'گزارش‌ها'][_selectedPage]),
+          toolbarHeight: 68,
+          backgroundColor: const Color(0xFF07172D),
+          foregroundColor: Colors.white,
+          title: Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF5AD6E8), width: 1.4),
+                  color: const Color(0xFF0A2B4B),
+                ),
+                alignment: Alignment.center,
+                child: const Text('IS', textDirection: TextDirection.ltr,
+                  style: TextStyle(color: Color(0xFFB7F5F8), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -1)),
+              ),
+              const SizedBox(width: 11),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('ایران سقف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                  Text(['پنل فروشنده · سفارش‌ها', 'پنل فروشنده · کالاها', 'پنل فروشنده · گزارش‌ها'][_selectedPage],
+                    style: const TextStyle(fontSize: 10, color: Color(0xFFB7DCE8), fontWeight: FontWeight.w500)),
+                ],
+              ),
+            ],
+          ),
           actions: [
-            IconButton(
-              tooltip: 'خروج از حساب فروشنده',
-              icon: const Icon(Icons.logout),
-              onPressed: _logout,
-            ),
+            IconButton(tooltip: 'خروج از حساب فروشنده', icon: const Icon(Icons.logout_rounded), onPressed: _logout),
+            const SizedBox(width: 4),
           ],
         ),
         body: IndexedStack(
@@ -143,13 +168,53 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
 
         return Column(
           children: [
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 12, 12, 5),
+              padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                  colors: [Color(0xFF0A3556), Color(0xFF07172D)]),
+                boxShadow: [BoxShadow(color: Color(0xFF07172D).withOpacity(.16), blurRadius: 16, offset: Offset(0, 7))],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('مدیریت سفارش‌ها', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 5),
+                        const Text('مدیریت هوشمند سفارش و فروش', style: TextStyle(color: Color(0xFFB7DCE8), fontSize: 11)),
+                        const SizedBox(height: 9),
+                        Row(children: [
+                          const Icon(Icons.receipt_long_rounded, color: Color(0xFF5AD6E8), size: 15),
+                          const SizedBox(width: 5),
+                          Text('مجموع ' + all.length.toString() + ' سفارش',
+                            style: const TextStyle(color: Color(0xFFB7F5F8), fontSize: 11, fontWeight: FontWeight.w700)),
+                        ]),
+                      ],
+                    ),
+                  ),
+                  Container(width: 54, height: 54,
+                    decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.12),
+                      borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF5AD6E8).withOpacity(.42))),
+                    child: const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF5AD6E8), size: 28)),
+                ],
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: TextField(
-                decoration: const InputDecoration(
-                  hintText: 'جستجو نام مشتری، شماره سفارش یا تاریخ شمسی',
-                  prefixIcon: Icon(Icons.search),
-                  isDense: true,
+                decoration: InputDecoration(
+                  hintText: 'جستجوی مشتری، شماره سفارش یا تاریخ شمسی',
+                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF1686A5)),
+                  isDense: true, filled: true, fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFD8E6EC))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFD8E6EC))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF1686A5), width: 1.5)),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
