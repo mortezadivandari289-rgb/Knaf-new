@@ -6,6 +6,7 @@ import '../services/product_store.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
 import 'orders_screen.dart';
+import '../widgets/exit_confirmation_scope.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -68,7 +69,8 @@ class _HomeScreenState extends State<HomeScreen> {
       const ProfileScreen(),
     ];
 
-    return Scaffold(
+    return ExitConfirmationScope(
+      child: Scaffold(
       body: pages[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
@@ -99,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildProductsPage() {
