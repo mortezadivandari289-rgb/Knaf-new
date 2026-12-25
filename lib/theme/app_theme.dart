@@ -1,29 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  // آبی آسمانی
-  static const Color primary = Color(0xFF4FC3F7);       // Sky Blue
-  static const Color primaryDark = Color(0xFF0288D1);   // Darker Sky
-  static const Color primaryLight = Color(0xFFB3E5FC);  // Light Sky
-
-  // طوسی
-  static const Color grey = Color(0xFF78909C);          // Blue Grey
+  static const Color primary = Color(0xFF4FC3F7);
+  static const Color primaryDark = Color(0xFF0288D1);
+  static const Color primaryLight = Color(0xFFB3E5FC);
+  static const Color grey = Color(0xFF78909C);
   static const Color greyLight = Color(0xFFCFD8DC);
   static const Color greyDark = Color(0xFF455A64);
-
-  // سفید و پس‌زمینه
   static const Color white = Color(0xFFFFFFFF);
   static const Color background = Color(0xFFF5F9FC);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color card = Color(0xFFFFFFFF);
-
-  // متن
   static const Color textPrimary = Color(0xFF263238);
   static const Color textSecondary = Color(0xFF607D8B);
   static const Color textOnPrimary = Color(0xFFFFFFFF);
-
-  // وضعیت‌ها
   static const Color success = Color(0xFF66BB6A);
   static const Color warning = Color(0xFFFFB74D);
   static const Color error = Color(0xFFEF5350);
@@ -31,12 +21,13 @@ class AppColors {
 }
 
 class AppTheme {
-  static ThemeData get lightTheme {
-    final baseTextTheme = GoogleFonts.vazirmatnTextTheme();
+  static const String fontFamily = 'Vazirmatn';
 
-    return ThemeData(
+  static ThemeData get lightTheme {
+    final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: fontFamily,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         primary: AppColors.primary,
@@ -45,13 +36,23 @@ class AppTheme {
         surface: AppColors.surface,
         error: AppColors.error,
       ),
+    );
+
+    return base.copyWith(
       scaffoldBackgroundColor: AppColors.background,
+      textTheme: base.textTheme.apply(
+        fontFamily: fontFamily,
+        bodyColor: AppColors.textPrimary,
+        displayColor: AppColors.textPrimary,
+      ),
+      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: fontFamily),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.white,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.vazirmatn(
+        titleTextStyle: const TextStyle(
+          fontFamily: fontFamily,
           fontSize: 18,
           fontWeight: FontWeight.w600,
           color: AppColors.white,
@@ -60,9 +61,7 @@ class AppTheme {
       cardTheme: CardTheme(
         color: AppColors.card,
         elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -71,10 +70,9 @@ class AppTheme {
           foregroundColor: AppColors.white,
           elevation: 2,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: GoogleFonts.vazirmatn(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -85,13 +83,8 @@ class AppTheme {
           foregroundColor: AppColors.primaryDark,
           side: const BorderSide(color: AppColors.primary),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: GoogleFonts.vazirmatn(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 16),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -110,8 +103,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
-        labelStyle: GoogleFonts.vazirmatn(color: AppColors.textSecondary),
-        hintStyle: GoogleFonts.vazirmatn(color: AppColors.grey),
+        labelStyle: const TextStyle(fontFamily: fontFamily, color: AppColors.textSecondary),
+        hintStyle: const TextStyle(fontFamily: fontFamily, color: AppColors.grey),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.white,
@@ -119,23 +112,6 @@ class AppTheme {
         unselectedItemColor: AppColors.grey,
         type: BottomNavigationBarType.fixed,
         elevation: 8,
-      ),
-      textTheme: baseTextTheme.copyWith(
-        displayLarge: baseTextTheme.displayLarge?.copyWith(color: AppColors.textPrimary),
-        displayMedium: baseTextTheme.displayMedium?.copyWith(color: AppColors.textPrimary),
-        displaySmall: baseTextTheme.displaySmall?.copyWith(color: AppColors.textPrimary),
-        headlineMedium: baseTextTheme.headlineMedium?.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-        titleLarge: baseTextTheme.titleLarge?.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
-        ),
-        titleMedium: baseTextTheme.titleMedium?.copyWith(color: AppColors.textPrimary),
-        bodyLarge: baseTextTheme.bodyLarge?.copyWith(color: AppColors.textPrimary),
-        bodyMedium: baseTextTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-        labelLarge: baseTextTheme.labelLarge?.copyWith(color: AppColors.textPrimary),
       ),
       visualDensity: VisualDensity.adaptivePlatformDensity,
     );
