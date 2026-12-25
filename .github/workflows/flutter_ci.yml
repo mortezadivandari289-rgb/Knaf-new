@@ -52,7 +52,7 @@ jobs:
     name: Build Android APK
     needs: analyze
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,7 +62,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -88,12 +87,4 @@ jobs:
         with:
           name: knaf-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 14
-
-      - name: Upload App Bundle (optional)
-        uses: actions/upload-artifact@v4
-        with:
-          name: knaf-android-aab
-          path: build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: ignore
           retention-days: 14
