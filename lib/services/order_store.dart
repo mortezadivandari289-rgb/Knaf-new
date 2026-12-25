@@ -99,6 +99,25 @@ class OrderStore extends ChangeNotifier {
             }
             continue;
           }
+          if (!Session.instance.isSeller) {
+            final oldItems = {for (final item in old.items) item.id: item};
+            for (final item in order.items) {
+              final previousItem = oldItems[item.id];
+              if (previousItem != null && previousItem.status != item.status) {
+                final label = switch (item.status) {
+                  OrderItemStatus.pending => 'در انتظار آماده‌سازی',
+                  OrderItemStatus.preparing => 'در حال آماده‌سازی',
+                  OrderItemStatus.ready => 'آماده شده',
+                  OrderItemStatus.completed => 'تکمیل شده',
+                };
+                await NotificationService.instance.show(
+                  title: 'به‌روزرسانی یک قلم کالا',
+                  body: '«${item.productName}» در سفارش ${order.orderNumber}: $label.',
+                  orderId: order.id,
+                );
+              }
+            }
+          }
           if (old.status == order.status) continue;
 
           if (Session.instance.isSeller &&
@@ -259,6 +278,31 @@ class OrderStore extends ChangeNotifier {
       'سفارش ${updated.orderNumber} توسط مشتری تأیید شد.',
       orderId: updated.id,
     );
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
+  Order? updateItemStatus({
+    required String orderId,
+    required String itemId,
+    required OrderItemStatus status,
+  }) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    final itemIndex = current.items.indexWhere((item) => item.id == itemId);
+    if (itemIndex < 0) return null;
+    final updatedItems = List<OrderItem>.from(current.items);
+    updatedItems[itemIndex] = updatedItems[itemIndex].copyWith(status: status);
+    final allCompleted = updatedItems.isNotEmpty &&
+        updatedItems.every((item) => item.status == OrderItemStatus.completed);
+    final updated = current.copyWith(
+      items: updatedItems,
+      status: allCompleted ? OrderStatus.delivered : current.status,
+    );
+    _orders[index] = updated;
+    _showBanner('وضعیت «${updatedItems[itemIndex].productName}» ثبت شد.');
     notifyListeners();
     _persist(updated);
     return updated;
