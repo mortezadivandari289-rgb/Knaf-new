@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../services/product_store.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_dialogs.dart';
 
 class SellerProductsScreen extends StatefulWidget {
   const SellerProductsScreen({super.key});
@@ -16,7 +17,18 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
   final _search = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    ProductStore.instance.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    ProductStore.instance.removeListener(_refresh);
     _search.dispose();
     super.dispose();
   }
@@ -28,6 +40,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     final sub = TextEditingController(text: p.subCategory);
     final unit = TextEditingController(text: p.unit);
     final desc = TextEditingController(text: p.description);
+    final stock = TextEditingController(text: p.stock.toString());
+    final threshold = TextEditingController(text: p.lowStockThreshold.toString());
 
     final ok = await showDialog<bool>(
       context: context,
@@ -43,6 +57,16 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
               TextField(controller: sub, decoration: const InputDecoration(labelText: 'گروه فرعی')),
               TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
               TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
+              TextField(
+                controller: stock,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: 'موجودی فعلی (${p.unit})'),
+              ),
+              TextField(
+                controller: threshold,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'هشدار کمبود موجودی در حداقل'),
+              ),
             ],
           ),
         ),
@@ -54,16 +78,38 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     );
 
     if (ok == true) {
-      ProductStore.instance.updateProduct(p.copyWith(
-        name: name.text.trim(),
-        code: code.text.trim(),
-        category: cat.text.trim(),
-        subCategory: sub.text.trim(),
-        unit: unit.text.trim(),
-        description: desc.text.trim(),
-      ));
-      setState(() {});
+      final stockValue = int.tryParse(stock.text.trim());
+      final thresholdValue = int.tryParse(threshold.text.trim());
+      if (stockValue == null || stockValue < 0 ||
+          thresholdValue == null || thresholdValue < 0) {
+        if (mounted) AppDialogs.error(context, 'موجودی و حد هشدار باید عدد صحیح نامنفی باشند.');
+      } else {
+        try {
+          await ProductStore.instance.updateProduct(p.copyWith(
+            name: name.text.trim(),
+            code: code.text.trim(),
+            category: cat.text.trim(),
+            subCategory: sub.text.trim(),
+            unit: unit.text.trim(),
+            description: desc.text.trim(),
+            stock: stockValue,
+            lowStockThreshold: thresholdValue,
+          ));
+          if (mounted) AppDialogs.success(context, 'اطلاعات و موجودی کالا ذخیره شد.');
+        } catch (_) {
+          if (mounted) AppDialogs.error(context, 'ذخیره موجودی انجام نشد. اتصال و تنظیمات پایگاه داده را بررسی کنید.');
+        }
+      }
+      if (mounted) setState(() {});
     }
+    name.dispose();
+    code.dispose();
+    cat.dispose();
+    sub.dispose();
+    unit.dispose();
+    desc.dispose();
+    stock.dispose();
+    threshold.dispose();
   }
 
   @override
@@ -153,8 +199,31 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                 final p = list[index];
                 return ListTile(
                   title: Text(p.name),
-                  subtitle: Text('${p.code} · ${p.category} / ${p.subCategory}'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${p.code} · ${p.category} / ${p.subCategory}'),
+                      Text('موجودی: ${p.stock} ${p.unit}'),
+                      if (p.stock <= p.lowStockThreshold)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.warning_amber_rounded,
+                                  size: 16, color: AppColors.error),
+                              const SizedBox(width: 4),
+                              Text('موجودی کم — حد هشدار: ${p.lowStockThreshold}',
+                                  style: TextStyle(
+                                      color: AppColors.error,
+                                      fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                   trailing: IconButton(
+                    tooltip: 'ویرایش موجودی و مشخصات',
                     icon: const Icon(Icons.edit),
                     onPressed: () => _edit(p),
                   ),
