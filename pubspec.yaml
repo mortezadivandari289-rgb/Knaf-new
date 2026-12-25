@@ -2,6 +2,7 @@ name: knaf
 description: اپلیکیشن مدیریت سفارش کناف - راست‌چین کامل
 publish_to: 'none'
 version: 0.5.0+25
+# CI validation for the unified seller tabs refresh.
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
