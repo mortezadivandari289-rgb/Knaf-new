@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../services/session.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
 
@@ -55,6 +56,7 @@ class ProfileScreen extends StatelessWidget {
             title: 'خروج از حساب',
             color: AppColors.error,
             onTap: () {
+              Session.instance.logout();
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
                 (route) => false,
