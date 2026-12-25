@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/order.dart';
 import '../services/order_store.dart';
 import '../theme/app_theme.dart';
@@ -46,16 +47,7 @@ class OrdersScreen extends StatelessWidget {
         builder: (context, _) {
           final orders = OrderStore.instance.ordersForCustomer(customerId);
           if (orders.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.receipt_long_outlined, size: 72, color: AppColors.greyLight),
-                  const SizedBox(height: 12),
-                  Text('هنوز سفارشی ندارید', style: TextStyle(color: AppColors.grey)),
-                ],
-              ),
-            );
+            return const Center(child: Text('هنوز سفارشی ندارید'));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(12),
@@ -71,10 +63,8 @@ class OrdersScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            order.orderNumber,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
+                          Text(order.orderNumber,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
@@ -93,11 +83,29 @@ class OrdersScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text('${order.totalQuantity} قلم · ${_formatPrice(order.quotedTotal ?? order.estimatedTotal)}'),
-                      if (order.prepHours != null) ...[
+                      ...order.items.map((item) {
+                        final line = item.unitPrice == null
+                            ? '${item.productName} × ${item.quantity}'
+                            : '${item.productName} × ${item.quantity} = ${_formatPrice(item.lineTotal)}';
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(line, style: const TextStyle(fontSize: 13)),
+                        );
+                      }),
+                      const SizedBox(height: 6),
+                      Text(
+                        'جمع: ${_formatPrice(order.quotedTotal ?? order.estimatedTotal)}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                      if (order.deliveryAt != null) ...[
                         const SizedBox(height: 4),
-                        Text('زمان آماده‌سازی: حدود ${order.prepHours} ساعت',
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                        Text(
+                          'زمان تحویل: ${DateFormat('yyyy/MM/dd – HH:mm').format(order.deliveryAt!)}',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        ),
                       ],
                       if (order.sellerNote != null && order.sellerNote!.isNotEmpty) ...[
                         const SizedBox(height: 4),
@@ -111,12 +119,6 @@ class OrdersScreen extends StatelessWidget {
                           child: ElevatedButton(
                             onPressed: () {
                               OrderStore.instance.customerConfirm(orderId: order.id);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('تأیید نهایی ثبت شد'),
-                                  backgroundColor: AppColors.success,
-                                ),
-                              );
                             },
                             child: const Text('تأیید نهایی سفارش'),
                           ),
