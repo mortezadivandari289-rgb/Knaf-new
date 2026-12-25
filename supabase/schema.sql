@@ -28,15 +28,11 @@ create table if not exists public.products (
   subcategory text not null default '',
   unit text not null default 'عدد',
   price numeric(14,0) not null default 0,
-  stock int not null default 0,
-  low_stock_threshold int not null default 5,
   is_active boolean not null default true,
   image_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
-alter table public.products add column if not exists low_stock_threshold int not null default 5;
 
 create table if not exists public.orders (
   id text primary key,
