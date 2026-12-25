@@ -14,7 +14,7 @@ class AppColors {
 
   // سفید و پس‌زمینه
   static const Color white = Color(0xFFFFFFFF);
-  static const Color background = Color(0xFFF5F9FC);   // خیلی روشن آبی-سفید
+  static const Color background = Color(0xFFF5F9FC);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color card = Color(0xFFFFFFFF);
 
@@ -57,7 +57,7 @@ class AppTheme {
           color: AppColors.white,
         ),
       ),
-      cardTheme: CardThemeData(
+      cardTheme: CardTheme(
         color: AppColors.card,
         elevation: 2,
         shape: RoundedRectangleBorder(
@@ -100,11 +100,11 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.greyLight),
+          borderSide: const BorderSide(color: AppColors.greyLight),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.greyLight),
+          borderSide: const BorderSide(color: AppColors.greyLight),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
