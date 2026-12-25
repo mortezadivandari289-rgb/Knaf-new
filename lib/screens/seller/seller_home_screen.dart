@@ -70,13 +70,16 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           index: _selectedPage,
           children: [
             _buildOrdersTab(),
-            const SellerProductsScreen(embedded: true),
+            SellerProductsScreen(key: ValueKey('seller-products-$_selectedPage'), embedded: true),
             const SellerReportsScreen(embedded: true),
           ],
         ),
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _selectedPage,
-          onTap: (index) => setState(() => _selectedPage = index),
+          onTap: (index) => setState(() {
+            if (index != _selectedPage) _query = '';
+            _selectedPage = index;
+          }),
           type: BottomNavigationBarType.fixed,
           items: const [
             BottomNavigationBarItem(
