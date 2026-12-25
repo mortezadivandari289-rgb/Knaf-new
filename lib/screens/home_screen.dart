@@ -94,7 +94,14 @@ class _HomeScreenState extends State<HomeScreen> {
       body: pages[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: (index) => setState(() {
+          if (index != _currentIndex) {
+            _main = null;
+            _sub = null;
+            _search.clear();
+          }
+          _currentIndex = index;
+        }),
         type: BottomNavigationBarType.fixed,
         items: [
           const BottomNavigationBarItem(
