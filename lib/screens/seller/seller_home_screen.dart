@@ -278,29 +278,26 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                   color: const Color(0xFF5AD6E8).withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                child: Icon(icons[index], color: const Color(0xFF70E1EC), size: 29),
+                                child: Icon(icons[index], color: const Color(0xFF70E1EC), size: 34),
                               ),
                             ),
-                            Positioned(
-                              top: 0,
-                              right: 0,
-                              child: Container(
-                                constraints: const BoxConstraints(minWidth: 27, minHeight: 27),
-                                alignment: Alignment.center,
-                                padding: const EdgeInsets.symmetric(horizontal: 7),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1388A8),
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(color: const Color(0xFF5AD6E8).withOpacity(0.20), blurRadius: 8, offset: const Offset(0, 3)),
-                                  ],
-                                ),
-                                child: Text(
-                                  '${lists[index].length}',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                            if (index != 3 && lists[index].isNotEmpty)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: Container(
+                                  width: 11,
+                                  height: 11,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFF4D5E),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: const Color(0xFF102B45), width: 1.5),
+                                    boxShadow: [
+                                      BoxShadow(color: const Color(0xFFFF4D5E).withOpacity(.45), blurRadius: 7),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
                             Positioned(
                               right: 0,
                               left: 0,
