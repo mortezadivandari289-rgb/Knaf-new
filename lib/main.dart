@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 import 'services/notification_service.dart';
+import 'services/supabase_service.dart';
+import 'services/order_store.dart';
 import 'navigation/app_nav.dart';
 
 Future<void> main() async {
@@ -13,6 +15,9 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
   await NotificationService.instance.init();
+  await SupabaseService.instance.init();
+  // اگر کلیدها تنظیم شده باشند، سفارش‌ها از ابر لود می‌شوند
+  await OrderStore.instance.loadFromCloud();
   runApp(const KnafApp());
 }
 
