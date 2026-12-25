@@ -192,7 +192,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'قیمت هر قلم را وارد کنید. فقط اگر قلمی در انبار نیست، گزینهٔ «آماده نیست» را بزنید (فقط تاریخ).',
+            'قیمت هر قلم را وارد کنید. در صورت نیاز می‌توانید تاریخ آماده‌سازی هر کالا را جداگانه تعیین کنید.',
             style: TextStyle(color: AppColors.grey, fontSize: 12),
           ),
           const SizedBox(height: 8),
@@ -231,8 +231,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('این قلم الان در انبار نیست'),
-                      subtitle: const Text('فقط تاریخ آماده‌سازی جدا'),
+                      title: const Text('تعیین تاریخ آماده‌سازی جداگانه'),
+                      subtitle: const Text('تاریخ آماده‌سازی این کالا با سفارش متفاوت است'),
                       value: _lateFlags[i],
                       onChanged: (v) => setState(() => _lateFlags[i] = v),
                     ),
