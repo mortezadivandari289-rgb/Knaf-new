@@ -14,8 +14,10 @@ class ProductStore extends ChangeNotifier {
   static final ProductStore instance = ProductStore._();
 
   List<Product> _products = [];
+  final List<String> _extraCategories = [];
 
   static const String _storageKey = 'knaf_products_v1';
+  static const String _categoriesKey = 'knaf_product_categories_v1';
 
   Future<void> _initialize() async {
     _load();
@@ -26,8 +28,14 @@ class ProductStore extends ChangeNotifier {
   Future<void> _loadLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _extraCategories
+        ..clear()
+        ..addAll(prefs.getStringList(_categoriesKey) ?? const <String>[]);
       final raw = prefs.getString(_storageKey);
-      if (raw == null || raw.isEmpty) return;
+      if (raw == null || raw.isEmpty) {
+        notifyListeners();
+        return;
+      }
       final rows = jsonDecode(raw) as List<dynamic>;
       final saved = rows.map((row) {
         final m = Map<String, dynamic>.from(row as Map);
@@ -74,6 +82,7 @@ class ProductStore extends ChangeNotifier {
       'unit': p.unit,
     }).toList();
     await prefs.setString(_storageKey, jsonEncode(rows));
+    await prefs.setStringList(_categoriesKey, _extraCategories);
   }
 
   void _load() {
@@ -127,7 +136,7 @@ class ProductStore extends ChangeNotifier {
   bool get isCloudEnabled => ProductRepository.instance.enabled;
 
   List<String> get mainCategories {
-    final set = <String>{for (final p in _products) p.category};
+    final set = <String>{..._extraCategories, for (final p in _products) p.category};
     final list = set.toList()..sort();
     return list;
   }
@@ -170,13 +179,61 @@ class ProductStore extends ChangeNotifier {
 
   Future<void> addProduct(Product product) async {
     _products.add(product);
+    if (!_extraCategories.contains(product.category)) {
+      _extraCategories.add(product.category);
+    }
     notifyListeners();
     await _saveLocal();
     await ProductRepository.instance.upsert(product);
   }
 
-  void removeProduct(String id) {
+  Future<void> removeProduct(String id) async {
     _products.removeWhere((p) => p.id == id);
     notifyListeners();
+    await _saveLocal();
+    await ProductRepository.instance.delete(id);
+  }
+
+  Future<void> addCategory(String name) async {
+    final value = name.trim();
+    if (value.isEmpty || mainCategories.contains(value)) return;
+    _extraCategories.add(value);
+    await _saveLocal();
+    notifyListeners();
+  }
+
+  Future<void> renameCategory(String oldName, String newName) async {
+    final value = newName.trim();
+    if (value.isEmpty || value == oldName || mainCategories.contains(value)) return;
+    _extraCategories.remove(oldName);
+    if (!_extraCategories.contains(value)) _extraCategories.add(value);
+    final changed = <Product>[];
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == oldName) {
+        _products[i] = _products[i].copyWith(category: value);
+        changed.add(_products[i]);
+      }
+    }
+    await _saveLocal();
+    notifyListeners();
+    for (final product in changed) {
+      await ProductRepository.instance.upsert(product);
+    }
+  }
+
+  Future<void> removeCategory(String name) async {
+    _extraCategories.remove(name);
+    final changed = <Product>[];
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == name) {
+        _products[i] = _products[i].copyWith(category: 'سایر');
+        changed.add(_products[i]);
+      }
+    }
+    await _saveLocal();
+    notifyListeners();
+    for (final product in changed) {
+      await ProductRepository.instance.upsert(product);
+    }
   }
 }

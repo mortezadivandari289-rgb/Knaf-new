@@ -54,4 +54,15 @@ class ProductRepository {
       rethrow;
     }
   }
+
+  Future<void> delete(String id) async {
+    final client = SupabaseService.instance.client;
+    if (client == null) return;
+    try {
+      await client.from('products').delete().eq('id', id);
+    } catch (e, st) {
+      debugPrint('ProductRepository.delete: $e\\n$st');
+      rethrow;
+    }
+  }
 }

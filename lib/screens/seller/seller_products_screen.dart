@@ -34,6 +34,117 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     super.dispose();
   }
 
+  Future<void> _add() async {
+    final name = TextEditingController();
+    final code = TextEditingController();
+    final cat = TextEditingController(text: _main ?? '');
+    final sub = TextEditingController(text: 'عمومی');
+    final unit = TextEditingController(text: 'عدد');
+    final desc = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('افزودن کالا'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'نام کالا')),
+            TextField(controller: code, decoration: const InputDecoration(labelText: 'کد کالا')),
+            TextField(controller: cat, decoration: const InputDecoration(labelText: 'گروه اصلی')),
+            TextField(controller: sub, decoration: const InputDecoration(labelText: 'گروه فرعی')),
+            TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
+            TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      if (name.text.trim().isEmpty || cat.text.trim().isEmpty) {
+        if (mounted) AppDialogs.error(context, 'نام کالا و گروه اصلی الزامی است');
+      } else {
+        try {
+          await ProductStore.instance.addProduct(Product(
+            id: 'prd_${DateTime.now().microsecondsSinceEpoch}',
+            name: name.text.trim(),
+            code: code.text.trim(),
+            category: cat.text.trim(),
+            subCategory: sub.text.trim().isEmpty ? 'عمومی' : sub.text.trim(),
+            unit: unit.text.trim().isEmpty ? 'عدد' : unit.text.trim(),
+            description: desc.text.trim(),
+          ));
+          if (mounted) AppDialogs.success(context, 'کالا اضافه شد');
+        } catch (_) {
+          if (mounted) AppDialogs.error(context, 'ذخیره کالا ناموفق بود');
+        }
+      }
+    }
+    name.dispose(); code.dispose(); cat.dispose(); sub.dispose(); unit.dispose(); desc.dispose();
+  }
+
+  Future<void> _manageCategories() async {
+    final categories = ProductStore.instance.mainCategories;
+    if (categories.isEmpty) {
+      if (mounted) AppDialogs.error(context, 'گروهی برای مدیریت وجود ندارد');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('مدیریت گروه‌ها'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(shrinkWrap: true, children: categories.map((category) =>
+            ListTile(
+              title: Text(category),
+              trailing: PopupMenuButton<String>(
+                onSelected: (action) async {
+                  if (action == 'rename') {
+                    final ctrl = TextEditingController(text: category);
+                    final ok = await showDialog<bool>(
+                      context: ctx,
+                      builder: (dctx) => AlertDialog(
+                        title: const Text('تغییر نام گروه'),
+                        content: TextField(controller: ctrl, autofocus: true),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('انصراف')),
+                          ElevatedButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('ذخیره')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      await ProductStore.instance.renameCategory(category, ctrl.text);
+                      if (mounted) setState(() {});
+                    }
+                    ctrl.dispose();
+                  } else if (action == 'delete') {
+                    final yes = await AppDialogs.confirm(
+                      context,
+                      title: 'حذف گروه',
+                      message: 'گروه «$category» حذف شود؟ کالاهای آن به گروه «سایر» منتقل می‌شوند.',
+                      confirmText: 'حذف',
+                      destructive: true,
+                    );
+                    if (yes) {
+                      await ProductStore.instance.removeCategory(category);
+                      if (mounted) setState(() { _main = null; _sub = null; });
+                    }
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'rename', child: Text('تغییر نام')),
+                  PopupMenuItem(value: 'delete', child: Text('حذف گروه')),
+                ],
+              ),
+            )).toList()),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))],
+      ),
+    );
+  }
+
   Future<void> _edit(Product p) async {
     final name = TextEditingController(text: p.name);
     final code = TextEditingController(text: p.code);
@@ -110,8 +221,42 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: widget.embedded ? null : AppBar(title: Text('کالاها (${store.products.length})')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _add,
+        icon: const Icon(Icons.add),
+        label: const Text('افزودن کالا'),
+      ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: Row(children: [
+              Expanded(child: OutlinedButton.icon(
+                onPressed: () async {
+                  final ctrl = TextEditingController();
+                  final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+                    title: const Text('افزودن گروه'),
+                    content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام گروه')),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+                      ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
+                    ],
+                  ));
+                  if (ok == true) {
+                    await ProductStore.instance.addCategory(ctrl.text);
+                    if (mounted) AppDialogs.success(context, 'گروه اضافه شد');
+                  }
+                  ctrl.dispose();
+                },
+                icon: const Icon(Icons.create_new_folder_outlined), label: const Text('افزودن گروه'),
+              )),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton.icon(
+                onPressed: _manageCategories,
+                icon: const Icon(Icons.tune), label: const Text('مدیریت گروه‌ها'),
+              )),
+            ]),
+          ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
@@ -193,11 +338,30 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                       Text('${p.code} · ${p.category} / ${p.subCategory}'),
                     ],
                   ),
-                  trailing: IconButton(
-                    tooltip: 'ویرایش مشخصات کالا',
-                    icon: const Icon(Icons.edit),
-                    onPressed: () => _edit(p),
-                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: 'ویرایش مشخصات کالا',
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => _edit(p),
+                    ),
+                    IconButton(
+                      tooltip: 'حذف کالا',
+                      icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                      onPressed: () async {
+                        final yes = await AppDialogs.confirm(
+                          context,
+                          title: 'حذف کالا',
+                          message: 'کالای «${p.name}» حذف شود؟',
+                          confirmText: 'حذف',
+                          destructive: true,
+                        );
+                        if (yes) {
+                          await ProductStore.instance.removeProduct(p.id);
+                          if (mounted) AppDialogs.success(context, 'کالا حذف شد');
+                        }
+                      },
+                    ),
+                  ]),
                 );
               },
             ),
