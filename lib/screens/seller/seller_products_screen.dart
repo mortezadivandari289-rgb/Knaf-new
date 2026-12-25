@@ -85,62 +85,196 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
   }
 
   Future<void> _manageCategories() async {
-    final categories = ProductStore.instance.mainCategories;
-    if (categories.isEmpty) {
-      if (mounted) AppDialogs.error(context, 'گروهی برای مدیریت وجود ندارد');
-      return;
-    }
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('مدیریت گروه‌ها'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView(shrinkWrap: true, children: categories.map((category) =>
-            ListTile(
-              title: Text(category),
-              trailing: PopupMenuButton<String>(
-                onSelected: (action) async {
-                  if (action == 'rename') {
-                    final ctrl = TextEditingController(text: category);
-                    final ok = await showDialog<bool>(
-                      context: ctx,
-                      builder: (dctx) => AlertDialog(
-                        title: const Text('تغییر نام گروه'),
-                        content: TextField(controller: ctrl, autofocus: true),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('انصراف')),
-                          ElevatedButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('ذخیره')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) {
-                      await ProductStore.instance.renameCategory(category, ctrl.text);
-                      if (mounted) setState(() {});
-                    }
-                    ctrl.dispose();
-                  } else if (action == 'delete') {
-                    final yes = await AppDialogs.confirm(
-                      context,
-                      title: 'حذف گروه',
-                      message: 'گروه «$category» حذف شود؟ کالاهای آن به گروه «سایر» منتقل می‌شوند.',
-                      confirmText: 'حذف',
-                      destructive: true,
-                    );
-                    if (yes) {
-                      await ProductStore.instance.removeCategory(category);
-                      if (mounted) setState(() { _main = null; _sub = null; });
-                    }
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'rename', child: Text('تغییر نام')),
-                  PopupMenuItem(value: 'delete', child: Text('حذف گروه')),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> addMain() async {
+            final ctrl = TextEditingController();
+            final ok = await showDialog<bool>(
+              context: dialogContext,
+              builder: (ctx) => AlertDialog(
+                title: const Text('افزودن گروه اصلی'),
+                content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام گروه')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
                 ],
               ),
-            )).toList()),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('بستن'))],
+            );
+            if (ok == true && ctrl.text.trim().isNotEmpty) {
+              await ProductStore.instance.addCategory(ctrl.text);
+              setDialogState(() {});
+              if (mounted) AppDialogs.success(context, 'گروه اضافه شد');
+            }
+            ctrl.dispose();
+          }
+
+          Future<void> addSub(String main) async {
+            final ctrl = TextEditingController();
+            final ok = await showDialog<bool>(
+              context: dialogContext,
+              builder: (ctx) => AlertDialog(
+                title: Text('افزودن زیرگروه به $main'),
+                content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام زیرگروه')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
+                ],
+              ),
+            );
+            if (ok == true && ctrl.text.trim().isNotEmpty) {
+              await ProductStore.instance.addSubCategory(main, ctrl.text);
+              setDialogState(() {});
+            }
+            ctrl.dispose();
+          }
+
+          Future<void> renameMain(String category) async {
+            final ctrl = TextEditingController(text: category);
+            final ok = await showDialog<bool>(
+              context: dialogContext,
+              builder: (ctx) => AlertDialog(
+                title: const Text('ویرایش گروه اصلی'),
+                content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام جدید')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+                ],
+              ),
+            );
+            if (ok == true && ctrl.text.trim().isNotEmpty) {
+              await ProductStore.instance.renameCategory(category, ctrl.text);
+              if (_main == category) _main = ctrl.text.trim();
+              setDialogState(() {});
+              if (mounted) setState(() {});
+            }
+            ctrl.dispose();
+          }
+
+          Future<void> renameSub(String main, String sub) async {
+            final ctrl = TextEditingController(text: sub);
+            final ok = await showDialog<bool>(
+              context: dialogContext,
+              builder: (ctx) => AlertDialog(
+                title: const Text('ویرایش زیرگروه'),
+                content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام جدید')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+                ],
+              ),
+            );
+            if (ok == true && ctrl.text.trim().isNotEmpty) {
+              await ProductStore.instance.renameSubCategory(main, sub, ctrl.text);
+              if (_main == main && _sub == sub) _sub = ctrl.text.trim();
+              setDialogState(() {});
+              if (mounted) setState(() {});
+            }
+            ctrl.dispose();
+          }
+
+          final categories = ProductStore.instance.mainCategories;
+          return AlertDialog(
+            title: const Text('مدیریت گروه‌ها'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton.icon(
+                      onPressed: addMain,
+                      icon: const Icon(Icons.create_new_folder_outlined),
+                      label: const Text('افزودن گروه اصلی'),
+                    ),
+                  ),
+                  const Divider(),
+                  if (categories.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('هنوز گروهی ثبت نشده است.'),
+                    ),
+                  ...categories.map((category) {
+                    final subs = ProductStore.instance.subCategoriesOf(category);
+                    return ExpansionTile(
+                      key: ValueKey(category),
+                      title: Text(category),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (action) async {
+                          if (action == 'rename') {
+                            await renameMain(category);
+                          } else if (action == 'delete') {
+                            final yes = await AppDialogs.confirm(
+                              context,
+                              title: 'حذف گروه',
+                              message: 'گروه «$category» حذف شود؟ کالاهای آن به گروه «سایر» منتقل می‌شوند.',
+                              confirmText: 'حذف',
+                              destructive: true,
+                            );
+                            if (yes) {
+                              await ProductStore.instance.removeCategory(category);
+                              if (_main == category) { _main = null; _sub = null; }
+                              setDialogState(() {});
+                              if (mounted) setState(() {});
+                            }
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'rename', child: Text('ویرایش گروه')),
+                          PopupMenuItem(value: 'delete', child: Text('حذف گروه')),
+                        ],
+                      ),
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () => addSub(category),
+                            icon: const Icon(Icons.add),
+                            label: const Text('افزودن زیرگروه'),
+                          ),
+                        ),
+                        if (subs.isEmpty)
+                          const ListTile(dense: true, title: Text('زیرگروهی ثبت نشده است')),
+                        ...subs.map((sub) => ListTile(
+                          dense: true,
+                          title: Text(sub),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (action) async {
+                              if (action == 'rename') {
+                                await renameSub(category, sub);
+                              } else if (action == 'delete') {
+                                final yes = await AppDialogs.confirm(
+                                  context,
+                                  title: 'حذف زیرگروه',
+                                  message: 'زیرگروه «$sub» حذف شود؟ کالاهای آن به «عمومی» منتقل می‌شوند.',
+                                  confirmText: 'حذف',
+                                  destructive: true,
+                                );
+                                if (yes) {
+                                  await ProductStore.instance.removeSubCategory(category, sub);
+                                  if (_main == category && _sub == sub) _sub = null;
+                                  setDialogState(() {});
+                                  if (mounted) setState(() {});
+                                }
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'rename', child: Text('ویرایش زیرگروه')),
+                              PopupMenuItem(value: 'delete', child: Text('حذف زیرگروه')),
+                            ],
+                          ),
+                        )),
+                      ],
+                    );
+                  }),
+                ],
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بستن'))],
+          );
+        },
       ),
     );
   }
@@ -212,11 +346,6 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                     if (value != null) setDialogState(() => selectedSubCategory = value);
                   },
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'با تغییر این دو گزینه، کالا به گروه یا دسته‌بندی انتخاب‌شده منتقل می‌شود.',
-                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: AppColors.grey),
-                ),
                 TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
                 TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
               ],
@@ -286,26 +415,6 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
             child: Row(children: [
-              Expanded(child: OutlinedButton.icon(
-                onPressed: () async {
-                  final ctrl = TextEditingController();
-                  final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-                    title: const Text('افزودن گروه'),
-                    content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام گروه')),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-                      ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
-                    ],
-                  ));
-                  if (ok == true) {
-                    await ProductStore.instance.addCategory(ctrl.text);
-                    if (mounted) AppDialogs.success(context, 'گروه اضافه شد');
-                  }
-                  ctrl.dispose();
-                },
-                icon: const Icon(Icons.create_new_folder_outlined), label: const Text('افزودن گروه'),
-              )),
-              const SizedBox(width: 8),
               Expanded(child: OutlinedButton.icon(
                 onPressed: _manageCategories,
                 icon: const Icon(Icons.tune), label: const Text('مدیریت گروه‌ها'),

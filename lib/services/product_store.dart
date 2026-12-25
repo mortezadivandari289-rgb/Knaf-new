@@ -15,9 +15,11 @@ class ProductStore extends ChangeNotifier {
 
   List<Product> _products = [];
   final List<String> _extraCategories = [];
+  final Map<String, List<String>> _extraSubCategories = {};
 
   static const String _storageKey = 'knaf_products_v1';
   static const String _categoriesKey = 'knaf_product_categories_v1';
+  static const String _subCategoriesKey = 'knaf_product_subcategories_v1';
 
   Future<void> _initialize() async {
     _load();
@@ -31,6 +33,12 @@ class ProductStore extends ChangeNotifier {
       _extraCategories
         ..clear()
         ..addAll(prefs.getStringList(_categoriesKey) ?? const <String>[]);
+      _extraSubCategories
+        ..clear()
+        ..addAll({
+          for (final entry in (jsonDecode(prefs.getString(_subCategoriesKey) ?? '{}') as Map).entries)
+            entry.key.toString(): List<String>.from(entry.value as List),
+        });
       final raw = prefs.getString(_storageKey);
       if (raw == null || raw.isEmpty) {
         notifyListeners();
@@ -83,6 +91,7 @@ class ProductStore extends ChangeNotifier {
     }).toList();
     await prefs.setString(_storageKey, jsonEncode(rows));
     await prefs.setStringList(_categoriesKey, _extraCategories);
+    await prefs.setString(_subCategoriesKey, jsonEncode(_extraSubCategories));
   }
 
   void _load() {
@@ -143,6 +152,7 @@ class ProductStore extends ChangeNotifier {
 
   List<String> subCategoriesOf(String main) {
     final set = <String>{
+      ...?_extraSubCategories[main],
       for (final p in _products)
         if (p.category == main) p.subCategory,
     };
@@ -221,8 +231,55 @@ class ProductStore extends ChangeNotifier {
     }
   }
 
+  Future<void> addSubCategory(String main, String name) async {
+    final value = name.trim();
+    if (value.isEmpty || !mainCategories.contains(main)) return;
+    final subs = _extraSubCategories.putIfAbsent(main, () => <String>[]);
+    if (subCategoriesOf(main).contains(value)) return;
+    subs.add(value);
+    await _saveLocal();
+    notifyListeners();
+  }
+
+  Future<void> renameSubCategory(String main, String oldName, String newName) async {
+    final value = newName.trim();
+    if (value.isEmpty || value == oldName || subCategoriesOf(main).contains(value)) return;
+    final subs = _extraSubCategories.putIfAbsent(main, () => <String>[]);
+    subs.remove(oldName);
+    if (!subs.contains(value)) subs.add(value);
+    final changed = <Product>[];
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == main && _products[i].subCategory == oldName) {
+        _products[i] = _products[i].copyWith(subCategory: value);
+        changed.add(_products[i]);
+      }
+    }
+    await _saveLocal();
+    notifyListeners();
+    for (final product in changed) {
+      await ProductRepository.instance.upsert(product);
+    }
+  }
+
+  Future<void> removeSubCategory(String main, String name) async {
+    _extraSubCategories[main]?.remove(name);
+    final changed = <Product>[];
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == main && _products[i].subCategory == name) {
+        _products[i] = _products[i].copyWith(subCategory: 'عمومی');
+        changed.add(_products[i]);
+      }
+    }
+    await _saveLocal();
+    notifyListeners();
+    for (final product in changed) {
+      await ProductRepository.instance.upsert(product);
+    }
+  }
+
   Future<void> removeCategory(String name) async {
     _extraCategories.remove(name);
+    _extraSubCategories.remove(name);
     final changed = <Product>[];
     for (var i = 0; i < _products.length; i++) {
       if (_products[i].category == name) {
