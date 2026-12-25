@@ -20,10 +20,31 @@
 ## تکنولوژی
 - Flutter
 - Material 3
-- Riverpod (برای state management - در نسخه‌های بعدی)
+- GitHub Actions (بیلد اتوماتیک APK)
 
-## اجرا
+## اجرای محلی
+
 ```bash
+git clone https://github.com/mortezadivandari289-rgb/Knaf-new.git
+cd Knaf-new
+
+# اگر پوشه android/یا ios ندارید:
+flutter create . --project-name knaf --org com.knaf.app --platforms=android,ios
+
 flutter pub get
 flutter run
 ```
+
+## GitHub Actions
+
+فایل workflow در مسیر `.github/workflows/flutter_ci.yml` قرار دارد.
+
+با هر push به `main` یا اجرای دستی (تب **Actions**):
+1. کد آنالیز می‌شود
+2. APK اندروید (release) ساخته می‌شود
+3. فایل APK به عنوان **Artifact** قابل دانلود است
+
+برای اجرای دستی:
+1. برو به تب **Actions** مخزن
+2. workflow به نام **Flutter CI** را انتخاب کن
+3. روی **Run workflow** کلیک کن
