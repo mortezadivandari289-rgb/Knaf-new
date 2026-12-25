@@ -16,8 +16,13 @@ dependencies:
   flutter_local_notifications: ^17.2.3
   timezone: ^0.9.4
   shamsi_date: ^1.0.4
-  persian_datetime_picker: ^2.7.0
+  persian_datetime_picker: 2.7.0
   supabase_flutter: ^2.8.0
+
+dependency_overrides:
+  # app_links 6.4.1 requires the newer Flutter Gradle extension.
+  # Keep the pre-6.4.1 Android implementation compatible with Flutter 3.24.5.
+  app_links: 6.4.0
 
 dev_dependencies:
   flutter_test:
