@@ -1,1 +1,1 @@
-PLACEHOLDER
+// legacy placeholder removed
