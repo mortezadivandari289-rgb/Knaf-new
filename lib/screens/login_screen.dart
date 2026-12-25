@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import 'home_screen.dart';
-import 'seller/seller_home_screen.dart';
+import '../navigation/app_nav.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -28,15 +27,10 @@ class _LoginScreenState extends State<LoginScreen> {
   void _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (mounted) {
-      setState(() => _isLoading = false);
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => _asSeller ? const SellerHomeScreen() : const HomeScreen(),
-        ),
-      );
-    }
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    goHomeAfterLogin(asSeller: _asSeller);
   }
 
   @override
@@ -76,12 +70,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'نقش خود را انتخاب کنید و وارد شوید',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
+                if (pendingOrderId != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'پس از ورود به سفارش مربوط به اعلان هدایت می‌شوید',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.primaryDark, fontSize: 13),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Row(
                   children: [
