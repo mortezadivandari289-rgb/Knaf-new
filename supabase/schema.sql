@@ -77,7 +77,6 @@ create table if not exists public.order_items (
 
 alter table public.order_items
   add column if not exists customer_requested_at timestamptz;
-);
 
 create index if not exists order_items_order_idx on public.order_items (order_id);
 
@@ -90,6 +89,10 @@ begin
   end;
   begin
     alter publication supabase_realtime add table public.order_items;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.products;
   exception when duplicate_object then null;
   end;
 end $$;
