@@ -8,6 +8,7 @@ import '../login_screen.dart';
 import 'seller_pricing_screen.dart';
 import 'seller_products_screen.dart';
 import 'seller_reports_screen.dart';
+import '../order_detail_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
 
@@ -234,6 +235,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         final latest = order.latestReadyAt;
                         return Card(
                           child: ListTile(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
+                            ),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                             title: Text(order.orderNumber,
                                 style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -244,59 +248,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                               '${latest != null ? '\nآماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
                             ),
                             isThreeLine: true,
-                            trailing: order.status == OrderStatus.pendingPrice
-                                ? ElevatedButton(
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute(builder: (_) => SellerPricingScreen(orderId: order.id)),
-                                    ),
-                                    child: const Text('قیمت'),
-                                  )
-                                : order.status == OrderStatus.confirmed
-                                    ? TextButton(
-                                        onPressed: () async {
-                                          final ok = await AppDialogs.confirm(
-                                            context,
-                                            title: 'شروع آماده‌سازی',
-                                            message: 'آماده‌سازی این سفارش شروع شود؟',
-                                            confirmText: 'شروع',
-                                          );
-                                          if (ok && context.mounted) {
-                                            OrderStore.instance.updateStatus(order.id, OrderStatus.preparing);
-                                          }
-                                        },
-                                        child: const Text('شروع آماده‌سازی'),
-                                      )
-                                    : order.status == OrderStatus.preparing
-                                        ? TextButton(
-                                            onPressed: () async {
-                                              final ok = await AppDialogs.confirm(
-                                                context,
-                                                title: 'آماده تحویل',
-                                                message: 'این سفارش آماده تحویل است؟',
-                                                confirmText: 'تأیید',
-                                              );
-                                              if (ok && context.mounted) {
-                                                OrderStore.instance.updateStatus(order.id, OrderStatus.ready);
-                                              }
-                                            },
-                                            child: const Text('آماده تحویل'),
-                                          )
-                                        : order.status == OrderStatus.ready
-                                            ? TextButton(
-                                                onPressed: () async {
-                                                  final ok = await AppDialogs.confirm(
-                                                    context,
-                                                    title: 'ثبت تحویل سفارش',
-                                                    message: 'تحویل این سفارش به مشتری ثبت شود؟',
-                                                    confirmText: 'ثبت تحویل',
-                                                  );
-                                                  if (ok && context.mounted) {
-                                                    OrderStore.instance.updateStatus(order.id, OrderStatus.delivered);
-                                                  }
-                                                },
-                                                child: const Text('تکمیل شد'),
-                                              )
-                                            : null,
+                            trailing: const Icon(Icons.chevron_left_rounded),
                           ),
                         );
                       },
