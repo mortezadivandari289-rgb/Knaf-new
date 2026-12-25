@@ -155,18 +155,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
               setDialogState(() {});
               if (mounted) AppDialogs.success(context, 'گروه اضافه شد');
               if (dialogContext.mounted) {
-                final addChild = await showDialog<bool>(
-                  context: dialogContext,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('افزودن زیرگروه'),
-                    content: Text('برای گروه «$newCategory» زیرگروه هم اضافه می‌کنید؟'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('فعلاً نه')),
-                      ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بله، افزودن')),
-                    ],
-                  ),
-                );
-                if (addChild == true) await addSub(newCategory);
+                // بلافاصله پس از ساخت گروه اصلی، امکان ساخت زیرگروه همان گروه باز می‌شود.
+                await addSub(newCategory);
               }
             }
             ctrl.dispose();
