@@ -5,6 +5,7 @@ import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 import 'widgets/top_banner.dart';
 import 'services/notification_service.dart';
+import 'navigation/app_nav.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,7 @@ class KnafApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'کناف',
+      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [
