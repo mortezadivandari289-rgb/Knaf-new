@@ -1,63 +1,62 @@
 #!/usr/bin/env python3
-"""Patch android/app/build.gradle(.kts) for stable release signing."""
+import re
 from pathlib import Path
 
-def patch_groovy(path: Path) -> None:
-    text = path.read_text()
-    if "signingConfigs" in text and "keyAlias" in text:
-        print("already patched groovy")
-        return
+GROOVY = Path("android/app/build.gradle")
+KTS = Path("android/app/build.gradle.kts")
 
-    inject = (
-        "def keystoreProperties = new Properties()\n"
+
+def patch_groovy(text: str) -> str:
+    if "storeFile keystoreProperties" in text:
+        print("already patched")
+        return text
+
+    # Load key.properties at top of file (after plugins block if present)
+    props = (
+        "\ndef keystoreProperties = new Properties()\n"
         "def keystorePropertiesFile = rootProject.file('key.properties')\n"
         "if (keystorePropertiesFile.exists()) {\n"
         "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n"
         "}\n\n"
     )
-    if "android {" in text and "keystoreProperties" not in text:
-        text = text.replace("android {", inject + "android {", 1)
 
-    signing_block = (
+    # Insert props just before android {
+    text = text.replace("android {", props + "android {", 1)
+
+    signing = (
         "    signingConfigs {\n"
         "        release {\n"
         "            keyAlias keystoreProperties['keyAlias']\n"
         "            keyPassword keystoreProperties['keyPassword']\n"
-        "            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n"
+        "            storeFile file(keystoreProperties['storeFile'])\n"
         "            storePassword keystoreProperties['storePassword']\n"
         "        }\n"
         "    }\n"
     )
 
-    if "signingConfigs" not in text:
-        # Insert before buildTypes
-        if "buildTypes {" in text:
-            text = text.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
-        else:
-            # Insert near end of android block – rare
-            text = text.replace("defaultConfig {", signing_block + "\n    defaultConfig {", 1)
-
-    # Point release buildType to release signing
+    # Insert signingConfigs right after android {
     text = text.replace(
-        "signingConfig = signingConfigs.debug",
-        "signingConfig signingConfigs.release",
-    )
-    text = text.replace(
-        "signingConfig signingConfigs.debug",
-        "signingConfig signingConfigs.release",
+        props + "android {",
+        props + "android {\n" + signing,
+        1,
     )
 
-    path.write_text(text)
-    print("patched groovy", path)
+    # Force release buildType to use release signing
+    text = re.sub(
+        r"signingConfig\s*=?\s*signingConfigs\.debug",
+        "signingConfig signingConfigs.release",
+        text,
+    )
+
+    return text
 
 
-def patch_kts(path: Path) -> None:
-    text = path.read_text()
-    if "keystoreProperties" in text:
+def patch_kts(text: str) -> str:
+    if "storeFile = file" in text and "keyAlias" in text:
         print("already patched kts")
-        return
+        return text
 
-    inject = (
+    header = (
         "import java.util.Properties\n"
         "import java.io.FileInputStream\n\n"
         "val keystoreProperties = Properties()\n"
@@ -66,45 +65,49 @@ def patch_kts(path: Path) -> None:
         "    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n"
         "}\n\n"
     )
-    if not text.startswith("import java.util.Properties"):
-        text = inject + text
+    if "val keystoreProperties" not in text:
+        text = header + text
 
-    signing_block = (
+    signing = (
         "    signingConfigs {\n"
         "        create(\"release\") {\n"
         "            keyAlias = keystoreProperties[\"keyAlias\"] as String\n"
         "            keyPassword = keystoreProperties[\"keyPassword\"] as String\n"
-        "            storeFile = keystoreProperties[\"storeFile\"]?.let { file(it as String) }\n"
+        "            storeFile = file(keystoreProperties[\"storeFile\"] as String)\n"
         "            storePassword = keystoreProperties[\"storePassword\"] as String\n"
         "        }\n"
         "    }\n"
     )
-
-    if "signingConfigs" not in text and "buildTypes" in text:
-        text = text.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
+    if "signingConfigs" not in text:
+        text = text.replace("android {", "android {\n" + signing, 1)
 
     text = text.replace(
-        "signingConfig = signingConfigs.getByName(\"debug\")",
-        "signingConfig = signingConfigs.getByName(\"release\")",
+        'signingConfig = signingConfigs.getByName("debug")',
+        'signingConfig = signingConfigs.getByName("release")',
     )
-    text = text.replace(
-        "signingConfig = signingConfigs.debug",
-        "signingConfig = signingConfigs.getByName(\"release\")",
+    text = re.sub(
+        r"signingConfig\s*=\s*signingConfigs\.debug",
+        'signingConfig = signingConfigs.getByName("release")',
+        text,
     )
-
-    path.write_text(text)
-    print("patched kts", path)
+    return text
 
 
 def main() -> None:
-    groovy = Path("android/app/build.gradle")
-    kts = Path("android/app/build.gradle.kts")
-    if groovy.exists():
-        patch_groovy(groovy)
-    elif kts.exists():
-        patch_kts(kts)
+    if GROOVY.exists():
+        original = GROOVY.read_text()
+        patched = patch_groovy(original)
+        GROOVY.write_text(patched)
+        print("=== patched build.gradle ===")
+        print(patched)
+    elif KTS.exists():
+        original = KTS.read_text()
+        patched = patch_kts(original)
+        KTS.write_text(patched)
+        print("=== patched build.gradle.kts ===")
+        print(patched)
     else:
-        raise SystemExit("no android app build.gradle found")
+        raise SystemExit("no gradle file")
 
 
 if __name__ == "__main__":
