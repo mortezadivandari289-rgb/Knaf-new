@@ -87,12 +87,14 @@ jobs:
           fi
           mkdir -p android/app
           base64 -d android_signing/knaf-release.jks.b64 > android/app/knaf-release.jks
-          printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
+          printf '%s\\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
           python3 scripts/patch_android_signing.py
       - run: flutter pub get
+      - name: Generate custom native Android splash screen
+        run: dart run flutter_native_splash:create
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: knaf-android-apk
+          name: iransaghf-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14

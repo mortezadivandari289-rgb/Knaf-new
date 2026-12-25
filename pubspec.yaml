@@ -1,7 +1,7 @@
 name: knaf
 description: اپلیکیشن مدیریت سفارش کناف - راست‌چین کامل
 publish_to: 'none'
-version: 0.5.0+18
+version: 0.5.0+19
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -29,6 +29,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_native_splash: ^2.4.1
 
 flutter:
   uses-material-design: true
@@ -44,3 +45,13 @@ flutter:
           weight: 600
         - asset: assets/fonts/Vazirmatn-Bold.ttf
           weight: 700
+
+flutter_native_splash:
+  color: "#07172D"
+  color_dark: "#07172D"
+  android: true
+  ios: false
+  fullscreen: true
+  android_12:
+    color: "#07172D"
+    icon_background_color: "#07172D"
