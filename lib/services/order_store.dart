@@ -44,6 +44,7 @@ class OrderStore extends ChangeNotifier {
     required String customerId,
     required String customerName,
     required List<Product> cartProducts,
+    String? customerNote,
   }) {
     final items = <OrderItem>[];
     final grouped = <String, int>{};
@@ -60,6 +61,7 @@ class OrderStore extends ChangeNotifier {
       estimated += p.price;
     }
 
+    final note = customerNote?.trim();
     final order = Order(
       id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
       orderNumber: _nextOrderNumber(),
@@ -68,6 +70,7 @@ class OrderStore extends ChangeNotifier {
       status: OrderStatus.pendingPrice,
       items: items,
       estimatedTotal: estimated,
+      customerNote: (note == null || note.isEmpty) ? null : note,
       createdAt: DateTime.now(),
     );
     _orders.insert(0, order);
@@ -120,10 +123,20 @@ class OrderStore extends ChangeNotifier {
     final current = _orders[index];
     if (current.status != OrderStatus.priced) return null;
 
+    final extra = customerNote?.trim();
+    String? merged = current.customerNote;
+    if (extra != null && extra.isNotEmpty) {
+      if (merged == null || merged.isEmpty) {
+        merged = extra;
+      } else {
+        merged = '$merged\n—\n$extra';
+      }
+    }
+
     final updated = current.copyWith(
       status: OrderStatus.confirmed,
       customerConfirmedAt: DateTime.now(),
-      customerNote: customerNote,
+      customerNote: merged,
     );
     _orders[index] = updated;
     _notify(
