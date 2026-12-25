@@ -35,6 +35,14 @@ jobs:
           if [ ! -d android ]; then
             flutter create . --project-name knaf --org com.knaf.app --platforms=android,ios
           fi
+      - name: Download Vazirmatn fonts
+        run: |
+          mkdir -p assets/fonts
+          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          for f in Regular Medium SemiBold Bold; do
+            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+          done
+          ls -la assets/fonts
       - run: flutter pub get
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
@@ -59,6 +67,13 @@ jobs:
           if [ ! -d android ]; then
             flutter create . --project-name knaf --org com.knaf.app --platforms=android,ios
           fi
+      - name: Download Vazirmatn fonts
+        run: |
+          mkdir -p assets/fonts
+          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          for f in Regular Medium SemiBold Bold; do
+            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+          done
       - name: Notification + stable signing
         run: |
           set -e
@@ -70,8 +85,6 @@ jobs:
           base64 -d android_signing/knaf-release.jks.b64 > android/app/knaf-release.jks
           printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
           python3 scripts/patch_android_signing.py
-          echo "--- build.gradle head ---"
-          head -n 80 android/app/build.gradle 2>/dev/null || head -n 80 android/app/build.gradle.kts
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
