@@ -102,11 +102,14 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 ),
                                 onPressed: () async {
                                   final now = Jalali.now();
+                                  final last = Jalali.fromDateTime(
+                                    DateTime.now().add(const Duration(days: 365)),
+                                  );
                                   final pickedDate = await showPersianDatePicker(
                                     context: ctx,
                                     initialDate: now,
                                     firstDate: now,
-                                    lastDate: now.add(years: 1),
+                                    lastDate: last,
                                   );
                                   if (pickedDate == null) return;
                                   if (!ctx.mounted) return;
@@ -115,7 +118,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                     initialTime: const TimeOfDay(hour: 10, minute: 0),
                                     builder: (context, child) {
                                       return MediaQuery(
-                                        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+                                        data: MediaQuery.of(context)
+                                            .copyWith(alwaysUse24HourFormat: true),
                                         child: child!,
                                       );
                                     },
