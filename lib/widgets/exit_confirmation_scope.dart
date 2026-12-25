@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'app_dialogs.dart';
 
 /// Prevents accidental app exit from a root dashboard route.
 class ExitConfirmationScope extends StatelessWidget {
@@ -8,25 +9,16 @@ class ExitConfirmationScope extends StatelessWidget {
   const ExitConfirmationScope({super.key, required this.child});
 
   Future<void> _confirmExit(BuildContext context) async {
-    final shouldExit = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('خروج از برنامه'),
-        content: const Text('آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('ادامه کار'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('خروج'),
-          ),
-        ],
-      ),
+    final shouldExit = await AppDialogs.confirm(
+      context,
+      title: 'خروج از برنامه',
+      message: 'آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟',
+      confirmText: 'خروج',
+      cancelText: 'ادامه کار',
+      destructive: true,
     );
 
-    if (shouldExit == true) {
+    if (shouldExit) {
       await SystemNavigator.pop();
     }
   }
