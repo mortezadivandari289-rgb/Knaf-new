@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../../models/order.dart';
 import '../../services/order_store.dart';
+import '../../services/session.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/jalali_format.dart';
 import '../login_screen.dart';
 
 class SellerHomeScreen extends StatefulWidget {
@@ -31,9 +33,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       order.items.length,
       (_) => TextEditingController(),
     );
+    final readyAts = List<DateTime?>.filled(order.items.length, null);
     final noteController = TextEditingController();
-    DateTime deliveryDate = DateTime.now().add(const Duration(days: 1));
-    TimeOfDay deliveryTime = const TimeOfDay(hour: 12, minute: 0);
 
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -46,8 +47,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           builder: (ctx, setModal) {
             return Padding(
               padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
+                left: 16,
+                right: 16,
                 top: 16,
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
               ),
@@ -61,48 +62,82 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                       textAlign: TextAlign.center,
                       style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'برای هر قلم قیمت و تاریخ آماده‌سازی جدا بگذارید',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.grey, fontSize: 13),
+                    ),
                     const SizedBox(height: 12),
                     ...List.generate(order.items.length, (i) {
                       final item = order.items[i];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextField(
-                          controller: priceControllers[i],
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: '${item.productName} (قیمت واحد × ${item.quantity})',
-                            hintText: 'قیمت هر عدد به تومان',
-                            prefixIcon: const Icon(Icons.payments_outlined),
+                      final ready = readyAts[i];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                '${item.productName} × ${item.quantity}',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: priceControllers[i],
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'قیمت واحد (تومان)',
+                                  prefixIcon: Icon(Icons.payments_outlined),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.calendar_month),
+                                label: Text(
+                                  ready == null
+                                      ? 'تاریخ و ساعت آماده‌سازی (شمسی)'
+                                      : formatJalaliDateTime(ready),
+                                ),
+                                onPressed: () async {
+                                  final now = Jalali.now();
+                                  final pickedDate = await showPersianDatePicker(
+                                    context: ctx,
+                                    initialDate: now,
+                                    firstDate: now,
+                                    lastDate: now.add(years: 1),
+                                  );
+                                  if (pickedDate == null) return;
+                                  if (!ctx.mounted) return;
+                                  final pickedTime = await showTimePicker(
+                                    context: ctx,
+                                    initialTime: const TimeOfDay(hour: 10, minute: 0),
+                                    builder: (context, child) {
+                                      return MediaQuery(
+                                        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+                                        child: child!,
+                                      );
+                                    },
+                                  );
+                                  final time = pickedTime ?? const TimeOfDay(hour: 10, minute: 0);
+                                  final g = pickedDate.toDateTime();
+                                  setModal(() {
+                                    readyAts[i] = DateTime(
+                                      g.year,
+                                      g.month,
+                                      g.day,
+                                      time.hour,
+                                      time.minute,
+                                    );
+                                  });
+                                },
+                              ),
+                            ],
                           ),
                         ),
                       );
                     }),
-                    const Divider(),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.calendar_today),
-                      title: Text('روز تحویل: ${DateFormat('yyyy/MM/dd').format(deliveryDate)}'),
-                      trailing: const Icon(Icons.edit),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: ctx,
-                          initialDate: deliveryDate,
-                          firstDate: DateTime.now(),
-                          lastDate: DateTime.now().add(const Duration(days: 365)),
-                        );
-                        if (picked != null) setModal(() => deliveryDate = picked);
-                      },
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.access_time),
-                      title: Text('ساعت تحویل: ${deliveryTime.format(ctx)}'),
-                      trailing: const Icon(Icons.edit),
-                      onTap: () async {
-                        final picked = await showTimePicker(context: ctx, initialTime: deliveryTime);
-                        if (picked != null) setModal(() => deliveryTime = picked);
-                      },
-                    ),
                     TextField(
                       controller: noteController,
                       decoration: const InputDecoration(
@@ -136,28 +171,30 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('قیمت معتبر برای «${order.items[i].productName}» وارد کنید'),
+                content: Text('قیمت معتبر برای «${order.items[i].productName}»'),
                 backgroundColor: AppColors.error,
               ),
             );
           }
           return;
         }
-        priced.add(order.items[i].copyWith(unitPrice: unit));
+        if (readyAts[i] == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('تاریخ آماده‌سازی «${order.items[i].productName}» را مشخص کنید'),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
+          return;
+        }
+        priced.add(order.items[i].copyWith(unitPrice: unit, readyAt: readyAts[i]));
       }
-
-      final deliveryAt = DateTime(
-        deliveryDate.year,
-        deliveryDate.month,
-        deliveryDate.day,
-        deliveryTime.hour,
-        deliveryTime.minute,
-      );
 
       OrderStore.instance.sellerQuote(
         orderId: order.id,
         pricedItems: priced,
-        deliveryAt: deliveryAt,
         sellerNote: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
         sellerId: 'seller_demo',
       );
@@ -174,6 +211,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
+              Session.instance.logout();
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
                 (_) => false,
@@ -225,6 +263,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         itemCount: lists[_tab].length,
                         itemBuilder: (context, index) {
                           final order = lists[_tab][index];
+                          final latest = order.latestReadyAt;
                           return Card(
                             child: ListTile(
                               contentPadding:
@@ -235,7 +274,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 '${order.customerName ?? 'مشتری'} · ${order.totalQuantity} قلم\n'
                                 '${order.status.sellerLabel}'
                                 '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
-                                '${order.deliveryAt != null ? '\nتحویل: ${DateFormat('yyyy/MM/dd HH:mm').format(order.deliveryAt!)}' : ''}',
+                                '${latest != null ? '\nآخرین آماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
                               ),
                               isThreeLine: true,
                               trailing: order.status == OrderStatus.pendingPrice
