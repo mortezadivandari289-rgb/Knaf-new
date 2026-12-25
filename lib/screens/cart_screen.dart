@@ -57,18 +57,12 @@ class _CartScreenState extends State<CartScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('سفارش ${order.orderNumber} ثبت شد — منتظر قیمت فروشنده'),
+        content: Text('سفارش ${order.orderNumber} ثبت شد — در فهرست سفارش‌های من قرار گرفت'),
         backgroundColor: AppColors.success,
-        action: SnackBarAction(
-          label: 'سفارش‌ها',
-          textColor: Colors.white,
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const OrdersScreen()),
-            );
-          },
-        ),
       ),
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const OrdersScreen()),
     );
   }
 
