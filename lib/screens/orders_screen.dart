@@ -103,6 +103,13 @@ class OrdersScreen extends StatelessWidget {
                             ),
                           );
                         }),
+                        if (order.customerNote != null && order.customerNote!.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'یادداشت شما: ${order.customerNote}',
+                            style: TextStyle(fontSize: 12, color: AppColors.grey),
+                          ),
+                        ],
                         const SizedBox(height: 6),
                         Text(
                           'جمع: ${_formatPrice(order.quotedTotal ?? order.estimatedTotal)}',
@@ -117,9 +124,13 @@ class OrdersScreen extends StatelessWidget {
                             width: double.infinity,
                             child: ElevatedButton(
                               onPressed: () {
-                                OrderStore.instance.customerConfirm(orderId: order.id);
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => OrderDetailScreen(orderId: order.id),
+                                  ),
+                                );
                               },
-                              child: const Text('تأیید نهایی سفارش'),
+                              child: const Text('مشاهده و تأیید نهایی'),
                             ),
                           ),
                         ],
