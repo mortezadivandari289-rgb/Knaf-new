@@ -55,7 +55,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
   Widget build(BuildContext context) {
     return ExitConfirmationScope(
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: const Color(0xFF061426),
         appBar: AppBar(
           toolbarHeight: 68,
           backgroundColor: const Color(0xFF07172D),
@@ -71,8 +71,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   color: const Color(0xFF0A2B4B),
                 ),
                 alignment: Alignment.center,
-                child: const Text('IS', textDirection: TextDirection.ltr,
-                  style: TextStyle(color: Color(0xFFB7F5F8), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -1)),
+                child: const _IranSaghfMark(compact: true),
               ),
               const SizedBox(width: 11),
               Column(
@@ -175,8 +174,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-                  colors: [Color(0xFF0A3556), Color(0xFF07172D)]),
-                boxShadow: [BoxShadow(color: Color(0xFF07172D).withOpacity(.16), blurRadius: 16, offset: Offset(0, 7))],
+                  colors: [Color(0xFF103B5B), Color(0xFF0A2038)]),
+                boxShadow: [BoxShadow(color: Color(0xFF000000).withOpacity(.22), blurRadius: 18, offset: Offset(0, 8))],
               ),
               child: Row(
                 children: [
@@ -197,10 +196,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                       ],
                     ),
                   ),
-                  Container(width: 54, height: 54,
+                  Container(width: 62, height: 62,
                     decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.12),
                       borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF5AD6E8).withOpacity(.42))),
-                    child: const Icon(Icons.dashboard_customize_rounded, color: Color(0xFF5AD6E8), size: 28)),
+                    child: const _IranSaghfMark(compact: true)),
                 ],
               ),
             ),
@@ -209,12 +208,12 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               child: TextField(
                 decoration: InputDecoration(
                   hintText: 'جستجوی مشتری، شماره سفارش یا تاریخ شمسی',
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF1686A5)),
-                  isDense: true, filled: true, fillColor: Colors.white,
+                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF65DCEB)),
+                  isDense: true, filled: true, fillColor: const Color(0xFF102B45),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFD8E6EC))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF28506A))),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFD8E6EC))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF1686A5), width: 1.5)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF5AD6E8), width: 1.5)),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -229,7 +228,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   crossAxisCount: 2,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 1.85,
+                  childAspectRatio: 1.48,
                 ),
                 itemBuilder: (context, index) {
                   final selected = _statusTab == index;
@@ -248,16 +247,16 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: selected
-                                ? [color.withOpacity(0.19), Colors.white.withOpacity(0.94)]
-                                : [Colors.white.withOpacity(0.96), color.withOpacity(0.055)],
+                                ? [Color(0xFF174866), Color(0xFF102B45)]
+                                : [Color(0xFF102B45), Color(0xFF0B2037)],
                           ),
                           border: Border.all(
-                            color: selected ? color.withOpacity(0.65) : color.withOpacity(0.20),
+                            color: selected ? const Color(0xFF62D9E8).withOpacity(0.88) : const Color(0xFF37617A).withOpacity(0.72),
                             width: selected ? 1.5 : 1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: color.withOpacity(selected ? 0.13 : 0.055),
+                              color: const Color(0xFF000000).withOpacity(selected ? 0.24 : 0.15),
                               blurRadius: selected ? 16 : 10,
                               offset: const Offset(0, 5),
                             ),
@@ -269,13 +268,13 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                               top: 0,
                               left: 0,
                               child: Container(
-                                width: 38,
-                                height: 38,
+                                width: 48,
+                                height: 48,
                                 decoration: BoxDecoration(
-                                  color: color.withOpacity(0.13),
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: const Color(0xFF5AD6E8).withOpacity(0.14),
+                                  borderRadius: BorderRadius.circular(15),
                                 ),
-                                child: Icon(icons[index], color: color, size: 23),
+                                child: Icon(icons[index], color: const Color(0xFF70E1EC), size: 29),
                               ),
                             ),
                             Positioned(
@@ -286,15 +285,15 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 alignment: Alignment.center,
                                 padding: const EdgeInsets.symmetric(horizontal: 7),
                                 decoration: BoxDecoration(
-                                  color: color,
-                                  borderRadius: BorderRadius.circular(10),
+                                  color: const Color(0xFF1388A8),
+                                  borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
-                                    BoxShadow(color: color.withOpacity(0.22), blurRadius: 8, offset: const Offset(0, 3)),
+                                    BoxShadow(color: const Color(0xFF5AD6E8).withOpacity(0.20), blurRadius: 8, offset: const Offset(0, 3)),
                                   ],
                                 ),
                                 child: Text(
                                   '${lists[index].length}',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
                                 ),
                               ),
                             ),
@@ -308,10 +307,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  height: 1.35,
-                                  fontWeight: selected ? FontWeight.bold : FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  fontSize: 14,
+                                  height: 1.4,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFFEAF7FC),
                                 ),
                               ),
                             ),
@@ -332,22 +331,35 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                       itemBuilder: (context, index) {
                         final order = lists[_statusTab][index];
                         final latest = order.latestReadyAt;
-                        return Card(
-                          child: ListTile(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
+                        return Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                          decoration: BoxDecoration(color: const Color(0xFF102B45),
+                            borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xFF28516B)),
+                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.16), blurRadius: 13, offset: const Offset(0, 5))]),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(19),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id))),
+                            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                              child: Row(children: [
+                                Container(width: 48, height: 48,
+                                  decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.13), borderRadius: BorderRadius.circular(15)),
+                                  child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF70E1EC), size: 26)),
+                                const SizedBox(width: 13),
+                                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(order.orderNumber, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 5),
+                                  Text('${order.customerName ?? 'مشتری'} · ${order.totalQuantity} قلم',
+                                    style: const TextStyle(color: Color(0xFFD0E4EF), fontSize: 13, fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 4),
+                                  Text('${order.status.sellerLabel}'
+                                    '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
+                                    '${latest != null ? ' · آماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
+                                    style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11, height: 1.5)),
+                                ])),
+                                const SizedBox(width: 8),
+                                const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF62D9E8), size: 17),
+                              ]),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            title: Text(order.orderNumber,
-                                style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text(
-                              '${order.customerName ?? 'مشتری'} · ${order.totalQuantity} قلم\n'
-                              '${order.status.sellerLabel}'
-                              '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
-                              '${latest != null ? '\nآماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
-                            ),
-                            isThreeLine: true,
-                            trailing: const Icon(Icons.chevron_left_rounded),
                           ),
                         );
                       },
@@ -358,4 +370,67 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       },
     );
   }
+}
+
+class _IranSaghfMark extends StatelessWidget {
+  final bool compact;
+  const _IranSaghfMark({this.compact = false});
+  @override
+  Widget build(BuildContext context) {
+    final side = compact ? 39.0 : 174.0;
+    final radius = compact ? 11.0 : 38.0;
+    return Container(width: side, height: side, padding: EdgeInsets.all(compact ? 2 : 9),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFF6FE6F2), Color(0xFF167FAD), Color(0xFF0A416F)])),
+      child: Container(
+        decoration: BoxDecoration(color: const Color(0xFF09233D), borderRadius: BorderRadius.circular(compact ? 8 : 31),
+          border: Border.all(color: const Color(0xFFB7F5F8).withOpacity(.65), width: compact ? .7 : 1.2)),
+        child: Stack(alignment: Alignment.center, children: [
+          Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(compact ? 8 : 30),
+            child: CustomPaint(painter: _SellerLogoGridPainter()))),
+          Positioned(top: compact ? 3 : 18, left: 0, right: 0, height: compact ? 8 : 28,
+            child: CustomPaint(painter: _SellerRoofPainter(compact: compact))),
+          Padding(padding: EdgeInsets.only(top: compact ? 4 : 19),
+            child: Row(textDirection: TextDirection.ltr, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('I', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: const Color(0xFF5AD6E8), letterSpacing: -3)),
+              Text('S', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -3)),
+            ])),
+          if (!compact) const Positioned(bottom: 17, child: Text('IRAN SAGHF',
+            style: TextStyle(color: Color(0xFFBFEFF4), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 2.8))),
+        ]),
+      ),
+    );
+  }
+}
+class _SellerRoofPainter extends CustomPainter {
+  final bool compact;
+  const _SellerRoofPainter({required this.compact});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final roof = Paint()..color = const Color(0xFF70DCEB)..style = PaintingStyle.stroke
+      ..strokeWidth = compact ? 1.1 : 3.2..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    final path = Path()..moveTo(size.width * .27, size.height * .72)
+      ..lineTo(size.width * .50, size.height * .20)..lineTo(size.width * .73, size.height * .72);
+    canvas.drawPath(path, roof);
+    final line = Paint()..color = const Color(0xFFB7F5F8).withOpacity(.75)
+      ..strokeWidth = compact ? .6 : 1.5..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(size.width * .37, size.height * .60), Offset(size.width * .63, size.height * .60), line);
+  }
+  @override
+  bool shouldRepaint(covariant _SellerRoofPainter oldDelegate) => oldDelegate.compact != compact;
+}
+class _SellerLogoGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = const Color(0xFF5DD6E6).withOpacity(.09)..strokeWidth = 1;
+    for (var i = -size.height; i < size.width + size.height; i += 22) {
+      canvas.drawLine(Offset(i.toDouble(), 0), Offset(i - size.height, size.height), p);
+    }
+    final glow = Paint()..shader = RadialGradient(colors: [const Color(0x3346C7DF), Colors.transparent])
+      .createShader(Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: size.width * .7));
+    canvas.drawRect(Offset.zero & size, glow);
+  }
+  @override
+  bool shouldRepaint(covariant _SellerLogoGridPainter oldDelegate) => false;
 }
