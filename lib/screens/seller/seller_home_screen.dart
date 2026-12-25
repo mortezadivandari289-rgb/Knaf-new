@@ -105,6 +105,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             _selectedPage = index;
           }),
           type: BottomNavigationBarType.fixed,
+          backgroundColor: const Color(0xFF0A2038),
+          selectedItemColor: const Color(0xFF62D9E8),
+          unselectedItemColor: const Color(0xFF8DA8BC),
+          elevation: 12,
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.receipt_long_outlined),
@@ -409,12 +413,12 @@ class _SellerRoofPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final roof = Paint()..color = const Color(0xFF70DCEB)..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 1.1 : 3.2..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+      ..strokeWidth = (compact ? 1.1 : 3.2)..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
     final path = Path()..moveTo(size.width * .27, size.height * .72)
       ..lineTo(size.width * .50, size.height * .20)..lineTo(size.width * .73, size.height * .72);
     canvas.drawPath(path, roof);
     final line = Paint()..color = const Color(0xFFB7F5F8).withOpacity(.75)
-      ..strokeWidth = compact ? .6 : 1.5..strokeCap = StrokeCap.round;
+      ..strokeWidth = (compact ? .6 : 1.5)..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(size.width * .37, size.height * .60), Offset(size.width * .63, size.height * .60), line);
   }
   @override
