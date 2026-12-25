@@ -3,10 +3,12 @@ import '../models/product.dart';
 import '../data/raw_catalog0.dart';
 import '../data/raw_catalog10.dart';
 import '../data/raw_catalog11.dart';
+import 'product_repository.dart';
 
 class ProductStore extends ChangeNotifier {
   ProductStore._() {
     _load();
+    _loadCloud();
   }
   static final ProductStore instance = ProductStore._();
 
@@ -32,6 +34,32 @@ class ProductStore extends ChangeNotifier {
           isAvailable: true,
         ),
     ];
+  }
+
+  Future<void> _loadCloud() async {
+    final remote = await ProductRepository.instance.fetchAll();
+    if (remote.isEmpty) return;
+    final byId = {for (final p in remote) p.id: p};
+    _products = [
+      for (final local in _products)
+        if (byId.containsKey(local.id))
+          local.copyWith(
+            name: byId[local.id]!.name,
+            code: byId[local.id]!.code,
+            category: byId[local.id]!.category,
+            subCategory: byId[local.id]!.subCategory,
+            unit: byId[local.id]!.unit,
+            stock: byId[local.id]!.stock,
+            isAvailable: byId[local.id]!.isAvailable,
+            imageUrl: byId[local.id]!.imageUrl,
+            price: byId[local.id]!.price,
+          )
+        else
+          local,
+      for (final p in remote)
+        if (!_products.any((local) => local.id == p.id)) p,
+    ];
+    notifyListeners();
   }
 
   List<Product> get products => List.unmodifiable(_products);
@@ -69,16 +97,18 @@ class ProductStore extends ChangeNotifier {
     }
   }
 
-  void updateProduct(Product updated) {
+  Future<void> updateProduct(Product updated) async {
     final i = _products.indexWhere((p) => p.id == updated.id);
     if (i < 0) return;
     _products[i] = updated;
     notifyListeners();
+    await ProductRepository.instance.upsert(updated);
   }
 
-  void addProduct(Product product) {
+  Future<void> addProduct(Product product) async {
     _products.add(product);
     notifyListeners();
+    await ProductRepository.instance.upsert(product);
   }
 
   void removeProduct(String id) {
