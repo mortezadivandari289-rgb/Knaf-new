@@ -55,8 +55,9 @@ class OrderItem {
   final String productId;
   final String productName;
   final int quantity;
-  /// قیمت واحد که فروشنده برای این قلم تعیین می‌کند
   final double? unitPrice;
+  /// زمان آماده‌سازی/تحویل این قلم (ممکن است با بقیه فرق کند)
+  final DateTime? readyAt;
 
   const OrderItem({
     required this.id,
@@ -64,18 +65,23 @@ class OrderItem {
     required this.productName,
     required this.quantity,
     this.unitPrice,
+    this.readyAt,
   });
 
-  double? get lineTotal =>
-      unitPrice == null ? null : unitPrice! * quantity;
+  double? get lineTotal => unitPrice == null ? null : unitPrice! * quantity;
 
-  OrderItem copyWith({int? quantity, double? unitPrice}) {
+  OrderItem copyWith({
+    int? quantity,
+    double? unitPrice,
+    DateTime? readyAt,
+  }) {
     return OrderItem(
       id: id,
       productId: productId,
       productName: productName,
       quantity: quantity ?? this.quantity,
       unitPrice: unitPrice ?? this.unitPrice,
+      readyAt: readyAt ?? this.readyAt,
     );
   }
 }
@@ -89,10 +95,7 @@ class Order {
   final OrderStatus status;
   final List<OrderItem> items;
   final double? estimatedTotal;
-  /// مجموع قیمت اقلام بعد از قیمت‌گذاری فروشنده
   final double? quotedTotal;
-  /// روز و ساعت تحویل/آماده‌سازی که فروشنده مشخص می‌کند
-  final DateTime? deliveryAt;
   final String? sellerNote;
   final DateTime? quotedAt;
   final DateTime? customerConfirmedAt;
@@ -109,7 +112,6 @@ class Order {
     required this.items,
     this.estimatedTotal,
     this.quotedTotal,
-    this.deliveryAt,
     this.sellerNote,
     this.quotedAt,
     this.customerConfirmedAt,
@@ -119,11 +121,22 @@ class Order {
 
   int get totalQuantity => items.fold(0, (sum, item) => sum + item.quantity);
 
+  /// دیرترین زمان آماده‌سازی بین اقلام
+  DateTime? get latestReadyAt {
+    DateTime? latest;
+    for (final item in items) {
+      if (item.readyAt == null) continue;
+      if (latest == null || item.readyAt!.isAfter(latest)) {
+        latest = item.readyAt;
+      }
+    }
+    return latest;
+  }
+
   Order copyWith({
     OrderStatus? status,
     List<OrderItem>? items,
     double? quotedTotal,
-    DateTime? deliveryAt,
     String? sellerNote,
     DateTime? quotedAt,
     DateTime? customerConfirmedAt,
@@ -140,7 +153,6 @@ class Order {
       items: items ?? this.items,
       estimatedTotal: estimatedTotal,
       quotedTotal: quotedTotal ?? this.quotedTotal,
-      deliveryAt: deliveryAt ?? this.deliveryAt,
       sellerNote: sellerNote ?? this.sellerNote,
       quotedAt: quotedAt ?? this.quotedAt,
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
