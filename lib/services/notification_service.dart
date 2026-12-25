@@ -1,6 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import '../navigation/app_nav.dart';
 
-/// نوتیفیکیشن نوار وضعیت اندروید (نه داخل اپ)
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
@@ -12,13 +12,25 @@ class NotificationService {
   Future<void> init() async {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings();
+
     await _plugin.initialize(
       const InitializationSettings(android: android, iOS: ios),
+      onDidReceiveNotificationResponse: (response) {
+        handleNotificationTap(response.payload);
+      },
     );
 
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.requestNotificationsPermission();
+
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) {
+      final payload = launch!.notificationResponse?.payload;
+      if (payload != null && payload.isNotEmpty) {
+        pendingOrderId = payload;
+      }
+    }
 
     _ready = true;
   }
@@ -26,6 +38,7 @@ class NotificationService {
   Future<void> show({
     required String title,
     required String body,
+    String? orderId,
   }) async {
     if (!_ready) await init();
 
@@ -43,6 +56,7 @@ class NotificationService {
       title,
       body,
       const NotificationDetails(android: androidDetails),
+      payload: orderId,
     );
   }
 }
