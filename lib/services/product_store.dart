@@ -50,6 +50,7 @@ class ProductStore extends ChangeNotifier {
             subCategory: byId[local.id]!.subCategory,
             unit: byId[local.id]!.unit,
             stock: byId[local.id]!.stock,
+            lowStockThreshold: byId[local.id]!.lowStockThreshold,
             isAvailable: byId[local.id]!.isAvailable,
             imageUrl: byId[local.id]!.imageUrl,
             price: byId[local.id]!.price,
