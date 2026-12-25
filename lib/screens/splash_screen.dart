@@ -15,7 +15,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    Future.delayed(const Duration(milliseconds: 2800), () {
+    Future.delayed(const Duration(milliseconds: 3800), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -109,19 +109,21 @@ class _SplashContent extends StatelessWidget {
                             ),
                           ),
                           const Positioned(
-                            top: 24,
+                            top: 18,
                             left: 0,
                             right: 0,
-                            child: Icon(Icons.roofing_rounded, color: Color(0xFF70DCEB), size: 31),
+                            height: 28,
+                            child: CustomPaint(painter: _MonogramRoofPainter()),
                           ),
                           const Padding(
                             padding: EdgeInsets.only(top: 19),
                             child: Row(
+                              textDirection: TextDirection.ltr,
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text('I', style: TextStyle(fontSize: 91, height: .95, fontWeight: FontWeight.w900, color: Color(0xFF5AD6E8), letterSpacing: -8)),
-                                Text('S', style: TextStyle(fontSize: 91, height: .95, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -8)),
+                                Text('I', style: TextStyle(fontSize: 86, height: .98, fontWeight: FontWeight.w900, color: Color(0xFF5AD6E8), letterSpacing: -3)),
+                                Text('S', style: TextStyle(fontSize: 86, height: .98, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -3)),
                               ],
                             ),
                           ),
@@ -178,6 +180,32 @@ class _SplashContent extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MonogramRoofPainter extends CustomPainter {
+  const _MonogramRoofPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final roof = Paint()
+      ..color = const Color(0xFF70DCEB)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path()
+      ..moveTo(size.width * .27, size.height * .72)
+      ..lineTo(size.width * .50, size.height * .20)
+      ..lineTo(size.width * .73, size.height * .72);
+    canvas.drawPath(path, roof);
+    canvas.drawLine(Offset(size.width * .37, size.height * .60), Offset(size.width * .63, size.height * .60), Paint()
+      ..color = const Color(0xFFB7F5F8).withOpacity(.75)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _ArchitecturePainter extends CustomPainter {
