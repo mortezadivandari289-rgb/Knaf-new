@@ -59,20 +59,12 @@ jobs:
           if [ ! -d android ]; then
             flutter create . --project-name knaf --org com.knaf.app --platforms=android,ios
           fi
-      - name: Setup signing and permissions
+      - name: Notification permission
         run: |
-          set -e
           MANIFEST=android/app/src/main/AndroidManifest.xml
           if ! grep -q POST_NOTIFICATIONS "$MANIFEST"; then
-            sed -i '/package=/a\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' "$MANIFEST" || true
-            if ! grep -q POST_NOTIFICATIONS "$MANIFEST"; then
-              sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$MANIFEST"
-            fi
+            sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$MANIFEST"
           fi
-          mkdir -p android/app
-          base64 -d android_signing/knaf-release.jks.b64 > android/app/knaf-release.jks
-          printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
-          python3 scripts/patch_android_signing.py
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
