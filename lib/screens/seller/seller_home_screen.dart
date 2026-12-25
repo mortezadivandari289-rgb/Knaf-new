@@ -376,6 +376,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
   }
 }
 
+// Seller dashboard coordinated visual refresh: shared splash mark and dark cyan palette.
 class _IranSaghfMark extends StatelessWidget {
   final bool compact;
   const _IranSaghfMark({this.compact = false});
