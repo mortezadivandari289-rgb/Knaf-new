@@ -38,7 +38,22 @@ class _CartScreenState extends State<CartScreen> {
     widget.onRequestedAtChanged(index, DateTime(date.year, date.month, date.day));
   }
 
-  Future<void> _removeItem(int index) async {\n    final itemName = widget.cartItems[index].product.name;\n    final confirmed = await AppDialogs.confirm(\n      context,\n      title: 'حذف کالا',\n      message: 'کالای «$itemName» از سبد خرید حذف شود؟',\n      confirmText: 'حذف',\n      destructive: true,\n    );\n    if (confirmed && mounted) {\n      widget.onRemove(index);\n      AppDialogs.success(context, 'کالا از سبد خرید حذف شد');\n    }\n  }\n\n  void _submitOrder() {
+  Future<void> _removeItem(int index) async {
+    final itemName = widget.cartItems[index].product.name;
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'حذف کالا',
+      message: 'کالای «$itemName» از سبد خرید حذف شود؟',
+      confirmText: 'حذف',
+      destructive: true,
+    );
+    if (confirmed && mounted) {
+      widget.onRemove(index);
+      AppDialogs.success(context, 'کالا از سبد خرید حذف شد');
+    }
+  }
+
+  void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
     final note = _noteCtrl.text.trim();
     final order = OrderStore.instance.createOrderFromCart(
@@ -49,8 +64,7 @@ class _CartScreenState extends State<CartScreen> {
     _noteCtrl.clear();
     widget.onOrderPlaced?.call();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('سفارش ${order.orderNumber} ثبت شد'), backgroundColor: AppColors.success));
+    AppDialogs.success(context, 'سفارش ${order.orderNumber} ثبت شد و برای فروشنده ارسال شد');
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen()));
   }
 
