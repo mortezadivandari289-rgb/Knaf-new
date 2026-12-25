@@ -66,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _currentIndex = 0;
         }),
       ),
+      const OrdersScreen(),
       const ProfileScreen(),
     ];
 
@@ -75,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
+        type: BottomNavigationBarType.fixed,
         items: [
           const BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
@@ -93,6 +95,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Icon(Icons.shopping_cart_rounded),
             ),
             label: 'سبد خرید',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.receipt_long_outlined),
+            activeIcon: Icon(Icons.receipt_long_rounded),
+            label: 'سفارش‌های من',
           ),
           const BottomNavigationBarItem(
             icon: Icon(Icons.person_outline_rounded),
@@ -114,17 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('کناف'),
-        actions: [
-          IconButton(
-            tooltip: 'سفارش‌های من',
-            icon: const Icon(Icons.receipt_long_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const OrdersScreen()),
-              );
-            },
-          ),
-        ],
+        actions: const [],
       ),
       body: Column(
         children: [
