@@ -8,7 +8,8 @@ import '../../utils/jalali_format.dart';
 enum _ReportPeriod { today, week, month, all, custom }
 
 class SellerReportsScreen extends StatefulWidget {
-  const SellerReportsScreen({super.key});
+  final bool embedded;
+  const SellerReportsScreen({super.key, this.embedded = false});
 
   @override
   State<SellerReportsScreen> createState() => _SellerReportsScreenState();
@@ -111,7 +112,7 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('گزارش فروش و سفارش‌ها')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('گزارش فروش و سفارش‌ها')),
       body: AnimatedBuilder(
         animation: OrderStore.instance,
         builder: (context, _) {
