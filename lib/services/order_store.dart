@@ -3,7 +3,6 @@ import '../models/order.dart';
 import '../models/product.dart';
 
 /// ذخیره موقت سفارش‌ها (تا اتصال کامل Supabase)
-/// بعداً همین API را به Supabase وصل می‌کنیم.
 class OrderStore extends ChangeNotifier {
   OrderStore._();
   static final OrderStore instance = OrderStore._();
@@ -40,7 +39,6 @@ class OrderStore extends ChangeNotifier {
     return 'KNF-${n.toString().padLeft(4, '0')}';
   }
 
-  /// ۱. مشتری سفارش ثبت می‌کند → pending_price
   Order createOrderFromCart({
     required String customerId,
     required String customerName,
@@ -56,6 +54,11 @@ class OrderStore extends ChangeNotifier {
       items.add(orderItemFromProduct(product, quantity: entry.value));
     }
 
+    double estimated = 0;
+    for (final p in cartProducts) {
+      estimated += p.price;
+    }
+
     final order = Order(
       id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
       orderNumber: _nextOrderNumber(),
@@ -63,7 +66,7 @@ class OrderStore extends ChangeNotifier {
       customerName: customerName,
       status: OrderStatus.pendingPrice,
       items: items,
-      estimatedTotal: cartProducts.fold(0.0, (s, p) => s + p.price),
+      estimatedTotal: estimated,
       createdAt: DateTime.now(),
     );
     _orders.insert(0, order);
@@ -72,7 +75,6 @@ class OrderStore extends ChangeNotifier {
     return order;
   }
 
-  /// ۲ و ۳. فروشنده قیمت و زمان می‌دهد و تأیید می‌کند → priced
   Order? sellerQuote({
     required String orderId,
     required double quotedTotal,
@@ -116,7 +118,6 @@ class OrderStore extends ChangeNotifier {
     return _orders[index];
   }
 
-  /// ۵. مشتری تأیید نهایی می‌زند → confirmed
   Order? customerConfirm({
     required String orderId,
     String? customerNote,
