@@ -148,65 +148,120 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
   Future<void> _edit(Product p) async {
     final name = TextEditingController(text: p.name);
     final code = TextEditingController(text: p.code);
-    final cat = TextEditingController(text: p.category);
-    final sub = TextEditingController(text: p.subCategory);
     final unit = TextEditingController(text: p.unit);
     final desc = TextEditingController(text: p.description);
+    var selectedCategory = p.category;
+    var selectedSubCategory = p.subCategory;
+    final initialCategories = ProductStore.instance.mainCategories.toSet()
+      ..add(p.category);
+    var categories = initialCategories.toList()..sort();
+    var subCategories = <String>{
+      ...ProductStore.instance.subCategoriesOf(selectedCategory),
+      p.subCategory,
+    }.toList()..sort();
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('ویرایش کالا'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'نام')),
-              TextField(controller: code, decoration: const InputDecoration(labelText: 'کد')),
-              TextField(controller: cat, decoration: const InputDecoration(labelText: 'گروه اصلی')),
-              TextField(controller: sub, decoration: const InputDecoration(labelText: 'گروه فرعی')),
-              TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
-              TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
-            ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('ویرایش کالا'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'نام')),
+                TextField(controller: code, decoration: const InputDecoration(labelText: 'کد')),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: selectedCategory,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'گروه اصلی کالا',
+                    prefixIcon: Icon(Icons.folder_outlined),
+                  ),
+                  items: categories.map((value) => DropdownMenuItem(
+                    value: value, child: Text(value, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setDialogState(() {
+                      selectedCategory = value;
+                      subCategories = ProductStore.instance.subCategoriesOf(value);
+                      if (subCategories.isEmpty) {
+                        selectedSubCategory = 'عمومی';
+                        subCategories = ['عمومی'];
+                      } else {
+                        selectedSubCategory = subCategories.first;
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: subCategories.contains(selectedSubCategory)
+                      ? selectedSubCategory : subCategories.first,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'دسته‌بندی / گروه فرعی',
+                    prefixIcon: Icon(Icons.category_outlined),
+                  ),
+                  items: subCategories.map((value) => DropdownMenuItem(
+                    value: value, child: Text(value, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => selectedSubCategory = value);
+                  },
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'با تغییر این دو گزینه، کالا به گروه یا دسته‌بندی انتخاب‌شده منتقل می‌شود.',
+                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: AppColors.grey),
+                ),
+                TextField(controller: unit, decoration: const InputDecoration(labelText: 'واحد')),
+                TextField(controller: desc, decoration: const InputDecoration(labelText: 'توضیحات')),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره تغییرات')),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
-        ],
       ),
     );
 
     if (ok == true) {
-      try {
-        await ProductStore.instance.updateProduct(p.copyWith(
-          name: name.text.trim(),
-          code: code.text.trim(),
-          category: cat.text.trim(),
-          subCategory: sub.text.trim(),
-          unit: unit.text.trim(),
-          description: desc.text.trim(),
-        ));
-        if (mounted) {
-          AppDialogs.success(
+      if (name.text.trim().isEmpty) {
+        if (mounted) AppDialogs.error(context, 'نام کالا نمی‌تواند خالی باشد');
+      } else {
+        try {
+          await ProductStore.instance.updateProduct(p.copyWith(
+            name: name.text.trim(),
+            code: code.text.trim(),
+            category: selectedCategory,
+            subCategory: selectedSubCategory,
+            unit: unit.text.trim(),
+            description: desc.text.trim(),
+          ));
+          if (mounted) {
+            AppDialogs.success(
+              context,
+              ProductStore.instance.isCloudEnabled
+                  ? 'اطلاعات و گروه‌بندی کالا ذخیره و همگام‌سازی شد.'
+                  : 'اطلاعات و گروه‌بندی کالا روی همین دستگاه ذخیره شد.',
+            );
+          }
+        } catch (_) {
+          if (mounted) AppDialogs.error(
             context,
-            ProductStore.instance.isCloudEnabled
-                ? 'اطلاعات کالا ذخیره و همگام‌سازی شد.'
-                : 'اطلاعات روی همین دستگاه ذخیره شد.',
+            'تغییرات روی دستگاه ذخیره شد، اما همگام‌سازی ابری ناموفق بود.',
           );
         }
-      } catch (_) {
-        if (mounted) AppDialogs.error(
-          context,
-          'اطلاعات روی دستگاه ذخیره شد، اما همگام‌سازی ابری ناموفق بود. اتصال و تنظیمات پایگاه داده را بررسی کنید.',
-        );
+        if (mounted) setState(() {});
       }
-      if (mounted) setState(() {});
     }
     name.dispose();
     code.dispose();
-    cat.dispose();
-    sub.dispose();
     unit.dispose();
     desc.dispose();
   }

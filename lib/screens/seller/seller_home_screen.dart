@@ -161,58 +161,89 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   crossAxisCount: 2,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 2.7,
+                  childAspectRatio: 1.85,
                 ),
                 itemBuilder: (context, index) {
                   final selected = _statusTab == index;
                   final color = colors[index];
                   return Material(
-                    color: selected
-                        ? color.withOpacity(0.13)
-                        : Theme.of(context).cardColor.withOpacity(0.72),
-                    borderRadius: BorderRadius.circular(14),
+                    color: Colors.transparent,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(18),
                       onTap: () => setState(() => _statusTab = index),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: selected
+                                ? [color.withOpacity(0.19), Colors.white.withOpacity(0.94)]
+                                : [Colors.white.withOpacity(0.96), color.withOpacity(0.055)],
+                          ),
                           border: Border.all(
-                            color: selected ? color : color.withOpacity(0.22),
+                            color: selected ? color.withOpacity(0.65) : color.withOpacity(0.20),
                             width: selected ? 1.5 : 1,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: color.withOpacity(selected ? 0.13 : 0.055),
+                              blurRadius: selected ? 16 : 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
                         ),
-                        child: Row(
+                        child: Stack(
                           children: [
-                            Icon(icons[index], color: color, size: 23),
-                            const SizedBox(width: 8),
-                            Expanded(
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              child: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: color.withOpacity(0.13),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(icons[index], color: color, size: 23),
+                              ),
+                            ),
+                            Positioned(
+                              top: 0,
+                              right: 0,
+                              child: Container(
+                                constraints: const BoxConstraints(minWidth: 27, minHeight: 27),
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(horizontal: 7),
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(color: color.withOpacity(0.22), blurRadius: 8, offset: const Offset(0, 3)),
+                                  ],
+                                ),
+                                child: Text(
+                                  '${lists[index].length}',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: 0,
+                              left: 0,
+                              bottom: 0,
                               child: Text(
                                 titles[index],
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: selected ? FontWeight.bold : FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Container(
-                              constraints: const BoxConstraints(minWidth: 25, minHeight: 25),
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              decoration: BoxDecoration(
-                                color: color,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                '${lists[index].length}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
                                   fontSize: 12,
+                                  height: 1.35,
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                             ),
