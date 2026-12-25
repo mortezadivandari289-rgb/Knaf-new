@@ -1,5 +1,7 @@
 import 'product.dart';
 
+enum OrderItemStatus { pending, preparing, ready, completed }
+
 enum OrderStatus {
   pendingPrice,
   priced,
@@ -59,6 +61,7 @@ class OrderItem {
   /// زمان آماده‌سازی/تحویل این قلم (ممکن است با بقیه فرق کند)
   final DateTime? readyAt;
   final DateTime? customerRequestedAt;
+  final OrderItemStatus status;
 
   const OrderItem({
     required this.id,
@@ -68,6 +71,7 @@ class OrderItem {
     this.unitPrice,
     this.readyAt,
     this.customerRequestedAt,
+    this.status = OrderItemStatus.pending,
   });
 
   double? get lineTotal => unitPrice == null ? null : unitPrice! * quantity;
@@ -77,6 +81,7 @@ class OrderItem {
     double? unitPrice,
     DateTime? readyAt,
     DateTime? customerRequestedAt,
+    OrderItemStatus? status,
   }) {
     return OrderItem(
       id: id,
@@ -86,6 +91,7 @@ class OrderItem {
       unitPrice: unitPrice ?? this.unitPrice,
       readyAt: readyAt ?? this.readyAt,
       customerRequestedAt: customerRequestedAt ?? this.customerRequestedAt,
+      status: status ?? this.status,
     );
   }
 }
