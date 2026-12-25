@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../../models/order.dart';
 import '../../services/order_store.dart';
 import '../../theme/app_theme.dart';
@@ -45,7 +44,6 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
   }
 
   Future<void> _pickRange() async {
-    final now = Jalali.now();
     final initialStart = Jalali.fromDateTime(_customStart ?? _start);
     final start = await showPersianDatePicker(
       context: context,
