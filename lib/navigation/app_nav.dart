@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import '../models/order.dart';
 import '../screens/login_screen.dart';
 import '../screens/order_detail_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/seller/seller_home_screen.dart';
+import '../screens/seller/seller_pricing_screen.dart';
 import '../services/session.dart';
+import '../services/order_store.dart';
 
-/// کلید ناوبری سراسری برای باز کردن صفحه از نوتیفیکیشن
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
-/// اگر کاربر لاگین نباشد، بعد از ورود به این سفارش می‌رود
 String? pendingOrderId;
 
 void handleNotificationTap(String? orderId) {
@@ -29,33 +30,45 @@ void handleNotificationTap(String? orderId) {
     return;
   }
 
-  _openOrder(orderId);
+  _openForRole(orderId);
 }
 
 void consumePendingOrderAfterLogin() {
   final id = pendingOrderId;
   if (id == null) return;
   pendingOrderId = null;
-  // کمی تأخیر تا صفحه اصلی ساخته شود
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    _openOrder(id);
+    _openForRole(id);
   });
 }
 
-void _openOrder(String orderId) {
+void _openForRole(String orderId) {
   final nav = appNavigatorKey.currentState;
   if (nav == null) {
     pendingOrderId = orderId;
     return;
   }
-  nav.push(
-    MaterialPageRoute(
+
+  final order = OrderStore.instance.getById(orderId);
+
+  if (Session.instance.isSeller) {
+    if (order != null && order.status == OrderStatus.pendingPrice) {
+      nav.push(MaterialPageRoute(
+        builder: (_) => SellerPricingScreen(orderId: orderId),
+      ));
+    } else {
+      nav.push(MaterialPageRoute(
+        builder: (_) => OrderDetailScreen(orderId: orderId),
+      ));
+    }
+  } else {
+    // مشتری: صفحه جزئیات / تأیید نهایی
+    nav.push(MaterialPageRoute(
       builder: (_) => OrderDetailScreen(orderId: orderId),
-    ),
-  );
+    ));
+  }
 }
 
-/// ورود موفق: رفتن به پنل مناسب + مصرف pending
 void goHomeAfterLogin({required bool asSeller}) {
   Session.instance.setLoggedIn(asSeller: asSeller);
   final nav = appNavigatorKey.currentState;
