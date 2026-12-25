@@ -454,8 +454,49 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     final subs = _main == null ? <String>[] : store.subCategoriesOf(_main!);
     final list = store.filtered(main: _main, sub: _sub, query: _search.text);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    final sellerScheme = Theme.of(context).colorScheme.copyWith(
+      primary: const Color(0xFF62D9E8),
+      secondary: const Color(0xFF62D9E8),
+      surface: const Color(0xFF102B45),
+      onSurface: const Color(0xFFEAF7FC),
+    );
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: sellerScheme,
+        scaffoldBackgroundColor: const Color(0xFF061426),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF07172D),
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF102B45),
+          labelStyle: const TextStyle(color: Color(0xFFB7DCE8)),
+          hintStyle: const TextStyle(color: Color(0xFF8FB6C9)),
+          prefixIconColor: const Color(0xFF62D9E8),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFF37617A)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFF62D9E8), width: 1.5),
+          ),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF1388A8),
+          foregroundColor: Colors.white,
+        ),
+        chipTheme: Theme.of(context).chipTheme.copyWith(
+          backgroundColor: const Color(0xFF102B45),
+          selectedColor: const Color(0xFF174866),
+          labelStyle: const TextStyle(color: Color(0xFFEAF7FC)),
+          side: const BorderSide(color: Color(0xFF37617A)),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: const Color(0xFF061426),
       appBar: widget.embedded ? null : AppBar(title: Text('کالاها (${store.products.length})')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
@@ -546,13 +587,26 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
               itemCount: list.length,
               itemBuilder: (context, index) {
                 final p = list[index];
-                return ListTile(
-                  title: Text(p.name),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${p.code} · ${p.category} / ${p.subCategory}'),
-                    ],
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF102B45),
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: const Color(0xFF28516B)),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.14), blurRadius: 10, offset: const Offset(0, 4))],
+                  ),
+                  child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  leading: Container(
+                    width: 46, height: 46,
+                    decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.13), borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.inventory_2_rounded, color: Color(0xFF70E1EC), size: 25),
+                  ),
+                  title: Text(p.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text('${p.code} · ${p.category} / ${p.subCategory}',
+                      style: const TextStyle(color: Color(0xFFB7DCE8), fontSize: 12)),
                   ),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
@@ -578,11 +632,13 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                       },
                     ),
                   ]),
+                  ),
                 );
               },
             ),
           ),
         ],
+      ),
       ),
     );
   }
