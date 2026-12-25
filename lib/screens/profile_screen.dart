@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'login_screen.dart';
+import 'orders_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -9,9 +10,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('پروفایل'),
-      ),
+      appBar: AppBar(title: const Text('پروفایل')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -23,24 +22,15 @@ class ProfileScreen extends StatelessWidget {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: AppColors.primaryLight,
-                    child: Icon(
-                      Icons.person,
-                      size: 48,
-                      color: AppColors.primaryDark,
-                    ),
+                    child: Icon(Icons.person, size: 48, color: AppColors.primaryDark),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'کاربر نمونه',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    '0912xxxxxxx',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
+                  Text('0912xxxxxxx', style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
             ),
@@ -49,28 +39,16 @@ class ProfileScreen extends StatelessWidget {
           _ProfileTile(
             icon: Icons.receipt_long_outlined,
             title: 'سفارش‌های من',
-            onTap: () {},
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const OrdersScreen()),
+              );
+            },
           ),
-          _ProfileTile(
-            icon: Icons.location_on_outlined,
-            title: 'آدرس‌ها',
-            onTap: () {},
-          ),
-          _ProfileTile(
-            icon: Icons.notifications_outlined,
-            title: 'اعلان‌ها',
-            onTap: () {},
-          ),
-          _ProfileTile(
-            icon: Icons.settings_outlined,
-            title: 'تنظیمات',
-            onTap: () {},
-          ),
-          _ProfileTile(
-            icon: Icons.help_outline,
-            title: 'راهنما و پشتیبانی',
-            onTap: () {},
-          ),
+          _ProfileTile(icon: Icons.location_on_outlined, title: 'آدرس‌ها', onTap: () {}),
+          _ProfileTile(icon: Icons.notifications_outlined, title: 'اعلان‌ها', onTap: () {}),
+          _ProfileTile(icon: Icons.settings_outlined, title: 'تنظیمات', onTap: () {}),
+          _ProfileTile(icon: Icons.help_outline, title: 'راهنما و پشتیبانی', onTap: () {}),
           const SizedBox(height: 12),
           _ProfileTile(
             icon: Icons.logout,
@@ -108,17 +86,8 @@ class _ProfileTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(icon, color: color ?? AppColors.primaryDark),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        trailing: Icon(
-          Icons.chevron_left,
-          color: color ?? AppColors.grey,
-        ),
+        title: Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w500)),
+        trailing: Icon(Icons.chevron_left, color: color ?? AppColors.grey),
         onTap: onTap,
       ),
     );
