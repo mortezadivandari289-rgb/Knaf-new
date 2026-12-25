@@ -23,6 +23,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
   final _noteCtrl = TextEditingController();
   DateTime _orderDate = DateTime.now();
   TimeOfDay _orderTime = const TimeOfDay(hour: 12, minute: 0);
+  late final TextEditingController _hourCtrl;
+  late final TextEditingController _minuteCtrl;
   String? _error;
   bool _inited = false;
 
@@ -36,6 +38,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     _priceCtrls = List.generate(n, (_) => TextEditingController());
     _lateFlags = List.filled(n, false);
     _lateDates = List.filled(n, null);
+    _hourCtrl = TextEditingController(text: '12');
+    _minuteCtrl = TextEditingController(text: '00');
     _inited = true;
   }
 
@@ -45,6 +49,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
       c.dispose();
     }
     _noteCtrl.dispose();
+    _hourCtrl.dispose();
+    _minuteCtrl.dispose();
     super.dispose();
   }
 
@@ -64,23 +70,69 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     });
   }
 
-  Future<void> _pickOrderTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _orderTime,
-      initialEntryMode: TimePickerEntryMode.inputOnly,
-      builder: (context, child) {
-        return Localizations.override(
-          context: context,
-          locale: const Locale('en', 'US'),
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-            child: child!,
+  void _changeTimePart({required bool hour, required int delta}) {
+    final current = hour ? _orderTime.hour : _orderTime.minute;
+    final max = hour ? 23 : 59;
+    final next = (current + delta).clamp(0, max);
+    setState(() {
+      _orderTime = hour
+          ? TimeOfDay(hour: next, minute: _orderTime.minute)
+          : TimeOfDay(hour: _orderTime.hour, minute: next);
+      final value = next.toString().padLeft(2, '0');
+      final controller = hour ? _hourCtrl : _minuteCtrl;
+      controller.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    });
+  }
+
+  void _onTimePartChanged(String value, {required bool hour}) {
+    if (value.isEmpty) return;
+    final parsed = int.tryParse(value);
+    final max = hour ? 23 : 59;
+    if (parsed == null || parsed < 0 || parsed > max) return;
+    setState(() {
+      _orderTime = hour
+          ? TimeOfDay(hour: parsed, minute: _orderTime.minute)
+          : TimeOfDay(hour: _orderTime.hour, minute: parsed);
+    });
+  }
+
+  Widget _timePartControl({
+    required String label,
+    required TextEditingController controller,
+    required bool hour,
+  }) {
+    return SizedBox(
+      width: 88,
+      child: Column(
+        children: [
+          IconButton(
+            tooltip: 'افزایش $label',
+            onPressed: () => _changeTimePart(hour: hour, delta: 1),
+            icon: const Icon(Icons.keyboard_arrow_up),
           ),
-        );
-      },
+          TextField(
+            controller: controller,
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.number,
+            maxLength: 2,
+            decoration: InputDecoration(
+              labelText: label,
+              counterText: '',
+              isDense: true,
+            ),
+            onChanged: (value) => _onTimePartChanged(value, hour: hour),
+          ),
+          IconButton(
+            tooltip: 'کاهش $label',
+            onPressed: () => _changeTimePart(hour: hour, delta: -1),
+            icon: const Icon(Icons.keyboard_arrow_down),
+          ),
+        ],
+      ),
     );
-    if (picked != null) setState(() => _orderTime = picked);
   }
 
   Future<void> _pickLateDate(int i) async {
@@ -173,14 +225,48 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                   trailing: const Icon(Icons.edit),
                   onTap: _pickOrderDate,
                 ),
-                ListTile(
-                  leading: const Icon(Icons.access_time),
-                  title: const Text('ساعت آماده‌سازی سفارش'),
-                  subtitle: Text(timeLabel,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontFamily: 'monospace', fontSize: 18)),
-                  trailing: const Icon(Icons.edit),
-                  onTap: _pickOrderTime,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.access_time),
+                          SizedBox(width: 8),
+                          Text('ساعت آماده‌سازی سفارش',
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _timePartControl(
+                            label: 'ساعت',
+                            controller: _hourCtrl,
+                            hour: true,
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: Text(':',
+                                style: TextStyle(
+                                    fontSize: 24, fontWeight: FontWeight.bold)),
+                          ),
+                          _timePartControl(
+                            label: 'دقیقه',
+                            controller: _minuteCtrl,
+                            hour: false,
+                          ),
+                        ],
+                      ),
+                      Text('زمان انتخاب‌شده: $timeLabel',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppColors.primaryDark,
+                              fontWeight: FontWeight.bold)),
+                    ],
+                  ),
                 ),
               ],
             ),
