@@ -7,6 +7,7 @@ import '../../utils/jalali_format.dart';
 import '../login_screen.dart';
 import 'seller_pricing_screen.dart';
 import 'seller_products_screen.dart';
+import 'seller_reports_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
 
@@ -40,6 +41,15 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       appBar: AppBar(
         title: const Text('پنل فروشنده'),
         actions: [
+          IconButton(
+            tooltip: 'گزارش فروش و سفارش‌ها',
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SellerReportsScreen()),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'مدیریت کالاها',
             icon: const Icon(Icons.inventory_2_outlined),
