@@ -43,8 +43,6 @@ class ProductStore extends ChangeNotifier {
           category: m['category'] as String? ?? base?.category ?? 'سایر',
           subCategory: m['subCategory'] as String? ?? base?.subCategory ?? 'عمومی',
           code: m['code'] as String? ?? base?.code ?? '',
-          stock: (m['stock'] as num?)?.toInt() ?? 0,
-          lowStockThreshold: (m['lowStockThreshold'] as num?)?.toInt() ?? 5,
           isAvailable: m['isAvailable'] as bool? ?? true,
           unit: m['unit'] as String? ?? base?.unit ?? 'عدد',
         );
@@ -72,8 +70,6 @@ class ProductStore extends ChangeNotifier {
       'category': p.category,
       'subCategory': p.subCategory,
       'code': p.code,
-      'stock': p.stock,
-      'lowStockThreshold': p.lowStockThreshold,
       'isAvailable': p.isAvailable,
       'unit': p.unit,
     }).toList();
@@ -96,7 +92,6 @@ class ProductStore extends ChangeNotifier {
           subCategory: r[4].isEmpty ? 'عمومی' : r[4],
           price: 0,
           description: '',
-          stock: 0,
           isAvailable: true,
         ),
     ];
@@ -115,8 +110,6 @@ class ProductStore extends ChangeNotifier {
             category: byId[local.id]!.category,
             subCategory: byId[local.id]!.subCategory,
             unit: byId[local.id]!.unit,
-            stock: byId[local.id]!.stock,
-            lowStockThreshold: byId[local.id]!.lowStockThreshold,
             isAvailable: byId[local.id]!.isAvailable,
             imageUrl: byId[local.id]!.imageUrl,
             price: byId[local.id]!.price,
