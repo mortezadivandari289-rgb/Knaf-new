@@ -111,7 +111,7 @@ class _CartScreenState extends State<CartScreen> {
             ));
           },
         )),
-        Container(padding: const EdgeInsets.all(16), color: AppColors.white,
+        Container(padding: const EdgeInsets.all(16), color: AppColors.surface,
           child: SafeArea(child: Column(children: [
             TextField(controller: _noteCtrl, maxLines: 2,
               decoration: const InputDecoration(labelText: 'یادداشت برای فروشنده (اختیاری)')),
