@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/order.dart';
 import '../models/product.dart';
+import '../models/cart_line.dart';
 import 'notification_service.dart';
 import 'order_repository.dart';
 
@@ -67,23 +68,17 @@ class OrderStore extends ChangeNotifier {
   Order createOrderFromCart({
     required String customerId,
     required String customerName,
-    required List<Product> cartProducts,
+    required List<CartLine> cartItems,
     String? customerNote,
   }) {
     final items = <OrderItem>[];
-    final grouped = <String, int>{};
-    for (final p in cartProducts) {
-      grouped[p.id] = (grouped[p.id] ?? 0) + 1;
+    for (final line in cartItems) {
+      final base = orderItemFromProduct(line.product, quantity: line.quantity);
+      items.add(base.copyWith(customerRequestedAt: line.customerRequestedAt));
     }
-    for (final entry in grouped.entries) {
-      final product = cartProducts.firstWhere((p) => p.id == entry.key);
-      items.add(orderItemFromProduct(product, quantity: entry.value));
-    }
-
-    double estimated = 0;
-    for (final p in cartProducts) {
-      estimated += p.price;
-    }
+    final estimated = cartItems.fold<double>(
+      0, (sum, line) => sum + line.product.price * line.quantity,
+    );
 
     final note = customerNote?.trim();
     final order = Order(

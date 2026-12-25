@@ -195,6 +195,12 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                   children: [
                     Text('${item.productName} × ${item.quantity}',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
+                    if (item.customerRequestedAt != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('تاریخ موردنیاز مشتری: ${formatJalaliDate(item.customerRequestedAt!)}',
+                            style: TextStyle(color: AppColors.primaryDark, fontSize: 12)),
+                      ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _priceCtrls[i],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/product.dart';
+import '../models/cart_line.dart';
 import '../services/product_store.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
@@ -15,13 +16,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
-  final List<Product> _cart = [];
+  final List<CartLine> _cart = [];
   String? _main;
   String? _sub;
   final _search = TextEditingController();
 
   void _addToCart(Product product) {
-    setState(() => _cart.add(product));
+    setState(() {
+      final i = _cart.indexWhere((line) => line.product.id == product.id);
+      if (i >= 0) {
+        _cart[i] = _cart[i].copyWith(quantity: _cart[i].quantity + 1);
+      } else {
+        _cart.add(CartLine(product: product));
+      }
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} به سبد اضافه شد'),
@@ -45,6 +53,13 @@ class _HomeScreenState extends State<HomeScreen> {
       CartScreen(
         cartItems: _cart,
         onRemove: (index) => setState(() => _cart.removeAt(index)),
+        onQuantityChanged: (index, quantity) => setState(() {
+          if (quantity <= 0) { _cart.removeAt(index); }
+          else { _cart[index] = _cart[index].copyWith(quantity: quantity); }
+        }),
+        onRequestedAtChanged: (index, date) => setState(() {
+          _cart[index] = _cart[index].copyWith(customerRequestedAt: date, clearRequestedAt: date == null);
+        }),
         onOrderPlaced: () => setState(() {
           _cart.clear();
           _currentIndex = 0;
@@ -67,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BottomNavigationBarItem(
             icon: Badge(
               isLabelVisible: _cart.isNotEmpty,
-              label: Text('${_cart.length}'),
+              label: Text('${_cart.fold<int>(0, (sum, line) => sum + line.quantity)}'),
               child: const Icon(Icons.shopping_cart_outlined),
             ),
             activeIcon: Badge(

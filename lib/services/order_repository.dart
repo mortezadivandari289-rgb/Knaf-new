@@ -76,6 +76,7 @@ class OrderRepository {
         'quantity': it.quantity,
         'unit_price': it.unitPrice,
         'ready_at': it.readyAt?.toUtc().toIso8601String(),
+        'customer_requested_at': it.customerRequestedAt?.toUtc().toIso8601String(),
         'sort_order': i,
       });
     }
@@ -102,6 +103,9 @@ class OrderRepository {
               unitPrice: (it['unit_price'] as num?)?.toDouble(),
               readyAt: it['ready_at'] != null
                   ? DateTime.tryParse(it['ready_at'] as String)?.toLocal()
+                  : null,
+              customerRequestedAt: it['customer_requested_at'] != null
+                  ? DateTime.tryParse(it['customer_requested_at'] as String)?.toLocal()
                   : null,
             ),
           )

@@ -58,6 +58,7 @@ class OrderItem {
   final double? unitPrice;
   /// زمان آماده‌سازی/تحویل این قلم (ممکن است با بقیه فرق کند)
   final DateTime? readyAt;
+  final DateTime? customerRequestedAt;
 
   const OrderItem({
     required this.id,
@@ -66,6 +67,7 @@ class OrderItem {
     required this.quantity,
     this.unitPrice,
     this.readyAt,
+    this.customerRequestedAt,
   });
 
   double? get lineTotal => unitPrice == null ? null : unitPrice! * quantity;
@@ -74,6 +76,7 @@ class OrderItem {
     int? quantity,
     double? unitPrice,
     DateTime? readyAt,
+    DateTime? customerRequestedAt,
   }) {
     return OrderItem(
       id: id,
@@ -82,6 +85,7 @@ class OrderItem {
       quantity: quantity ?? this.quantity,
       unitPrice: unitPrice ?? this.unitPrice,
       readyAt: readyAt ?? this.readyAt,
+      customerRequestedAt: customerRequestedAt ?? this.customerRequestedAt,
     );
   }
 }
