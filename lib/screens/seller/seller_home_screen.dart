@@ -7,6 +7,7 @@ import '../../utils/jalali_format.dart';
 import '../login_screen.dart';
 import 'seller_pricing_screen.dart';
 import 'seller_products_screen.dart';
+import '../../widgets/exit_confirmation_scope.dart';
 
 class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
@@ -31,7 +32,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ExitConfirmationScope(
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('پنل فروشنده'),
@@ -142,6 +144,6 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           );
         },
       ),
-    );
+    ));
   }
 }
