@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 import '../models/order.dart';
-import '../models/product.dart';
 import '../models/cart_line.dart';
 import 'notification_service.dart';
 import 'order_repository.dart';
