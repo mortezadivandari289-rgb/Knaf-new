@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/product.dart';
+import '../services/product_store.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
 import 'orders_screen.dart';
@@ -15,11 +16,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   final List<Product> _cart = [];
+  String? _main;
+  String? _sub;
+  final _search = TextEditingController();
 
   void _addToCart(Product product) {
-    setState(() {
-      _cart.add(product);
-    });
+    setState(() => _cart.add(product));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} به سبد اضافه شد'),
@@ -31,30 +33,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pages = [
-      _ProductsPage(
-        products: sampleProducts,
-        onAddToCart: _addToCart,
-        cartCount: _cart.length,
-        onCartTap: () => setState(() => _currentIndex = 1),
-        onOrdersTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const OrdersScreen()),
-          );
-        },
-      ),
+      _buildProductsPage(),
       CartScreen(
         cartItems: _cart,
-        onRemove: (index) {
-          setState(() => _cart.removeAt(index));
-        },
-        onOrderPlaced: () {
-          setState(() {
-            _cart.clear();
-            _currentIndex = 0;
-          });
-        },
+        onRemove: (index) => setState(() => _cart.removeAt(index)),
+        onOrderPlaced: () => setState(() {
+          _cart.clear();
+          _currentIndex = 0;
+        }),
       ),
       const ProfileScreen(),
     ];
@@ -92,25 +86,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-}
 
-class _ProductsPage extends StatelessWidget {
-  final List<Product> products;
-  final void Function(Product) onAddToCart;
-  final int cartCount;
-  final VoidCallback onCartTap;
-  final VoidCallback onOrdersTap;
+  Widget _buildProductsPage() {
+    final store = ProductStore.instance;
+    final mains = store.mainCategories;
+    final subs = _main == null ? <String>[] : store.subCategoriesOf(_main!);
+    final products = store.filtered(main: _main, sub: _sub, query: _search.text);
 
-  const _ProductsPage({
-    required this.products,
-    required this.onAddToCart,
-    required this.cartCount,
-    required this.onCartTap,
-    required this.onOrdersTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -119,172 +101,107 @@ class _ProductsPage extends StatelessWidget {
           IconButton(
             tooltip: 'سفارش‌های من',
             icon: const Icon(Icons.receipt_long_outlined),
-            onPressed: onOrdersTap,
-          ),
-          IconButton(
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_cart_outlined),
-            ),
-            onPressed: onCartTap,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const OrdersScreen()),
+              );
+            },
           ),
         ],
       ),
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: TextField(
+              controller: _search,
+              decoration: const InputDecoration(
+                hintText: 'جستجوی کالا یا کد',
+                prefixIcon: Icon(Icons.search),
+                isDense: true,
               ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withOpacity(0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              onChanged: (_) => setState(() {}),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               children: [
-                Text(
-                  'خوش آمدید 👋',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
+                ChoiceChip(
+                  label: const Text('همه'),
+                  selected: _main == null,
+                  onSelected: (_) => setState(() {
+                    _main = null;
+                    _sub = null;
+                  }),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'سفارش بدهید؛ فروشنده قیمت می‌دهد؛ شما تأیید نهایی کنید',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
+                const SizedBox(width: 6),
+                ...mains.map((m) => Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: ChoiceChip(
+                        label: Text(m),
+                        selected: _main == m,
+                        onSelected: (_) => setState(() {
+                          _main = m;
+                          _sub = null;
+                        }),
                       ),
-                ),
+                    )),
               ],
             ),
           ),
+          if (_main != null)
+            SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                children: [
+                  ChoiceChip(
+                    label: const Text('همه زیرگروه‌ها'),
+                    selected: _sub == null,
+                    onSelected: (_) => setState(() => _sub = null),
+                  ),
+                  const SizedBox(width: 6),
+                  ...subs.map((s) => Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: ChoiceChip(
+                          label: Text(s),
+                          selected: _sub == s,
+                          onSelected: (_) => setState(() => _sub = s),
+                        ),
+                      )),
+                ],
+              ),
+            ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'محصولات',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                TextButton(onPressed: () {}, child: const Text('مشاهده همه')),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text('${products.length} کالا', style: TextStyle(color: AppColors.grey)),
             ),
           ),
           Expanded(
-            child: GridView.builder(
+            child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.72,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-              ),
               itemCount: products.length,
               itemBuilder: (context, index) {
                 final product = products[index];
-                return _ProductCard(
-                  product: product,
-                  onAdd: () => onAddToCart(product),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProductCard extends StatelessWidget {
-  final Product product;
-  final VoidCallback onAdd;
-
-  const _ProductCard({required this.product, required this.onAdd});
-
-  String _formatPrice(double price) {
-    final str = price.toStringAsFixed(0);
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(str[i]);
-    }
-    return '${buffer.toString()} تومان';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            flex: 3,
-            child: Container(
-              color: AppColors.primaryLight.withOpacity(0.4),
-              child: const Icon(Icons.inventory_2_outlined, size: 48, color: AppColors.primaryDark),
-            ),
-          ),
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    product.category,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey, fontSize: 12),
-                  ),
-                  const Spacer(),
-                  Text(
-                    _formatPrice(product.price),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.primaryDark,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 34,
-                    child: ElevatedButton(
-                      onPressed: onAdd,
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        textStyle: const TextStyle(fontSize: 13),
-                      ),
+                return Card(
+                  child: ListTile(
+                    title: Text(product.name),
+                    subtitle: Text(
+                      '${product.code.isEmpty ? '—' : product.code} · ${product.category} / ${product.subCategory}',
+                    ),
+                    trailing: ElevatedButton(
+                      onPressed: () => _addToCart(product),
                       child: const Text('افزودن'),
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],
