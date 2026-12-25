@@ -92,6 +92,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
       initialDate: now,
       firstDate: now,
       lastDate: last,
+      locale: const Locale('fa', 'IR'),
+      textDirection: TextDirection.rtl,
     );
     if (picked == null) return;
     final g = picked.toDateTime();
