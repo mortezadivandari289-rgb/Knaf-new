@@ -68,11 +68,16 @@ create table if not exists public.order_items (
   unit_price numeric(14,0),
   ready_at timestamptz,
   customer_requested_at timestamptz,
+  status text not null default 'pending'
+    check (status in ('pending', 'preparing', 'ready', 'completed')),
   sort_order int not null default 0
 );
 
 alter table public.order_items
   add column if not exists customer_requested_at timestamptz;
+
+alter table public.order_items
+  add column if not exists status text not null default 'pending';
 
 create index if not exists order_items_order_idx on public.order_items (order_id);
 
