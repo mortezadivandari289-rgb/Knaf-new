@@ -27,10 +27,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
   }
 
   Future<void> _openPricing(Order order) async {
-    final priceControllers = <TextEditingController>[
-      for (final item in order.items)
-        TextEditingController(),
-    ];
+    final priceControllers = List.generate(
+      order.items.length,
+      (_) => TextEditingController(),
+    );
     final noteController = TextEditingController();
     DateTime deliveryDate = DateTime.now().add(const Duration(days: 1));
     TimeOfDay deliveryTime = const TimeOfDay(hour: 12, minute: 0);
@@ -99,10 +99,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                       title: Text('ساعت تحویل: ${deliveryTime.format(ctx)}'),
                       trailing: const Icon(Icons.edit),
                       onTap: () async {
-                        final picked = await showTimePicker(
-                          context: ctx,
-                          initialTime: deliveryTime,
-                        );
+                        final picked = await showTimePicker(context: ctx, initialTime: deliveryTime);
                         if (picked != null) setModal(() => deliveryTime = picked);
                       },
                     ),
@@ -230,8 +227,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                           final order = lists[_tab][index];
                           return Card(
                             child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              title: Text(order.orderNumber, style: const TextStyle(fontWeight: FontWeight.bold)),
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              title: Text(order.orderNumber,
+                                  style: const TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Text(
                                 '${order.customerName ?? 'مشتری'} · ${order.totalQuantity} قلم\n'
                                 '${order.status.sellerLabel}'
