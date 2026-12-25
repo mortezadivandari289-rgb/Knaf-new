@@ -14,7 +14,7 @@ extension OrderStatusX on OrderStatus {
   String get label {
     switch (this) {
       case OrderStatus.pendingPrice:
-        return 'منتظر قیمت‌گذاری';
+        return 'سفارش جدید';
       case OrderStatus.priced:
         return 'منتظر تأیید شما';
       case OrderStatus.confirmed:
@@ -24,7 +24,7 @@ extension OrderStatusX on OrderStatus {
       case OrderStatus.ready:
         return 'آماده تحویل';
       case OrderStatus.delivered:
-        return 'تحویل شده';
+        return 'تکمیل شده';
       case OrderStatus.cancelled:
         return 'لغو شده';
     }
@@ -33,7 +33,7 @@ extension OrderStatusX on OrderStatus {
   String get sellerLabel {
     switch (this) {
       case OrderStatus.pendingPrice:
-        return 'نیاز به قیمت‌گذاری';
+        return 'سفارش جدید';
       case OrderStatus.priced:
         return 'منتظر تأیید مشتری';
       case OrderStatus.confirmed:
@@ -43,7 +43,7 @@ extension OrderStatusX on OrderStatus {
       case OrderStatus.ready:
         return 'آماده تحویل';
       case OrderStatus.delivered:
-        return 'تحویل شده';
+        return 'تکمیل شده';
       case OrderStatus.cancelled:
         return 'لغو شده';
     }

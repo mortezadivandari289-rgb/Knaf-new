@@ -118,7 +118,24 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             o.status == OrderStatus.ready).toList();
         final delivered = all.where((o) => o.status == OrderStatus.delivered).toList();
         final lists = [pending, waiting, active, delivered];
-        final titles = ['نیاز به قیمت', 'منتظر مشتری', 'در جریان', 'تحویل‌شده'];
+        final titles = [
+          'سفارش‌های جدید',
+          'منتظر تأیید مشتری',
+          'سفارش‌های تأییدشده',
+          'سفارش‌های تکمیل‌شده',
+        ];
+        final icons = [
+          Icons.fiber_new_rounded,
+          Icons.hourglass_top_rounded,
+          Icons.inventory_2_outlined,
+          Icons.task_alt_rounded,
+        ];
+        final colors = [
+          AppColors.primary,
+          AppColors.warning,
+          AppColors.info,
+          AppColors.success,
+        ];
 
         return Column(
           children: [
@@ -134,20 +151,76 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: List.generate(4, (i) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: Text('${titles[i]} (${lists[i].length})'),
-                      selected: _statusTab == i,
-                      onSelected: (_) => setState(() => _statusTab = i),
-                      selectedColor: AppColors.primaryLight,
-                    ),
-                  )),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: titles.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 2.7,
                 ),
+                itemBuilder: (context, index) {
+                  final selected = _statusTab == index;
+                  final color = colors[index];
+                  return Material(
+                    color: selected
+                        ? color.withOpacity(0.13)
+                        : Theme.of(context).cardColor.withOpacity(0.72),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => setState(() => _statusTab = index),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: selected ? color : color.withOpacity(0.22),
+                            width: selected ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(icons[index], color: color, size: 23),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                titles[index],
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 25, minHeight: 25),
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              decoration: BoxDecoration(
+                                color: color,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${lists[index].length}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             Expanded(
@@ -221,7 +294,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                                     OrderStore.instance.updateStatus(order.id, OrderStatus.delivered);
                                                   }
                                                 },
-                                                child: const Text('تحویل شد'),
+                                                child: const Text('تکمیل شد'),
                                               )
                                             : null,
                           ),
