@@ -19,6 +19,7 @@ class SellerHomeScreen extends StatefulWidget {
 
 class _SellerHomeScreenState extends State<SellerHomeScreen> {
   int _tab = 0;
+  String _query = '';
 
   String _formatPrice(double? price) {
     if (price == null) return '—';
@@ -71,7 +72,13 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       body: AnimatedBuilder(
         animation: OrderStore.instance,
         builder: (context, _) {
-          final all = OrderStore.instance.ordersForSeller();
+          final all = OrderStore.instance.ordersForSeller().where((o) {
+            final q = _query.trim().toLowerCase();
+            if (q.isEmpty) return true;
+            return o.orderNumber.toLowerCase().contains(q) ||
+                (o.customerName ?? '').toLowerCase().contains(q) ||
+                formatJalaliDate(o.createdAt).contains(q);
+          }).toList();
           final pending = all.where((o) => o.status == OrderStatus.pendingPrice).toList();
           final waiting = all.where((o) => o.status == OrderStatus.priced).toList();
           final active = all
@@ -80,15 +87,27 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   o.status == OrderStatus.preparing ||
                   o.status == OrderStatus.ready)
               .toList();
-          final lists = [pending, waiting, active];
-          final titles = ['نیاز به قیمت', 'منتظر مشتری', 'فعال'];
+          final delivered = all.where((o) => o.status == OrderStatus.delivered).toList();
+          final lists = [pending, waiting, active, delivered];
+          final titles = ['نیاز به قیمت', 'منتظر مشتری', 'در جریان', 'تحویل‌شده'];
 
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'جستجو نام مشتری، شماره سفارش یا تاریخ شمسی',
+                    prefixIcon: Icon(Icons.search),
+                    isDense: true,
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Row(
-                  children: List.generate(3, (i) {
+                  children: List.generate(4, (i) {
                     return Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -139,11 +158,53 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                     )
                                   : order.status == OrderStatus.confirmed
                                       ? TextButton(
-                                          onPressed: () => OrderStore.instance
-                                              .updateStatus(order.id, OrderStatus.preparing),
-                                          child: const Text('شروع'),
+                                          onPressed: () async {
+                                            final ok = await AppDialogs.confirm(
+                                              context,
+                                              title: 'شروع آماده‌سازی',
+                                              message: 'آماده‌سازی این سفارش شروع شود؟',
+                                              confirmText: 'شروع',
+                                            );
+                                            if (ok && context.mounted) {
+                                              OrderStore.instance.updateStatus(
+                                                  order.id, OrderStatus.preparing);
+                                            }
+                                          },
+                                          child: const Text('شروع آماده‌سازی'),
                                         )
-                                      : null,
+                                      : order.status == OrderStatus.preparing
+                                          ? TextButton(
+                                              onPressed: () async {
+                                                final ok = await AppDialogs.confirm(
+                                                  context,
+                                                  title: 'آماده تحویل',
+                                                  message: 'این سفارش آماده تحویل است؟',
+                                                  confirmText: 'تأیید',
+                                                );
+                                                if (ok && context.mounted) {
+                                                  OrderStore.instance.updateStatus(
+                                                      order.id, OrderStatus.ready);
+                                                }
+                                              },
+                                              child: const Text('آماده تحویل'),
+                                            )
+                                          : order.status == OrderStatus.ready
+                                              ? TextButton(
+                                                  onPressed: () async {
+                                                    final ok = await AppDialogs.confirm(
+                                                      context,
+                                                      title: 'ثبت تحویل سفارش',
+                                                      message: 'تحویل این سفارش به مشتری ثبت شود؟',
+                                                      confirmText: 'ثبت تحویل',
+                                                    );
+                                                    if (ok && context.mounted) {
+                                                      OrderStore.instance.updateStatus(
+                                                          order.id, OrderStatus.delivered);
+                                                    }
+                                                  },
+                                                  child: const Text('تحویل شد'),
+                                                )
+                                              : null,
                             ),
                           );
                         },
