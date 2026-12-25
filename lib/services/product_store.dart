@@ -216,6 +216,10 @@ class ProductStore extends ChangeNotifier {
     final value = newName.trim();
     if (value.isEmpty || value == oldName || mainCategories.contains(value)) return;
     _extraCategories.remove(oldName);
+    if (_extraSubCategories.containsKey(oldName)) {
+      final movedSubCategories = _extraSubCategories.remove(oldName)!;
+      _extraSubCategories[value] = movedSubCategories;
+    }
     if (!_extraCategories.contains(value)) _extraCategories.add(value);
     final changed = <Product>[];
     for (var i = 0; i < _products.length; i++) {
