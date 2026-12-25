@@ -48,46 +48,6 @@ extension OrderStatusX on OrderStatus {
         return 'لغو شده';
     }
   }
-
-  String get code {
-    switch (this) {
-      case OrderStatus.pendingPrice:
-        return 'pending_price';
-      case OrderStatus.priced:
-        return 'priced';
-      case OrderStatus.confirmed:
-        return 'confirmed';
-      case OrderStatus.preparing:
-        return 'preparing';
-      case OrderStatus.ready:
-        return 'ready';
-      case OrderStatus.delivered:
-        return 'delivered';
-      case OrderStatus.cancelled:
-        return 'cancelled';
-    }
-  }
-
-  static OrderStatus fromCode(String code) {
-    switch (code) {
-      case 'pending_price':
-        return OrderStatus.pendingPrice;
-      case 'priced':
-        return OrderStatus.priced;
-      case 'confirmed':
-        return OrderStatus.confirmed;
-      case 'preparing':
-        return OrderStatus.preparing;
-      case 'ready':
-        return OrderStatus.ready;
-      case 'delivered':
-        return OrderStatus.delivered;
-      case 'cancelled':
-        return OrderStatus.cancelled;
-      default:
-        return OrderStatus.pendingPrice;
-    }
-  }
 }
 
 class OrderItem {
@@ -95,8 +55,8 @@ class OrderItem {
   final String productId;
   final String productName;
   final int quantity;
+  /// قیمت واحد که فروشنده برای این قلم تعیین می‌کند
   final double? unitPrice;
-  final double? lineTotal;
 
   const OrderItem({
     required this.id,
@@ -104,17 +64,18 @@ class OrderItem {
     required this.productName,
     required this.quantity,
     this.unitPrice,
-    this.lineTotal,
   });
 
-  OrderItem copyWith({int? quantity, double? unitPrice, double? lineTotal}) {
+  double? get lineTotal =>
+      unitPrice == null ? null : unitPrice! * quantity;
+
+  OrderItem copyWith({int? quantity, double? unitPrice}) {
     return OrderItem(
       id: id,
       productId: productId,
       productName: productName,
       quantity: quantity ?? this.quantity,
       unitPrice: unitPrice ?? this.unitPrice,
-      lineTotal: lineTotal ?? this.lineTotal,
     );
   }
 }
@@ -128,8 +89,10 @@ class Order {
   final OrderStatus status;
   final List<OrderItem> items;
   final double? estimatedTotal;
+  /// مجموع قیمت اقلام بعد از قیمت‌گذاری فروشنده
   final double? quotedTotal;
-  final int? prepHours;
+  /// روز و ساعت تحویل/آماده‌سازی که فروشنده مشخص می‌کند
+  final DateTime? deliveryAt;
   final String? sellerNote;
   final DateTime? quotedAt;
   final DateTime? customerConfirmedAt;
@@ -146,7 +109,7 @@ class Order {
     required this.items,
     this.estimatedTotal,
     this.quotedTotal,
-    this.prepHours,
+    this.deliveryAt,
     this.sellerNote,
     this.quotedAt,
     this.customerConfirmedAt,
@@ -158,25 +121,26 @@ class Order {
 
   Order copyWith({
     OrderStatus? status,
+    List<OrderItem>? items,
     double? quotedTotal,
-    int? prepHours,
+    DateTime? deliveryAt,
     String? sellerNote,
     DateTime? quotedAt,
     DateTime? customerConfirmedAt,
     String? customerNote,
-    List<OrderItem>? items,
+    String? sellerId,
   }) {
     return Order(
       id: id,
       orderNumber: orderNumber,
       customerId: customerId,
       customerName: customerName,
-      sellerId: sellerId,
+      sellerId: sellerId ?? this.sellerId,
       status: status ?? this.status,
       items: items ?? this.items,
       estimatedTotal: estimatedTotal,
       quotedTotal: quotedTotal ?? this.quotedTotal,
-      prepHours: prepHours ?? this.prepHours,
+      deliveryAt: deliveryAt ?? this.deliveryAt,
       sellerNote: sellerNote ?? this.sellerNote,
       quotedAt: quotedAt ?? this.quotedAt,
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
