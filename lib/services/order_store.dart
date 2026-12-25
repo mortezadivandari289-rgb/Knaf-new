@@ -30,9 +30,9 @@ class OrderStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _notify(String title, String body) async {
+  Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
-    await NotificationService.instance.show(title: title, body: body);
+    await NotificationService.instance.show(title: title, body: body, orderId: orderId);
   }
 
   String _nextOrderNumber() {
@@ -74,16 +74,15 @@ class OrderStore extends ChangeNotifier {
     _notify(
       'سفارش جدید',
       'سفارش ${order.orderNumber} ثبت شد. منتظر قیمت‌گذاری فروشنده.',
+      orderId: order.id,
     );
     notifyListeners();
     return order;
   }
 
-  /// فروشنده برای هر قلم قیمت واحد می‌دهد + روز و ساعت تحویل
   Order? sellerQuote({
     required String orderId,
     required List<OrderItem> pricedItems,
-    required DateTime deliveryAt,
     String? sellerNote,
     String? sellerId,
   }) {
@@ -101,7 +100,6 @@ class OrderStore extends ChangeNotifier {
       status: OrderStatus.priced,
       items: pricedItems,
       quotedTotal: total,
-      deliveryAt: deliveryAt,
       sellerNote: sellerNote,
       quotedAt: DateTime.now(),
       sellerId: sellerId,
@@ -110,6 +108,7 @@ class OrderStore extends ChangeNotifier {
     _notify(
       'قیمت سفارش آماده شد',
       'سفارش ${updated.orderNumber}: ${total.toStringAsFixed(0)} تومان — منتظر تأیید مشتری',
+      orderId: updated.id,
     );
     notifyListeners();
     return updated;
@@ -127,7 +126,11 @@ class OrderStore extends ChangeNotifier {
       customerNote: customerNote,
     );
     _orders[index] = updated;
-    _notify('تأیید نهایی', 'سفارش ${updated.orderNumber} توسط مشتری تأیید شد.');
+    _notify(
+      'تأیید نهایی',
+      'سفارش ${updated.orderNumber} توسط مشتری تأیید شد.',
+      orderId: updated.id,
+    );
     notifyListeners();
     return updated;
   }
@@ -136,8 +139,20 @@ class OrderStore extends ChangeNotifier {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
     _orders[index] = _orders[index].copyWith(status: status);
-    _notify('وضعیت سفارش', '${_orders[index].orderNumber}: ${status.sellerLabel}');
+    _notify(
+      'وضعیت سفارش',
+      '${_orders[index].orderNumber}: ${status.sellerLabel}',
+      orderId: orderId,
+    );
     notifyListeners();
     return _orders[index];
+  }
+
+  Order? getById(String id) {
+    try {
+      return _orders.firstWhere((o) => o.id == id);
+    } catch (_) {
+      return null;
+    }
   }
 }
