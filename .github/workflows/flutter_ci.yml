@@ -38,9 +38,11 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          BASE=https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+            curl --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 \
+              -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
+            test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
           ls -la assets/fonts
       - run: flutter pub get
@@ -70,9 +72,11 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          BASE=https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+            curl --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 \
+              -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
+            test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
       - name: Notification + stable signing
         run: |
