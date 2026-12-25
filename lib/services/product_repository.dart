@@ -6,6 +6,8 @@ class ProductRepository {
   ProductRepository._();
   static final ProductRepository instance = ProductRepository._();
 
+  bool get enabled => SupabaseService.instance.isReady;
+
   Future<List<Product>> fetchAll() async {
     final client = SupabaseService.instance.client;
     if (client == null) return [];
