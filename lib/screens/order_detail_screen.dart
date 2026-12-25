@@ -4,6 +4,7 @@ import '../services/order_store.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
+import '../widgets/app_dialogs.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -122,12 +123,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    final confirmed = await AppDialogs.confirm(
+                      context,
+                      title: 'تأیید نهایی سفارش',
+                      message: 'آیا قیمت‌ها و جزئیات سفارش را تأیید می‌کنید؟',
+                      confirmText: 'تأیید سفارش',
+                    );
+                    if (!confirmed || !mounted) return;
                     final note = _confirmNoteCtrl.text.trim();
-                    OrderStore.instance.customerConfirm(
+                    final updated = OrderStore.instance.customerConfirm(
                       orderId: order.id,
                       customerNote: note.isEmpty ? null : note,
                     );
+                    if (updated != null && mounted) {
+                      AppDialogs.success(context, 'سفارش تأیید شد');
+                    } else if (mounted) {
+                      AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
+                    }
                   },
                   child: const Text('تأیید نهایی سفارش'),
                 ),
