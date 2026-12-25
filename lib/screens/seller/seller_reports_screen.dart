@@ -81,24 +81,32 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
   }
 
   Widget _metric(String title, String value, IconData icon, {String? detail}) {
-    return Card(
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFF102B45),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFF28516B)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(.14), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: AppColors.primaryLight.withOpacity(0.45),
-              child: Icon(icon, color: AppColors.primaryDark),
+            Container(
+              width: 48, height: 48,
+              decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.13), borderRadius: BorderRadius.circular(15)),
+              child: Icon(icon, color: const Color(0xFF70E1EC), size: 26),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(color: AppColors.grey, fontSize: 12)),
+                  Text(title, style: const TextStyle(color: Color(0xFFB7DCE8), fontSize: 12)),
                   const SizedBox(height: 4),
-                  Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                  if (detail != null) Text(detail, style: TextStyle(color: AppColors.grey, fontSize: 11)),
+                  Text(value, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                  if (detail != null) Text(detail, style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11)),
                 ],
               ),
             ),
@@ -110,8 +118,26 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    final reportScheme = Theme.of(context).colorScheme.copyWith(
+      primary: const Color(0xFF62D9E8),
+      secondary: const Color(0xFF62D9E8),
+      surface: const Color(0xFF102B45),
+      onSurface: const Color(0xFFEAF7FC),
+    );
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: reportScheme,
+        scaffoldBackgroundColor: const Color(0xFF061426),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF07172D), foregroundColor: Colors.white, elevation: 0),
+        chipTheme: Theme.of(context).chipTheme.copyWith(
+          backgroundColor: const Color(0xFF102B45),
+          selectedColor: const Color(0xFF174866),
+          labelStyle: const TextStyle(color: Color(0xFFEAF7FC)),
+          side: const BorderSide(color: Color(0xFF37617A)),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: const Color(0xFF061426),
       appBar: widget.embedded ? null : AppBar(title: const Text('گزارش فروش و سفارش‌ها')),
       body: AnimatedBuilder(
         animation: OrderStore.instance,
@@ -151,11 +177,17 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              Card(
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF103B5B),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFF37617A)),
+                ),
                 child: ListTile(
-                  leading: const Icon(Icons.calendar_month),
-                  title: const Text('بازه گزارش'),
-                  subtitle: Text('${formatJalaliDate(_start)} تا ${formatJalaliDate(_end)}'),
+                  leading: const Icon(Icons.calendar_month_rounded, color: Color(0xFF70E1EC), size: 28),
+                  title: const Text('بازه گزارش', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  subtitle: Text('${formatJalaliDate(_start)} تا ${formatJalaliDate(_end)}',
+                    style: const TextStyle(color: Color(0xFFB7DCE8))),
                 ),
               ),
               const SizedBox(height: 8),
@@ -182,6 +214,7 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }
