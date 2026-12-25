@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
-import 'widgets/top_banner.dart';
 import 'services/notification_service.dart';
 import 'navigation/app_nav.dart';
 
@@ -40,7 +39,7 @@ class KnafApp extends StatelessWidget {
       builder: (context, child) {
         return Directionality(
           textDirection: TextDirection.rtl,
-          child: TopBannerHost(child: child ?? const SizedBox.shrink()),
+          child: child ?? const SizedBox.shrink(),
         );
       },
       home: const SplashScreen(),
