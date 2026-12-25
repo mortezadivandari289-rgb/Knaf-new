@@ -136,6 +136,26 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
+          Future<void> addSub(String main) async {
+            final ctrl = TextEditingController();
+            final ok = await showDialog<bool>(
+              context: dialogContext,
+              builder: (ctx) => AlertDialog(
+                title: Text('افزودن زیرگروه به $main'),
+                content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام زیرگروه')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
+                ],
+              ),
+            );
+            if (ok == true && ctrl.text.trim().isNotEmpty) {
+              await ProductStore.instance.addSubCategory(main, ctrl.text);
+              setDialogState(() {});
+            }
+            ctrl.dispose();
+          }
+
           Future<void> addMain() async {
             final ctrl = TextEditingController();
             final ok = await showDialog<bool>(
@@ -158,26 +178,6 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                 // بلافاصله پس از ساخت گروه اصلی، امکان ساخت زیرگروه همان گروه باز می‌شود.
                 await addSub(newCategory);
               }
-            }
-            ctrl.dispose();
-          }
-
-          Future<void> addSub(String main) async {
-            final ctrl = TextEditingController();
-            final ok = await showDialog<bool>(
-              context: dialogContext,
-              builder: (ctx) => AlertDialog(
-                title: Text('افزودن زیرگروه به $main'),
-                content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'نام زیرگروه')),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('افزودن')),
-                ],
-              ),
-            );
-            if (ok == true && ctrl.text.trim().isNotEmpty) {
-              await ProductStore.instance.addSubCategory(main, ctrl.text);
-              setDialogState(() {});
             }
             ctrl.dispose();
           }
