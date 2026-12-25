@@ -55,6 +55,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
       initialDate: Jalali.fromDateTime(_orderDate),
       firstDate: now,
       lastDate: last,
+      locale: const Locale('fa', 'IR'),
+      textDirection: TextDirection.rtl,
     );
     if (picked == null) return;
     final g = picked.toDateTime();
