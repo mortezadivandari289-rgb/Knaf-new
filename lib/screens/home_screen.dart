@@ -7,6 +7,9 @@ import 'cart_screen.dart';
 import 'profile_screen.dart';
 import 'orders_screen.dart';
 import '../widgets/exit_confirmation_scope.dart';
+import '../services/session.dart';
+import '../widgets/app_dialogs.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,6 +24,22 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _main;
   String? _sub;
   final _search = TextEditingController();
+
+  Future<void> _logout() async {
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'خروج از حساب مشتری',
+      message: 'آیا مطمئن هستید که می‌خواهید از حساب مشتری خارج شوید؟',
+      confirmText: 'خروج',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    Session.instance.logout();
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
 
   void _addToCart(Product product) {
     setState(() {
@@ -121,7 +140,13 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('کناف'),
-        actions: const [],
+        actions: [
+          IconButton(
+            tooltip: 'خروج از حساب',
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
       ),
       body: Column(
         children: [
