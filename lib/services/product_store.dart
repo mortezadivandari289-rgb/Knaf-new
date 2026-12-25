@@ -32,7 +32,8 @@ class ProductStore extends ChangeNotifier {
       final saved = rows.map((row) {
         final m = Map<String, dynamic>.from(row as Map);
         final id = m['id'] as String;
-        final base = _products.where((p) => p.id == id).firstOrNull;
+        final matches = _products.where((p) => p.id == id);
+        final Product? base = matches.isEmpty ? null : matches.first;
         return Product(
           id: id,
           name: m['name'] as String? ?? base?.name ?? '',
