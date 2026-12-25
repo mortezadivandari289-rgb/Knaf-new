@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
+import 'widgets/top_banner.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +22,6 @@ class KnafApp extends StatelessWidget {
     return MaterialApp(
       title: 'کناف',
       debugShowCheckedModeBanner: false,
-      // اجباری کردن راست‌چین برای کل اپ
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [
         Locale('fa', 'IR'),
@@ -33,11 +33,10 @@ class KnafApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: AppTheme.lightTheme,
-      // جهت متن و UI همیشه راست به چپ
       builder: (context, child) {
         return Directionality(
           textDirection: TextDirection.rtl,
-          child: child!,
+          child: TopBannerHost(child: child ?? const SizedBox.shrink()),
         );
       },
       home: const SplashScreen(),
