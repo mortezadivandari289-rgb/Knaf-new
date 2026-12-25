@@ -20,17 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -42,11 +39,8 @@ jobs:
             flutter create . --project-name knaf --org com.knaf.app --platforms=android,ios
           fi
 
-      - name: Get dependencies
-        run: flutter pub get
-
-      - name: Analyze code
-        run: flutter analyze lib --no-fatal-infos
+      - run: flutter pub get
+      - run: flutter analyze lib --no-fatal-infos
 
   build_android:
     name: Build Android APK
@@ -54,17 +48,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -76,14 +67,81 @@ jobs:
             flutter create . --project-name knaf --org com.knaf.app --platforms=android,ios
           fi
 
-      - name: Get dependencies
-        run: flutter pub get
+      - name: Android notification permission + stable signing
+        run: |
+          # مجوز نوتیفیکیشن اندروید ۱۳+
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q POST_NOTIFICATIONS "$MANIFEST"; then
+            sed -i 's|<manifest |<manifest |' "$MANIFEST"
+            sed -i '/<manifest/a\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' "$MANIFEST"
+          fi
 
-      - name: Build APK (release)
+          # keystore پایدار تا آپدیت روی نصب قبلی ممکن باشد
+          mkdir -p android/app
+          base64 -d android_signing/knaf-release.jks.b64 > android/app/knaf-release.jks
+
+          cat > android/key.properties << EOF
+          storePassword=knafdemo123
+          keyPassword=knafdemo123
+          keyAlias=knaf
+          storeFile=knaf-release.jks
+          EOF
+
+          # تنظیم signing در build.gradle
+          APP_GRADLE="android/app/build.gradle"
+          if [ -f "$APP_GRADLE" ] && ! grep -q key.properties "$APP_GRADLE"; then
+            # درج بارگذاری key.properties قبل از android {
+            awk '
+              /android \{/ && !done {
+                print "def keystoreProperties = new Properties()"
+                print "def keystorePropertiesFile = rootProject.file(\"key.properties\")"
+                print "if (keystorePropertiesFile.exists()) {"
+                print "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))"
+                print "}"
+                print ""
+                done=1
+              }
+              { print }
+            ' "$APP_GRADLE" > /tmp/app.gradle
+            mv /tmp/app.gradle "$APP_GRADLE"
+
+            # جایگزینی buildTypes با signingConfigs
+            python3 << 'PY'
+from pathlib import Path
+p = Path("android/app/build.gradle")
+t = p.read_text()
+if "signingConfigs" not in t:
+    t = t.replace(
+        "    buildTypes {",
+        """    signingConfigs {
+        release {
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
+            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+            storePassword keystoreProperties['storePassword']
+        }
+    }
+    buildTypes {""",
+    )
+    t = t.replace(
+        "signingConfig = signingConfigs.debug",
+        "signingConfig signingConfigs.release",
+    )
+    t = t.replace(
+        "signingConfig signingConfigs.debug",
+        "signingConfig signingConfigs.release",
+    )
+    p.write_text(t)
+print("signing configured")
+PY
+          fi
+
+      - run: flutter pub get
+
+      - name: Build APK (release, updatable)
         run: flutter build apk --release
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: knaf-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
