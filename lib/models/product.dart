@@ -5,75 +5,50 @@ class Product {
   final double price;
   final String imageUrl;
   final String category;
+  final String subCategory;
+  final String code;
   final int stock;
   final bool isAvailable;
+  final String unit;
 
   const Product({
     required this.id,
     required this.name,
-    required this.description,
-    required this.price,
-    required this.imageUrl,
+    this.description = '',
+    this.price = 0,
+    this.imageUrl = '',
     required this.category,
+    this.subCategory = 'عمومی',
+    this.code = '',
     this.stock = 0,
     this.isAvailable = true,
+    this.unit = 'عدد',
   });
-}
 
-// داده‌های نمونه
-final List<Product> sampleProducts = [
-  const Product(
-    id: '1',
-    name: 'کناف سقف ساده',
-    description: 'ورق کناف استاندارد برای سقف کاذب',
-    price: 185000,
-    imageUrl: '',
-    category: 'سقف',
-    stock: 120,
-  ),
-  const Product(
-    id: '2',
-    name: 'کناف دیوار دوجداره',
-    description: 'سیستم دیوار جداکننده با عایق صوتی',
-    price: 320000,
-    imageUrl: '',
-    category: 'دیوار',
-    stock: 45,
-  ),
-  const Product(
-    id: '3',
-    name: 'پروفیل U',
-    description: 'پروفیل فلزی مخصوص کناف',
-    price: 95000,
-    imageUrl: '',
-    category: 'پروفیل',
-    stock: 200,
-  ),
-  const Product(
-    id: '4',
-    name: 'پیچ کناف',
-    description: 'پیچ مخصوص اتصال ورق به سازه',
-    price: 45000,
-    imageUrl: '',
-    category: 'اتصالات',
-    stock: 500,
-  ),
-  const Product(
-    id: '5',
-    name: 'بتونه درزگیر',
-    description: 'بتونه آماده مصرف برای درزگیری',
-    price: 78000,
-    imageUrl: '',
-    category: 'مصالح',
-    stock: 80,
-  ),
-  const Product(
-    id: '6',
-    name: 'نوار درزگیر',
-    description: 'نوار مش فایبرگلاس',
-    price: 32000,
-    imageUrl: '',
-    category: 'مصالح',
-    stock: 150,
-  ),
-];
+  Product copyWith({
+    String? name,
+    String? description,
+    double? price,
+    String? imageUrl,
+    String? category,
+    String? subCategory,
+    String? code,
+    int? stock,
+    bool? isAvailable,
+    String? unit,
+  }) {
+    return Product(
+      id: id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      price: price ?? this.price,
+      imageUrl: imageUrl ?? this.imageUrl,
+      category: category ?? this.category,
+      subCategory: subCategory ?? this.subCategory,
+      code: code ?? this.code,
+      stock: stock ?? this.stock,
+      isAvailable: isAvailable ?? this.isAvailable,
+      unit: unit ?? this.unit,
+    );
+  }
+}
