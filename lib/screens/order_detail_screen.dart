@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../services/order_store.dart';
+import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
 
-class OrderDetailScreen extends StatelessWidget {
+class OrderDetailScreen extends StatefulWidget {
   final String orderId;
 
   const OrderDetailScreen({super.key, required this.orderId});
+
+  @override
+  State<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  final _confirmNoteCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _confirmNoteCtrl.dispose();
+    super.dispose();
+  }
 
   String _formatPrice(double? price) {
     if (price == null) return '—';
@@ -25,13 +39,15 @@ class OrderDetailScreen extends StatelessWidget {
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
-        final order = OrderStore.instance.getById(orderId);
+        final order = OrderStore.instance.getById(widget.orderId);
         if (order == null) {
           return Scaffold(
             appBar: AppBar(title: const Text('سفارش')),
             body: const Center(child: Text('سفارش پیدا نشد یا منقضی شده است')),
           );
         }
+
+        final isCustomer = !Session.instance.isSeller;
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -72,13 +88,46 @@ class OrderDetailScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (order.sellerNote != null && order.sellerNote!.isNotEmpty)
-                Text('یادداشت فروشنده: ${order.sellerNote}'),
-              if (order.status == OrderStatus.priced) ...[
+              if (order.sellerNote != null && order.sellerNote!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Card(
+                  color: AppColors.primaryLight.withOpacity(0.35),
+                  child: ListTile(
+                    leading: const Icon(Icons.storefront),
+                    title: const Text('یادداشت فروشنده'),
+                    subtitle: Text(order.sellerNote!),
+                  ),
+                ),
+              ],
+              if (order.customerNote != null && order.customerNote!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: const Text('یادداشت مشتری'),
+                    subtitle: Text(order.customerNote!),
+                  ),
+                ),
+              ],
+              if (isCustomer && order.status == OrderStatus.priced) ...[
                 const SizedBox(height: 16),
+                TextField(
+                  controller: _confirmNoteCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'یادداشت برای فروشنده (اختیاری)',
+                    hintText: 'توضیح بیشتر هنگام تأیید نهایی…',
+                    prefixIcon: Icon(Icons.note_alt_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () {
-                    OrderStore.instance.customerConfirm(orderId: order.id);
+                    final note = _confirmNoteCtrl.text.trim();
+                    OrderStore.instance.customerConfirm(
+                      orderId: order.id,
+                      customerNote: note.isEmpty ? null : note,
+                    );
                   },
                   child: const Text('تأیید نهایی سفارش'),
                 ),
