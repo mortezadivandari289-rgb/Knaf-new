@@ -8,6 +8,7 @@ class Product {
   final String subCategory;
   final String code;
   final int stock;
+  final int lowStockThreshold;
   final bool isAvailable;
   final String unit;
 
@@ -21,6 +22,7 @@ class Product {
     this.subCategory = 'عمومی',
     this.code = '',
     this.stock = 0,
+    this.lowStockThreshold = 5,
     this.isAvailable = true,
     this.unit = 'عدد',
   });
@@ -34,6 +36,7 @@ class Product {
     String? subCategory,
     String? code,
     int? stock,
+    int? lowStockThreshold,
     bool? isAvailable,
     String? unit,
   }) {
@@ -47,6 +50,7 @@ class Product {
       subCategory: subCategory ?? this.subCategory,
       code: code ?? this.code,
       stock: stock ?? this.stock,
+      lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
       isAvailable: isAvailable ?? this.isAvailable,
       unit: unit ?? this.unit,
     );
