@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 import '../models/order.dart';
-import '../models/product.dart';
+import '../models/cart_line.dart';
 import 'notification_service.dart';
 import 'order_repository.dart';
+import 'supabase_service.dart';
+import 'session.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
@@ -11,6 +15,9 @@ class OrderStore extends ChangeNotifier {
   final List<Order> _orders = [];
   String? _bannerMessage;
   bool _loadedFromCloud = false;
+  RealtimeChannel? _realtimeChannel;
+  bool _refreshingRealtime = false;
+  bool _refreshAgain = false;
 
   List<Order> get orders => List.unmodifiable(_orders);
   String? get bannerMessage => _bannerMessage;
@@ -35,7 +42,116 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
-    await NotificationService.instance.show(title: title, body: body, orderId: orderId);
+  }
+
+  /// همگام‌سازی تغییرات سفارش از دستگاه‌های دیگر؛ اعلان فقط برای نقش مقصد
+  void startRealtimeSync() {
+    final client = SupabaseService.instance.client;
+    if (client == null || _realtimeChannel != null) return;
+
+    _realtimeChannel = client
+        .channel('knaf-orders-live')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'orders',
+          callback: (_) => unawaited(_refreshFromRealtime()),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'order_items',
+          callback: (_) => unawaited(_refreshFromRealtime()),
+        )
+        .subscribe();
+  }
+
+  Future<void> _refreshFromRealtime() async {
+    if (_refreshingRealtime) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshingRealtime = true;
+    try {
+      do {
+        _refreshAgain = false;
+        // فرصت می‌دهیم ردیف‌های اقلام سفارش نیز پس از ردیف اصلی ثبت شوند.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final remote = await OrderRepository.instance.fetchAll();
+        if (remote.isEmpty) continue;
+
+        final previous = {for (final order in _orders) order.id: order};
+        _orders
+          ..clear()
+          ..addAll(remote);
+        notifyListeners();
+
+        if (!Session.instance.isLoggedIn) continue;
+        for (final order in remote) {
+          final old = previous[order.id];
+          if (old == null) {
+            if (Session.instance.isSeller) {
+              await NotificationService.instance.show(
+                title: 'سفارش جدید',
+                body: 'سفارش ${order.orderNumber} از طرف مشتری ثبت شد.',
+                orderId: order.id,
+              );
+            }
+            continue;
+          }
+          var itemStatusChanged = false;
+          if (!Session.instance.isSeller) {
+            final oldItems = {for (final item in old.items) item.id: item};
+            for (final item in order.items) {
+              final previousItem = oldItems[item.id];
+              if (previousItem != null && previousItem.status != item.status) {
+                itemStatusChanged = true;
+                final label = switch (item.status) {
+                  OrderItemStatus.pending => 'در انتظار آماده‌سازی',
+                  OrderItemStatus.preparing => 'در حال آماده‌سازی',
+                  OrderItemStatus.ready => 'آماده شده',
+                  OrderItemStatus.completed => 'تکمیل شده',
+                };
+                await NotificationService.instance.show(
+                  title: 'به‌روزرسانی یک قلم کالا',
+                  body: '«${item.productName}» در سفارش ${order.orderNumber}: $label.',
+                  orderId: order.id,
+                );
+              }
+            }
+          }
+          if (old.status == order.status) continue;
+
+          if (Session.instance.isSeller &&
+              order.status == OrderStatus.confirmed) {
+            await NotificationService.instance.show(
+              title: 'تأیید سفارش توسط مشتری',
+              body: 'مشتری سفارش ${order.orderNumber} را تأیید کرد.',
+              orderId: order.id,
+            );
+          } else if (!Session.instance.isSeller) {
+            final message = switch (order.status) {
+              OrderStatus.priced => 'قیمت سفارش ${order.orderNumber} آماده شد.',
+              OrderStatus.preparing => 'آماده‌سازی سفارش ${order.orderNumber} شروع شد.',
+              OrderStatus.ready => 'سفارش ${order.orderNumber} آماده تحویل است.',
+              OrderStatus.delivered => itemStatusChanged ? null : 'سفارش ${order.orderNumber} تحویل شد.',
+              _ => null,
+            };
+            if (message != null) {
+              await NotificationService.instance.show(
+                title: 'به‌روزرسانی سفارش',
+                body: message,
+                orderId: order.id,
+              );
+            }
+          }
+        }
+      } while (_refreshAgain);
+    } catch (e, st) {
+      debugPrint('OrderStore realtime refresh: $e\\n$st');
+    } finally {
+      _refreshingRealtime = false;
+    }
   }
 
   Future<void> _persist(Order order) async {
@@ -67,23 +183,17 @@ class OrderStore extends ChangeNotifier {
   Order createOrderFromCart({
     required String customerId,
     required String customerName,
-    required List<Product> cartProducts,
+    required List<CartLine> cartItems,
     String? customerNote,
   }) {
     final items = <OrderItem>[];
-    final grouped = <String, int>{};
-    for (final p in cartProducts) {
-      grouped[p.id] = (grouped[p.id] ?? 0) + 1;
+    for (final line in cartItems) {
+      final base = orderItemFromProduct(line.product, quantity: line.quantity);
+      items.add(base.copyWith(customerRequestedAt: line.customerRequestedAt));
     }
-    for (final entry in grouped.entries) {
-      final product = cartProducts.firstWhere((p) => p.id == entry.key);
-      items.add(orderItemFromProduct(product, quantity: entry.value));
-    }
-
-    double estimated = 0;
-    for (final p in cartProducts) {
-      estimated += p.price;
-    }
+    final estimated = cartItems.fold<double>(
+      0, (sum, line) => sum + line.product.price * line.quantity,
+    );
 
     final note = customerNote?.trim();
     final order = Order(
@@ -170,6 +280,31 @@ class OrderStore extends ChangeNotifier {
       'سفارش ${updated.orderNumber} توسط مشتری تأیید شد.',
       orderId: updated.id,
     );
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
+  Order? updateItemStatus({
+    required String orderId,
+    required String itemId,
+    required OrderItemStatus status,
+  }) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    final itemIndex = current.items.indexWhere((item) => item.id == itemId);
+    if (itemIndex < 0) return null;
+    final updatedItems = List<OrderItem>.from(current.items);
+    updatedItems[itemIndex] = updatedItems[itemIndex].copyWith(status: status);
+    final allCompleted = updatedItems.isNotEmpty &&
+        updatedItems.every((item) => item.status == OrderItemStatus.completed);
+    final updated = current.copyWith(
+      items: updatedItems,
+      status: allCompleted ? OrderStatus.delivered : current.status,
+    );
+    _orders[index] = updated;
+    _showBanner('وضعیت «${updatedItems[itemIndex].productName}» ثبت شد.');
     notifyListeners();
     _persist(updated);
     return updated;

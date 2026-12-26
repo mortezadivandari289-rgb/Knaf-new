@@ -1,5 +1,7 @@
 import 'product.dart';
 
+enum OrderItemStatus { pending, preparing, ready, completed }
+
 enum OrderStatus {
   pendingPrice,
   priced,
@@ -14,7 +16,7 @@ extension OrderStatusX on OrderStatus {
   String get label {
     switch (this) {
       case OrderStatus.pendingPrice:
-        return 'منتظر قیمت‌گذاری';
+        return 'سفارش جدید';
       case OrderStatus.priced:
         return 'منتظر تأیید شما';
       case OrderStatus.confirmed:
@@ -24,7 +26,7 @@ extension OrderStatusX on OrderStatus {
       case OrderStatus.ready:
         return 'آماده تحویل';
       case OrderStatus.delivered:
-        return 'تحویل شده';
+        return 'تکمیل شده';
       case OrderStatus.cancelled:
         return 'لغو شده';
     }
@@ -33,7 +35,7 @@ extension OrderStatusX on OrderStatus {
   String get sellerLabel {
     switch (this) {
       case OrderStatus.pendingPrice:
-        return 'نیاز به قیمت‌گذاری';
+        return 'سفارش جدید';
       case OrderStatus.priced:
         return 'منتظر تأیید مشتری';
       case OrderStatus.confirmed:
@@ -43,7 +45,7 @@ extension OrderStatusX on OrderStatus {
       case OrderStatus.ready:
         return 'آماده تحویل';
       case OrderStatus.delivered:
-        return 'تحویل شده';
+        return 'تکمیل شده';
       case OrderStatus.cancelled:
         return 'لغو شده';
     }
@@ -58,6 +60,8 @@ class OrderItem {
   final double? unitPrice;
   /// زمان آماده‌سازی/تحویل این قلم (ممکن است با بقیه فرق کند)
   final DateTime? readyAt;
+  final DateTime? customerRequestedAt;
+  final OrderItemStatus status;
 
   const OrderItem({
     required this.id,
@@ -66,6 +70,8 @@ class OrderItem {
     required this.quantity,
     this.unitPrice,
     this.readyAt,
+    this.customerRequestedAt,
+    this.status = OrderItemStatus.pending,
   });
 
   double? get lineTotal => unitPrice == null ? null : unitPrice! * quantity;
@@ -74,6 +80,8 @@ class OrderItem {
     int? quantity,
     double? unitPrice,
     DateTime? readyAt,
+    DateTime? customerRequestedAt,
+    OrderItemStatus? status,
   }) {
     return OrderItem(
       id: id,
@@ -82,6 +90,8 @@ class OrderItem {
       quantity: quantity ?? this.quantity,
       unitPrice: unitPrice ?? this.unitPrice,
       readyAt: readyAt ?? this.readyAt,
+      customerRequestedAt: customerRequestedAt ?? this.customerRequestedAt,
+      status: status ?? this.status,
     );
   }
 }

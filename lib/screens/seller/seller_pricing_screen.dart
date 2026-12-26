@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../utils/thousands_separator_input_formatter.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../../models/order.dart';
 import '../../services/order_store.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/jalali_format.dart';
+import '../../widgets/app_dialogs.dart';
 
 /// قیمت‌گذاری: مقادیر تا ارسال موفق حفظ می‌شوند
 class SellerPricingScreen extends StatefulWidget {
@@ -79,7 +81,9 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
         );
       },
     );
-    if (picked != null) setState(() => _orderTime = picked);
+    if (picked != null) {
+      setState(() => _orderTime = picked);
+    }
   }
 
   Future<void> _pickLateDate(int i) async {
@@ -99,7 +103,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final order = _order;
     if (order == null) return;
 
@@ -120,14 +124,25 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
       priced.add(order.items[i].copyWith(unitPrice: unit, readyAt: ready));
     }
 
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'ارسال قیمت به مشتری',
+      message: 'قیمت‌های واردشده برای مشتری ارسال شوند؟',
+      confirmText: 'ارسال قیمت',
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _error = null);
-    OrderStore.instance.sellerQuote(
+    final updated = OrderStore.instance.sellerQuote(
       orderId: order.id,
       pricedItems: priced,
       sellerNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
       sellerId: 'seller_demo',
     );
-    if (mounted) Navigator.of(context).pop();
+    if (updated != null && mounted) {
+      Navigator.of(context).pop();
+    } else if (mounted) {
+      AppDialogs.error(context, 'ارسال قیمت انجام نشد؛ سفارش را دوباره بررسی کنید');
+    }
   }
 
   @override
@@ -166,7 +181,9 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                   title: const Text('ساعت آماده‌سازی سفارش'),
                   subtitle: Text(timeLabel,
                       style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontFamily: 'monospace', fontSize: 18)),
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'monospace',
+                          fontSize: 18)),
                   trailing: const Icon(Icons.edit),
                   onTap: _pickOrderTime,
                 ),
@@ -175,7 +192,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'قیمت هر قلم را وارد کنید. فقط اگر قلمی در انبار نیست، گزینهٔ «آماده نیست» را بزنید (فقط تاریخ).',
+            'قیمت هر قلم را وارد کنید. در صورت نیاز می‌توانید تاریخ آماده‌سازی هر کالا را جداگانه تعیین کنید.',
             style: TextStyle(color: AppColors.grey, fontSize: 12),
           ),
           const SizedBox(height: 8),
@@ -195,10 +212,17 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                   children: [
                     Text('${item.productName} × ${item.quantity}',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
+                    if (item.customerRequestedAt != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('تاریخ موردنیاز مشتری: ${formatJalaliDate(item.customerRequestedAt!)}',
+                            style: TextStyle(color: AppColors.primaryDark, fontSize: 12)),
+                      ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _priceCtrls[i],
                       keyboardType: TextInputType.number,
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
                       decoration: const InputDecoration(
                         labelText: 'قیمت واحد (تومان)',
                         prefixIcon: Icon(Icons.payments_outlined),
@@ -207,8 +231,8 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('این قلم الان در انبار نیست'),
-                      subtitle: const Text('فقط تاریخ آماده‌سازی جدا'),
+                      title: const Text('تعیین تاریخ آماده‌سازی جداگانه'),
+                      subtitle: const Text('تاریخ آماده‌سازی این کالا با سفارش متفاوت است'),
                       value: _lateFlags[i],
                       onChanged: (v) => setState(() => _lateFlags[i] = v),
                     ),

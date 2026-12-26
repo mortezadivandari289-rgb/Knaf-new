@@ -38,9 +38,11 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          BASE=https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
+            test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
           ls -la assets/fonts
       - run: flutter pub get
@@ -70,14 +72,17 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          BASE=https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
+            test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
       - name: Notification + stable signing
         run: |
           set -e
           MANIFEST=android/app/src/main/AndroidManifest.xml
+          python3 scripts/patch_android_biometrics.py
           if ! grep -q POST_NOTIFICATIONS "$MANIFEST"; then
             sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$MANIFEST"
           fi
@@ -86,9 +91,11 @@ jobs:
           printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
           python3 scripts/patch_android_signing.py
       - run: flutter pub get
+      - name: Generate custom native Android splash screen
+        run: dart run flutter_native_splash:create
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: knaf-android-apk
+          name: iransaghf-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14

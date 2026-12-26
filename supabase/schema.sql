@@ -28,7 +28,6 @@ create table if not exists public.products (
   subcategory text not null default '',
   unit text not null default 'عدد',
   price numeric(14,0) not null default 0,
-  stock int not null default 0,
   is_active boolean not null default true,
   image_url text,
   created_at timestamptz not null default now(),
@@ -68,8 +67,17 @@ create table if not exists public.order_items (
   quantity int not null default 1 check (quantity > 0),
   unit_price numeric(14,0),
   ready_at timestamptz,
+  customer_requested_at timestamptz,
+  status text not null default 'pending'
+    check (status in ('pending', 'preparing', 'ready', 'completed')),
   sort_order int not null default 0
 );
+
+alter table public.order_items
+  add column if not exists customer_requested_at timestamptz;
+
+alter table public.order_items
+  add column if not exists status text not null default 'pending';
 
 create index if not exists order_items_order_idx on public.order_items (order_id);
 
@@ -82,6 +90,10 @@ begin
   end;
   begin
     alter publication supabase_realtime add table public.order_items;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.products;
   exception when duplicate_object then null;
   end;
 end $$;

@@ -4,6 +4,7 @@ import '../services/order_store.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
+import '../widgets/app_dialogs.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -16,6 +17,7 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _confirmNoteCtrl = TextEditingController();
+  final Map<String, OrderItemStatus> _pendingItemStatuses = {};
 
   @override
   void dispose() {
@@ -63,16 +65,68 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               const SizedBox(height: 8),
               ...order.items.map((item) {
+                final selectedStatus = _pendingItemStatuses[item.id] ?? item.status;
+                final statusLabel = switch (item.status) {
+                  OrderItemStatus.pending => 'در انتظار آماده‌سازی',
+                  OrderItemStatus.preparing => 'در حال آماده‌سازی',
+                  OrderItemStatus.ready => 'آماده شده',
+                  OrderItemStatus.completed => 'تکمیل شده',
+                };
                 return Card(
-                  child: ListTile(
-                    title: Text(item.productName),
-                    subtitle: Text(
-                      'تعداد: ${item.quantity}'
-                      '${item.unitPrice != null ? '\nقیمت واحد: ${_formatPrice(item.unitPrice)}' : ''}'
-                      '${item.lineTotal != null ? '\nجمع قلم: ${_formatPrice(item.lineTotal)}' : ''}'
-                      '${item.readyAt != null ? '\nآماده‌سازی: ${formatJalaliDateTime(item.readyAt!)}' : ''}',
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(item.productName),
+                          subtitle: Text(
+                            'تعداد: ${item.quantity} · وضعیت: $statusLabel'
+                            '${item.unitPrice != null ? '\nقیمت واحد: ${_formatPrice(item.unitPrice)}' : ''}'
+                            '${item.lineTotal != null ? '\nجمع قلم: ${_formatPrice(item.lineTotal)}' : ''}'
+                            '${item.readyAt != null ? '\nآماده‌سازی: ${formatJalaliDateTime(item.readyAt!)}' : ''}',
+                          ),
+                          isThreeLine: true,
+                        ),
+                        if (!isCustomer && order.status != OrderStatus.pendingPrice &&
+                            order.status != OrderStatus.priced) ...[
+                          DropdownButtonFormField<OrderItemStatus>(
+                            value: selectedStatus,
+                            decoration: const InputDecoration(
+                              labelText: 'وضعیت این کالا',
+                              isDense: true,
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: OrderItemStatus.pending, child: Text('در انتظار آماده‌سازی')),
+                              DropdownMenuItem(value: OrderItemStatus.preparing, child: Text('در حال آماده‌سازی')),
+                              DropdownMenuItem(value: OrderItemStatus.ready, child: Text('آماده شده')),
+                              DropdownMenuItem(value: OrderItemStatus.completed, child: Text('تکمیل شده')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) setState(() => _pendingItemStatuses[item.id] = value);
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton(
+                            onPressed: selectedStatus == item.status ? null : () {
+                              final updated = OrderStore.instance.updateItemStatus(
+                                orderId: order.id,
+                                itemId: item.id,
+                                status: selectedStatus,
+                              );
+                              if (updated != null) {
+                                setState(() => _pendingItemStatuses.remove(item.id));
+                                AppDialogs.success(context, 'وضعیت «${item.productName}» ثبت شد');
+                              } else {
+                                AppDialogs.error(context, 'ثبت وضعیت کالا ناموفق بود');
+                              }
+                            },
+                            child: const Text('ثبت و ارسال برای مشتری'),
+                          ),
+                        ],
+                      ],
                     ),
-                    isThreeLine: true,
                   ),
                 );
               }),
@@ -122,12 +176,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    final confirmed = await AppDialogs.confirm(
+                      context,
+                      title: 'تأیید نهایی سفارش',
+                      message: 'آیا قیمت‌ها و جزئیات سفارش را تأیید می‌کنید؟',
+                      confirmText: 'تأیید سفارش',
+                    );
+                    if (!confirmed || !mounted) return;
                     final note = _confirmNoteCtrl.text.trim();
-                    OrderStore.instance.customerConfirm(
+                    final updated = OrderStore.instance.customerConfirm(
                       orderId: order.id,
                       customerNote: note.isEmpty ? null : note,
                     );
+                    if (updated != null && mounted) {
+                      AppDialogs.success(context, 'سفارش تأیید شد');
+                    } else if (mounted) {
+                      AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
+                    }
                   },
                   child: const Text('تأیید نهایی سفارش'),
                 ),

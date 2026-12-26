@@ -1,194 +1,132 @@
 import 'package:flutter/material.dart';
+import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../theme/app_theme.dart';
-import '../models/product.dart';
+import '../models/cart_line.dart';
 import '../services/order_store.dart';
+import '../utils/jalali_format.dart';
 import 'orders_screen.dart';
+import '../widgets/app_dialogs.dart';
 
 class CartScreen extends StatefulWidget {
-  final List<Product> cartItems;
+  final List<CartLine> cartItems;
   final void Function(int index) onRemove;
+  final void Function(int index, int quantity) onQuantityChanged;
+  final void Function(int index, DateTime? date) onRequestedAtChanged;
   final VoidCallback? onOrderPlaced;
-
-  const CartScreen({
-    super.key,
-    required this.cartItems,
-    required this.onRemove,
-    this.onOrderPlaced,
-  });
-
+  const CartScreen({super.key, required this.cartItems, required this.onRemove,
+    required this.onQuantityChanged, required this.onRequestedAtChanged, this.onOrderPlaced});
   @override
   State<CartScreen> createState() => _CartScreenState();
 }
 
 class _CartScreenState extends State<CartScreen> {
   final _noteCtrl = TextEditingController();
-
   @override
-  void dispose() {
-    _noteCtrl.dispose();
-    super.dispose();
+  void dispose() { _noteCtrl.dispose(); super.dispose(); }
+
+  Future<void> _pickDate(int index) async {
+    final current = widget.cartItems[index].customerRequestedAt;
+    final now = Jalali.now();
+    final selected = await showPersianDatePicker(
+      context: context,
+      initialDate: current == null ? now : Jalali.fromDateTime(current),
+      firstDate: now,
+      lastDate: Jalali.fromDateTime(DateTime.now().add(const Duration(days: 365))),
+    );
+    if (selected == null) return;
+    final date = selected.toDateTime();
+    widget.onRequestedAtChanged(index, DateTime(date.year, date.month, date.day));
   }
 
-  String _formatPrice(double price) {
-    final str = price.toStringAsFixed(0);
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(str[i]);
+  Future<void> _removeItem(int index) async {
+    final itemName = widget.cartItems[index].product.name;
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'حذف کالا',
+      message: 'کالای «$itemName» از سبد خرید حذف شود؟',
+      confirmText: 'حذف',
+      destructive: true,
+    );
+    if (confirmed && mounted) {
+      widget.onRemove(index);
+      AppDialogs.success(context, 'کالا از سبد خرید حذف شد');
     }
-    return buffer.toString();
-  }
-
-  double get _total {
-    return widget.cartItems.fold(0.0, (sum, item) => sum + item.price);
   }
 
   void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
     final note = _noteCtrl.text.trim();
     final order = OrderStore.instance.createOrderFromCart(
-      customerId: 'customer_demo',
-      customerName: 'مشتری نمونه',
-      cartProducts: List.from(widget.cartItems),
+      customerId: 'customer_demo', customerName: 'مشتری نمونه',
+      cartItems: List<CartLine>.from(widget.cartItems),
       customerNote: note.isEmpty ? null : note,
     );
     _noteCtrl.clear();
     widget.onOrderPlaced?.call();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('سفارش ${order.orderNumber} ثبت شد — منتظر قیمت فروشنده'),
-        backgroundColor: AppColors.success,
-        action: SnackBarAction(
-          label: 'سفارش‌ها',
-          textColor: Colors.white,
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const OrdersScreen()),
-            );
-          },
-        ),
-      ),
-    );
+    AppDialogs.success(context, 'سفارش ${order.orderNumber} ثبت شد و برای فروشنده ارسال شد');
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
-    final cartItems = widget.cartItems;
+    final lines = widget.cartItems;
+    final count = lines.fold<int>(0, (sum, line) => sum + line.quantity);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('سبد خرید')),
-      body: cartItems.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.shopping_cart_outlined, size: 80, color: AppColors.greyLight),
-                  const SizedBox(height: 16),
-                  Text(
-                    'سبد خرید شما خالی است',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.grey),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'محصولات مورد نظر خود را اضافه کنید',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ],
-              ),
-            )
-          : Column(
-              children: [
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: cartItems.length,
-                    itemBuilder: (context, index) {
-                      final item = cartItems[index];
-                      return Card(
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          leading: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight.withOpacity(0.5),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.inventory_2_outlined, color: AppColors.primaryDark),
-                          ),
-                          title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text(
-                            item.code.isEmpty ? item.category : '${item.code} · ${item.category}',
-                            style: TextStyle(color: AppColors.grey, fontSize: 12),
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                            onPressed: () => widget.onRemove(index),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+      body: lines.isEmpty ? const Center(child: Text('سبد خرید شما خالی است')) : Column(children: [
+        Expanded(child: ListView.builder(
+          padding: const EdgeInsets.all(12), itemCount: lines.length,
+          itemBuilder: (context, index) {
+            final line = lines[index];
+            final date = line.customerRequestedAt;
+            return Card(child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(child: Text(line.product.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  IconButton(icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                    onPressed: () => _removeItem(index)),
+                ]),
+                Text(line.product.code.isEmpty ? line.product.category : '${line.product.code} · ${line.product.category}'),
+                Row(children: [
+                  const Text('تعداد:'),
+                  IconButton(onPressed: () => widget.onQuantityChanged(index, line.quantity - 1),
+                    icon: const Icon(Icons.remove_circle_outline)),
+                  Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  IconButton(onPressed: () => widget.onQuantityChanged(index, line.quantity + 1),
+                    icon: const Icon(Icons.add_circle_outline)),
+                ]),
+                OutlinedButton.icon(
+                  onPressed: () => _pickDate(index),
+                  icon: const Icon(Icons.event_available_outlined),
+                  label: Text(date == null ? 'تعیین تاریخ موردنیاز دریافت کالا' :
+                    'تاریخ موردنیاز: ${formatJalaliDate(date)}'),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.06),
-                        blurRadius: 10,
-                        offset: const Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: SafeArea(
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _noteCtrl,
-                          maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'یادداشت برای فروشنده (اختیاری)',
-                            hintText: 'مثلاً آدرس، توضیحات خاص، زمان ترجیحی…',
-                            prefixIcon: Icon(Icons.note_alt_outlined),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('تعداد اقلام', style: Theme.of(context).textTheme.titleMedium),
-                            Text(
-                              '${cartItems.length} قلم',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    color: AppColors.primaryDark,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'قیمت نهایی پس از تأیید فروشنده اعلام می‌شود',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: ElevatedButton(
-                            onPressed: _submitOrder,
-                            child: const Text('ثبت سفارش و ارسال به فروشنده'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                if (date != null) TextButton(
+                  onPressed: () => widget.onRequestedAtChanged(index, null),
+                  child: const Text('حذف تاریخ درخواستی')),
+              ]),
+            ));
+          },
+        )),
+        Container(padding: const EdgeInsets.all(16), color: AppColors.surface,
+          child: SafeArea(child: Column(children: [
+            TextField(controller: _noteCtrl, maxLines: 2,
+              decoration: const InputDecoration(labelText: 'یادداشت برای فروشنده (اختیاری)')),
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('مجموع تعداد کالاها'), Text('$count عدد', style: const TextStyle(fontWeight: FontWeight.bold)),
+            ]),
+            const SizedBox(height: 8),
+            const Text('قیمت نهایی پس از تأیید فروشنده اعلام می‌شود'),
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, height: 50,
+              child: ElevatedButton(onPressed: _submitOrder, child: const Text('ثبت سفارش و ارسال به فروشنده'))),
+          ])),
+        ),
+      ]),
     );
   }
 }
