@@ -44,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
     setState(() => _isLoading = false);
-    goHomeAfterLogin(asSeller: _asSeller);
+    goHomeAfterLogin(asSeller: _asSeller, phone: _phoneController.text.trim());
   }
 
   InputDecoration _inputDecoration({
