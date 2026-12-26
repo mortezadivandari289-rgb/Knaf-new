@@ -213,6 +213,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   keyboardType: TextInputType.phone,
                                   textDirection: TextDirection.ltr,
                                   textAlign: TextAlign.left,
+                                  style: const TextStyle(color: Color(0xFF102B43), fontSize: 15, fontWeight: FontWeight.w600),
+                                  cursorColor: const Color(0xFF087FA7),
                                   decoration: _inputDecoration(label: 'شماره موبایل', icon: Icons.phone_android_rounded),
                                   validator: (value) {
                                     if (value == null || value.isEmpty) return 'شماره موبایل را وارد کنید';
@@ -224,6 +226,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 TextFormField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
+                                  style: const TextStyle(color: Color(0xFF102B43), fontSize: 15, fontWeight: FontWeight.w600),
+                                  cursorColor: const Color(0xFF087FA7),
                                   decoration: _inputDecoration(
                                     label: 'رمز عبور',
                                     icon: Icons.lock_outline_rounded,
