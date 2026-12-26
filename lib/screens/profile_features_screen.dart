@@ -7,7 +7,8 @@ import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_dialogs.dart';
 
-// Customer profile features are stored locally until account sync is available.\nclass CustomerAddress {
+// Customer profile features are stored locally until account sync is available.
+class CustomerAddress {
   final String id;
   final String title;
   final String recipient;
