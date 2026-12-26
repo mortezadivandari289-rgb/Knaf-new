@@ -8,7 +8,10 @@ const _cyan = Color(0xFF5AD6E8);
 const _cyanLight = Color(0xFFB7F5F8);
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool startAtCredentials;
+  final bool initialAsSeller;
+
+  const LoginScreen({super.key, this.startAtCredentials = false, this.initialAsSeller = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -21,6 +24,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   bool _asSeller = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _asSeller = widget.initialAsSeller;
+  }
 
   @override
   void dispose() {
@@ -66,8 +75,130 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+
+  Widget _buildRoleSelectionScreen() {
+    void openCredentials(bool asSeller) {
+      Navigator.of(context).push(PageRouteBuilder<void>(
+        pageBuilder: (context, animation, secondaryAnimation) => LoginScreen(
+          startAtCredentials: true,
+          initialAsSeller: asSeller,
+        ),
+        transitionDuration: const Duration(milliseconds: 420),
+        reverseTransitionDuration: const Duration(milliseconds: 320),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(.08, 0), end: Offset.zero).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ));
+    }
+
+    return ExitConfirmationScope(
+      child: Scaffold(
+        backgroundColor: _navy,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: CustomPaint(painter: _LoginArchitecturePainter())),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 104,
+                            height: 104,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(27),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [_cyanLight, _cyan, Color(0xFF126C96)],
+                              ),
+                              boxShadow: [
+                                BoxShadow(color: _cyan.withOpacity(.22), blurRadius: 28, spreadRadius: 1),
+                                const BoxShadow(color: Colors.black26, blurRadius: 18, offset: Offset(0, 9)),
+                              ],
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF09233D),
+                                borderRadius: BorderRadius.circular(23),
+                                border: Border.all(color: _cyanLight.withOpacity(.55)),
+                              ),
+                              child: const Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Positioned(top: 7, child: Icon(Icons.roofing_rounded, color: _cyan, size: 22)),
+                                  Padding(
+                                    padding: EdgeInsets.only(top: 12),
+                                    child: Row(
+                                      textDirection: TextDirection.ltr,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text('I', style: TextStyle(fontSize: 53, height: 1, fontWeight: FontWeight.w900, color: _cyan, letterSpacing: -2)),
+                                        Text('S', style: TextStyle(fontSize: 53, height: 1, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -2)),
+                                      ],
+                                    ),
+                                  ),
+                                  Positioned(bottom: 6, child: Text('IRAN SAGHF', style: TextStyle(color: _cyanLight, fontSize: 7, fontWeight: FontWeight.w700, letterSpacing: 1.8))),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        const Text('ایران سقف', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
+                          style: TextStyle(fontSize: 29, height: 1.4, fontWeight: FontWeight.w800, color: Colors.white)),
+                        const SizedBox(height: 7),
+                        const Text('مدیریت هوشمند سفارش و فروش', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
+                          style: TextStyle(fontSize: 14, color: Color(0xFFD8EAF3), fontWeight: FontWeight.w500)),
+                        const SizedBox(height: 34),
+                        const Text('برای ادامه، نوع حساب خود را انتخاب کنید', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
+                          style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 20),
+                        _RoleChoiceCard(
+                          title: 'ورود مشتری',
+                          subtitle: 'برای ثبت سفارش و پیگیری خرید',
+                          icon: Icons.person_rounded,
+                          onTap: () => openCredentials(false),
+                        ),
+                        const SizedBox(height: 15),
+                        _RoleChoiceCard(
+                          title: 'ورود فروشنده',
+                          subtitle: 'برای مدیریت سفارش‌ها و فروش',
+                          icon: Icons.storefront_rounded,
+                          onTap: () => openCredentials(true),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text('ایران سقف؛ همراه مطمئن سفارش‌های شما', textAlign: TextAlign.center,
+                          style: TextStyle(color: Color(0xFF91AFC2), fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!widget.startAtCredentials) return _buildRoleSelectionScreen();
     return ExitConfirmationScope(
       child: Scaffold(
         backgroundColor: _navy,
@@ -282,6 +413,84 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _RoleChoiceCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _RoleChoiceCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: .94, end: 1),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutBack,
+      builder: (context, value, child) => Opacity(
+        opacity: value.clamp(0, 1),
+        child: Transform.scale(scale: value, child: child),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF123B5B), Color(0xFF0A263F)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _cyan.withOpacity(.55), width: 1.2),
+              boxShadow: [BoxShadow(color: _cyan.withOpacity(.10), blurRadius: 20, offset: const Offset(0, 8))],
+            ),
+            child: Row(
+              textDirection: TextDirection.rtl,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: _cyan.withOpacity(.14),
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: _cyan.withOpacity(.35)),
+                  ),
+                  child: Icon(icon, color: _cyan, size: 31),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, textDirection: TextDirection.rtl,
+                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
+                      Text(subtitle, textDirection: TextDirection.rtl,
+                        style: const TextStyle(color: Color(0xFFC2D9E5), fontSize: 12)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_back_ios_new_rounded, color: _cyan, size: 18),
+              ],
+            ),
+          ),
         ),
       ),
     );
