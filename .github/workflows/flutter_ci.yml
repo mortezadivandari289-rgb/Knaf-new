@@ -82,6 +82,7 @@ jobs:
         run: |
           set -e
           MANIFEST=android/app/src/main/AndroidManifest.xml
+          python3 scripts/patch_android_biometrics.py
           if ! grep -q POST_NOTIFICATIONS "$MANIFEST"; then
             sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$MANIFEST"
           fi
