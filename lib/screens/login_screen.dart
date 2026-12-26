@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../navigation/app_nav.dart';
+import '../services/biometric_auth_service.dart';
 import '../widgets/exit_confirmation_scope.dart';
 
 const _navy = Color(0xFF07172D);
@@ -24,11 +25,14 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   bool _asSeller = false;
+  bool _biometricEnabled = false;
+  bool _biometricLoading = false;
 
   @override
   void initState() {
     super.initState();
     _asSeller = widget.initialAsSeller;
+    _loadBiometricOption();
   }
 
   @override
@@ -36,6 +40,34 @@ class _LoginScreenState extends State<LoginScreen> {
     _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadBiometricOption() async {
+    final enabled = await BiometricAuthService.instance.isConfigured();
+    if (mounted) setState(() => _biometricEnabled = enabled);
+  }
+
+  Future<void> _loginWithBiometrics() async {
+    setState(() => _biometricLoading = true);
+    try {
+      final account = await BiometricAuthService.instance.authenticateAccount();
+      if (!mounted) return;
+      if (account == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ورود با اثر انگشت انجام نشد؛ با شماره موبایل و رمز وارد شوید')),
+        );
+        return;
+      }
+      goHomeAfterLogin(asSeller: account.asSeller, phone: account.phone);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('خطا در احراز هویت؛ با شماره موبایل و رمز وارد شوید')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _biometricLoading = false);
+    }
   }
 
   void _login() async {
@@ -181,6 +213,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           icon: Icons.storefront_rounded,
                           onTap: () => openCredentials(true),
                         ),
+                        if (_biometricEnabled) ...[
+                          const SizedBox(height: 18),
+                          SizedBox(
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              onPressed: _biometricLoading ? null : _loginWithBiometrics,
+                              icon: _biometricLoading
+                                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : const Icon(Icons.fingerprint_rounded, size: 25),
+                              label: const Text('ورود با اثر انگشت'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _cyanLight,
+                                side: const BorderSide(color: _cyan, width: 1.2),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         const Text('ایران سقف؛ همراه مطمئن سفارش‌های شما', textAlign: TextAlign.center,
                           style: TextStyle(color: Color(0xFF91AFC2), fontSize: 11)),
