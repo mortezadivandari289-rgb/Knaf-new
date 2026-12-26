@@ -38,9 +38,9 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf
+          BASE=https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 \
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
               -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
             test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
@@ -72,9 +72,9 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf
+          BASE=https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 \
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
               -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
             test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
