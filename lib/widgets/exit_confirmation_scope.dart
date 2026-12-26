@@ -23,7 +23,7 @@ class ExitConfirmationScope extends StatelessWidget {
       // End the in-memory session before closing the Android activity.
       // Biometric enrollment is a separate persistent preference and is kept.
       Session.instance.logout();
-      await SystemNavigator.pop();
+      // Remove the Android task so reopening the app starts from a clean task.\n      await const MethodChannel('knaf/app_exit').invokeMethod<void>('exitApp');
     }
   }
 
