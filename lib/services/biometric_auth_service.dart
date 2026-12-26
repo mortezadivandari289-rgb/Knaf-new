@@ -21,9 +21,11 @@ class BiometricAuthService {
   Future<bool> isDeviceReady() async {
     try {
       final types = await _auth.getAvailableBiometrics();
+      // Android may report enrolled biometrics as strong/weak rather than
+      // the fingerprint enum. Do not require the platform-specific subtype.
       return await _auth.isDeviceSupported() &&
           await _auth.canCheckBiometrics &&
-          types.contains(BiometricType.fingerprint);
+          types.isNotEmpty;
     } catch (_) {
       return false;
     }
