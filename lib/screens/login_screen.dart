@@ -191,7 +191,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -395,6 +394,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+      ),
     );
   }
 }
@@ -467,7 +467,7 @@ class _RoleChoiceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_back_ios_new_rounded, color: _cyan, size: 18),
+                const Icon(Icons.arrow_forward_ios_rounded, color: _cyan, size: 18),
               ],
             ),
           ),
