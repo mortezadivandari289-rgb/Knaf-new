@@ -98,8 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ));
     }
 
-    return ExitConfirmationScope(
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: _navy,
         body: Stack(
           children: [
@@ -396,7 +395,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }
