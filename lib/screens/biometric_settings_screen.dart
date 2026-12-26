@@ -26,7 +26,7 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
 
   Future<void> _load() async {
     final available = await BiometricAuthService.instance.isDeviceReady();
-    final enabled = await BiometricAuthService.instance.isConfigured();
+    final enabled = await BiometricAuthService.instance.isConfigured(asSeller: Session.instance.isSeller);
     if (!mounted) return;
     setState(() {
       _available = available;
@@ -54,7 +54,7 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
   }
 
   Future<void> _disable() async {
-    await BiometricAuthService.instance.disable();
+    await BiometricAuthService.instance.disable(asSeller: Session.instance.isSeller);
     if (!mounted) return;
     setState(() => _enabled = false);
     AppDialogs.success(context, 'ورود با اثر انگشت غیرفعال شد');
@@ -82,14 +82,16 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _enabled ? 'ورود با اثر انگشت فعال است' : 'ورود سریع و امن',
+                          _enabled ? 'ورود با اثر انگشت فعال است' : (Session.instance.isSeller ? 'ورود سریع فروشنده' : 'ورود سریع مشتری'),
                           style: Theme.of(context).textTheme.titleLarge,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           _available
-                              ? 'برای ورود بعدی، تأیید هویت با حسگر بیومتریک خود اندروید انجام می‌شود.'
+                              ? Session.instance.isSeller
+                                  ? 'این تنظیم فقط برای ورود به پنل فروشنده استفاده می‌شود.'
+                                  : 'این تنظیم فقط برای ورود به پنل مشتری استفاده می‌شود.'
                               : 'روی این گوشی اثر انگشت قابل استفاده نیست. ابتدا قفل صفحه و اثر انگشت را در تنظیمات اندروید فعال کنید.',
                           textAlign: TextAlign.center,
                         ),
