@@ -69,8 +69,8 @@ void _openForRole(String orderId) {
   }
 }
 
-void goHomeAfterLogin({required bool asSeller}) {
-  Session.instance.setLoggedIn(asSeller: asSeller);
+void goHomeAfterLogin({required bool asSeller, String phone = ''}) {
+  Session.instance.setLoggedIn(asSeller: asSeller, phone: phone);
   final nav = appNavigatorKey.currentState;
   if (nav == null) return;
   nav.pushAndRemoveUntil(
