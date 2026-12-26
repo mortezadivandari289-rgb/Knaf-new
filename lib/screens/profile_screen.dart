@@ -57,7 +57,7 @@ class ProfileScreen extends StatelessWidget {
               message: 'آیا مطمئن هستید که می‌خواهید از حساب خود خارج شوید؟',
               confirmText: 'خروج', destructive: true);
             if (!confirmed || !context.mounted) return;
-            await BiometricAuthService.instance.disable();
+            await BiometricAuthService.instance.disable(asSeller: Session.instance.isSeller);
             Session.instance.logout();
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false);
