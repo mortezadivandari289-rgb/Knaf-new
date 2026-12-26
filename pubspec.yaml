@@ -1,7 +1,7 @@
 name: knaf
 description: اپلیکیشن مدیریت سفارش کناف - راست‌چین کامل
 publish_to: 'none'
-version: 0.5.0+39
+version: 0.5.0+40
 # Customer profile: local addresses, account display name, and help center.
 
 environment:
