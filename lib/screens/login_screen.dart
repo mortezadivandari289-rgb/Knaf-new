@@ -98,7 +98,8 @@ class _LoginScreenState extends State<LoginScreen> {
       ));
     }
 
-    return Scaffold(
+    return ExitConfirmationScope(
+      child: Scaffold(
         backgroundColor: _navy,
         body: Stack(
           children: [
@@ -191,14 +192,16 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.startAtCredentials) return _buildRoleSelectionScreen();
-    return ExitConfirmationScope(
-      child: Scaffold(
+    if (!widget.startAtCredentials) {
+      return ExitConfirmationScope(child: _buildRoleSelectionScreen());
+    }
+    return Scaffold(
         backgroundColor: _navy,
         body: Stack(
           children: [
@@ -394,7 +397,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }
