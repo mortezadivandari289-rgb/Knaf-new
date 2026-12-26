@@ -117,6 +117,7 @@ class _CustomerAddressScreenState extends State<CustomerAddressScreen> {
     final result = await showModalBottomSheet<CustomerAddress>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       builder: (_) => _AddressForm(address: existing),
     );
@@ -340,15 +341,17 @@ class _AddressFormState extends State<_AddressForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        18,
-        18,
-        18,
-        MediaQuery.of(context).viewInsets.bottom + 18,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          18,
+          18,
+          MediaQuery.of(context).viewInsets.bottom + 18,
+        ),
+        child: SingleChildScrollView(
+          child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -394,6 +397,7 @@ class _AddressFormState extends State<_AddressForm> {
                 child: const Text('ذخیره آدرس'),
               ),
             ],
+          ),
           ),
         ),
       ),
