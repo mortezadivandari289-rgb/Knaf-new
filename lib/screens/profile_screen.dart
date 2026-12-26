@@ -5,6 +5,8 @@ import '../services/session.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'profile_features_screen.dart';
+import 'biometric_settings_screen.dart';
+import '../services/biometric_auth_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -39,6 +41,9 @@ class ProfileScreen extends StatelessWidget {
           _ProfileTile(icon: Icons.notifications_outlined, title: 'اعلان‌ها', onTap: () {
             AppDialogs.success(context, 'این بخش پس از راه‌اندازی سرور فعال می‌شود');
           }),
+          _ProfileTile(icon: Icons.fingerprint_rounded, title: 'ورود با اثر انگشت', onTap: () {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BiometricSettingsScreen()));
+          }),
           _ProfileTile(icon: Icons.settings_outlined, title: 'تنظیمات حساب', onTap: () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen()));
           }),
@@ -52,6 +57,7 @@ class ProfileScreen extends StatelessWidget {
               message: 'آیا مطمئن هستید که می‌خواهید از حساب خود خارج شوید؟',
               confirmText: 'خروج', destructive: true);
             if (!confirmed || !context.mounted) return;
+            await BiometricAuthService.instance.disable();
             Session.instance.logout();
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false);
