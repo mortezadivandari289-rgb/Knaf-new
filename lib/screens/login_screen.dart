@@ -285,9 +285,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           Container(
                             padding: const EdgeInsets.fromLTRB(19, 21, 19, 19),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF4F9FC),
+                              color: const Color(0xFF102B45),
                               borderRadius: BorderRadius.circular(25),
-                              border: Border.all(color: _cyanLight.withOpacity(.55), width: 1),
+                              border: Border.all(color: _cyan.withOpacity(.55), width: 1),
                               boxShadow: const [
                                 BoxShadow(color: Colors.black26, blurRadius: 24, offset: Offset(0, 12)),
                               ],
@@ -298,14 +298,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Text(
                                   _asSeller ? 'ورود فروشنده' : 'ورود مشتری',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF102B43)),
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white),
                                 ),
                                 if (pendingOrderId != null) ...[
                                   const SizedBox(height: 9),
                                   Text(
                                     'پس از ورود به سفارش مربوط به اعلان هدایت می‌شوید',
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(color: const Color(0xFF087FA7), fontSize: 12),
+                                    style: const TextStyle(color: _cyanLight, fontSize: 12),
                                   ),
                                 ],
                                 const SizedBox(height: 19),
@@ -315,7 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: () => Navigator.of(context).maybePop(),
                                     icon: const Icon(Icons.arrow_forward_rounded, size: 17),
                                     label: const Text('تغییر نوع حساب'),
-                                    style: TextButton.styleFrom(foregroundColor: const Color(0xFF087FA7)),
+                                    style: TextButton.styleFrom(foregroundColor: _cyanLight),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
