@@ -42,8 +42,8 @@ if activities:
 """
     if "knaf/app_exit" not in source:
         source = re.sub(
-            r"class MainActivity\\s*:\\s*FlutterFragmentActivity\\s*\\(\\s*\\)\\s*(?:\\{\\s*\\})?",
-            "class MainActivity : FlutterFragmentActivity() {\\n" + exit_handler + "\\n}",
+            r"class MainActivity\s*:\s*FlutterFragmentActivity\s*\(\s*\)\s*(?:\{\s*\})?",
+            "class MainActivity : FlutterFragmentActivity() {\n" + exit_handler + "\n}",
             source,
             count=1,
         )
