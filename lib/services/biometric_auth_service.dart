@@ -1,5 +1,5 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class BiometricAccount {
   final String phone;
@@ -15,29 +15,29 @@ class BiometricAuthService {
   static const _enabledKey = 'biometric_login_enabled';
   static const _phoneKey = 'biometric_login_phone';
   static const _sellerKey = 'biometric_login_is_seller';
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
   final LocalAuthentication _auth = LocalAuthentication();
 
   Future<bool> isDeviceReady() async {
     try {
+      final types = await _auth.getAvailableBiometrics();
       return await _auth.isDeviceSupported() &&
           await _auth.canCheckBiometrics &&
-          (await _auth.getAvailableBiometrics()).isNotEmpty;
+          types.contains(BiometricType.fingerprint);
     } catch (_) {
       return false;
     }
   }
 
   Future<bool> isConfigured() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_enabledKey) == true &&
-        (prefs.getString(_phoneKey)?.isNotEmpty ?? false);
+    return await _storage.read(key: _enabledKey) == 'true' &&
+        (await _storage.read(key: _phoneKey))?.isNotEmpty == true;
   }
 
   Future<BiometricAccount?> authenticateAccount() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_enabledKey) != true) return null;
-    final phone = prefs.getString(_phoneKey) ?? '';
-    if (phone.isEmpty || !await isDeviceReady()) return null;
+    if (!await isConfigured() || !await isDeviceReady()) return null;
+    final phone = await _storage.read(key: _phoneKey) ?? '';
+    if (phone.isEmpty) return null;
 
     final authenticated = await _auth.authenticate(
       localizedReason: 'برای ورود امن به ایران سقف، هویت خود را تأیید کنید',
@@ -49,7 +49,7 @@ class BiometricAuthService {
     if (!authenticated) return null;
     return BiometricAccount(
       phone: phone,
-      asSeller: prefs.getBool(_sellerKey) ?? false,
+      asSeller: await _storage.read(key: _sellerKey) == 'true',
     );
   }
 
@@ -67,17 +67,15 @@ class BiometricAuthService {
     );
     if (!authenticated) return false;
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_phoneKey, phone.trim());
-    await prefs.setBool(_sellerKey, asSeller);
-    await prefs.setBool(_enabledKey, true);
+    await _storage.write(key: _phoneKey, value: phone.trim());
+    await _storage.write(key: _sellerKey, value: asSeller ? 'true' : 'false');
+    await _storage.write(key: _enabledKey, value: 'true');
     return true;
   }
 
   Future<void> disable() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_enabledKey);
-    await prefs.remove(_phoneKey);
-    await prefs.remove(_sellerKey);
+    await _storage.delete(key: _enabledKey);
+    await _storage.delete(key: _phoneKey);
+    await _storage.delete(key: _sellerKey);
   }
 }
