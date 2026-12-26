@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_dialogs.dart';
+import '../services/session.dart';
 
 /// Prevents accidental app exit from a root dashboard route.
 class ExitConfirmationScope extends StatelessWidget {
@@ -19,6 +20,9 @@ class ExitConfirmationScope extends StatelessWidget {
     );
 
     if (shouldExit) {
+      // End the in-memory session before closing the Android activity.
+      // Biometric enrollment is a separate persistent preference and is kept.
+      Session.instance.logout();
       await SystemNavigator.pop();
     }
   }
