@@ -297,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 const Text(
-                                  'ورود به حساب کاربری',
+                                  _asSeller ? 'ورود فروشنده' : 'ورود مشتری',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF102B43)),
                                 ),
@@ -310,34 +310,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ],
                                 const SizedBox(height: 19),
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFE5EEF3),
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: _RoleButton(
-                                          title: 'مشتری',
-                                          icon: Icons.person_outline_rounded,
-                                          selected: !_asSeller,
-                                          onTap: () => setState(() => _asSeller = false),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Expanded(
-                                        child: _RoleButton(
-                                          title: 'فروشنده',
-                                          icon: Icons.storefront_outlined,
-                                          selected: _asSeller,
-                                          onTap: () => setState(() => _asSeller = true),
-                                        ),
-                                      ),
-                                    ],
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => Navigator.of(context).maybePop(),
+                                    icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                                    label: const Text('تغییر نوع حساب'),
+                                    style: TextButton.styleFrom(foregroundColor: const Color(0xFF087FA7)),
                                   ),
                                 ),
+                                const SizedBox(height: 8),
                                 const SizedBox(height: 19),
                                 TextFormField(
                                   controller: _phoneController,
