@@ -46,7 +46,6 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
-    await BiometricAuthService.instance.disable(asSeller: Session.instance.isSeller);
     Session.instance.logout();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
