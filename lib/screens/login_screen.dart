@@ -296,7 +296,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const Text(
+                                Text(
                                   _asSeller ? 'ورود فروشنده' : 'ورود مشتری',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF102B43)),
