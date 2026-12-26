@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../models/order.dart';
 import '../../services/order_store.dart';
 import '../../services/session.dart';
+import '../../services/biometric_auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/jalali_format.dart';
 import '../login_screen.dart';
+import '../biometric_settings_screen.dart';
 import 'seller_pricing_screen.dart';
 import 'seller_products_screen.dart';
 import 'seller_reports_screen.dart';
@@ -44,6 +46,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
+    await BiometricAuthService.instance.disable();
     Session.instance.logout();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -86,6 +89,13 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'ورود با اثر انگشت',
+              icon: const Icon(Icons.fingerprint_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BiometricSettingsScreen()),
+              ),
+            ),
             IconButton(tooltip: 'خروج از حساب فروشنده', icon: const Icon(Icons.logout_rounded), onPressed: _logout),
             const SizedBox(width: 4),
           ],
