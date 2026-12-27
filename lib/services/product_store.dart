@@ -2,10 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
-import '../data/raw_catalog_0.dart';
-import '../data/raw_catalog_1.dart';
-import '../data/raw_catalog_2.dart';
-import '../data/raw_catalog_3.dart';
+import '../data/raw_catalog_all.dart';
 import 'product_repository.dart';
 
 class ProductStore extends ChangeNotifier {
@@ -18,6 +15,7 @@ class ProductStore extends ChangeNotifier {
   final List<String> _extraCategories = [];
   final Map<String, List<String>> _extraSubCategories = {};
 
+  // v2: force replace after full catalog swap
   static const String _storageKey = 'knaf_products_v2';
   static const String _categoriesKey = 'knaf_product_categories_v2';
   static const String _subCategoriesKey = 'knaf_product_subcategories_v2';
@@ -65,6 +63,7 @@ class ProductStore extends ChangeNotifier {
         );
       }).toList();
       final byId = {for (final p in saved) p.id: p};
+      // only overlay fields onto seeded catalog (full replace of product set)
       _products = [for (final p in _products) byId[p.id] ?? p];
       notifyListeners();
     } catch (e) {
@@ -95,10 +94,7 @@ class ProductStore extends ChangeNotifier {
 
   void _load() {
     final rows = <List<String>>[
-      ...rawCatalog0(),
-      ...rawCatalog1(),
-      ...rawCatalog2(),
-      ...rawCatalog3(),
+      ...rawCatalogAll(),
     ];
     _products = [
       for (final r in rows)
