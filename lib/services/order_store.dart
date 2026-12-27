@@ -228,7 +228,7 @@ class OrderStore extends ChangeNotifier {
     final current = _orders[index];
     if (current.status != OrderStatus.pendingPrice) return null;
 
-    final updated = current.copyWith(items: List<OrderItem>.unmodifiable(items));
+    final updated = current.copyWith(items: List<OrderItem>.unmodifiable(items), clearEstimatedTotal: true);
     _orders[index] = updated;
     _showBanner('جزئیات سفارش ${updated.orderNumber} ویرایش شد.');
     _persist(updated);
