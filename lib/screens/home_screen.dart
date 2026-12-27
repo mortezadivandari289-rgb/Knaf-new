@@ -342,12 +342,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       final isAll = index == 0;
                       final category = isAll ? null : categories[index - 1];
                       final selected = _main == category;
-                      final categoryProducts = isAll
-                          ? <Product>[]
-                          : products.where((p) => p.category == category).toList();
-                      final categoryImage = categoryProducts
-                          .map((p) => p.imageUrl.trim())
-                          .firstWhere((url) => url.isNotEmpty, orElse: () => '');
+                      final categoryImage = switch (category) {
+                        'سقف' => 'assets/category_roof.webp',
+                        'ابزارآلات' => 'assets/category_tools.webp',
+                        'پیچ' => 'assets/category_screws.webp',
+                        'میخ' => 'assets/category_nails.webp',
+                        'دیوارپوش' => 'assets/category_wallcover.webp',
+                        _ => '',
+                      };
                       return InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () => setState(() {
@@ -369,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             fit: StackFit.expand,
                             children: [
                               if (categoryImage.isNotEmpty)
-                                Image.network(
+                                Image.asset(
                                   categoryImage,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => const ColoredBox(

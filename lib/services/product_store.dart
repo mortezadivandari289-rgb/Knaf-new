@@ -23,7 +23,9 @@ class ProductStore extends ChangeNotifier {
   Future<void> _initialize() async {
     _load();
     await _loadLocal();
+    await _migrateLegacyCategories();
     await _loadCloud();
+    await _migrateLegacyCategories();
   }
 
   Future<void> _loadLocal() async {
@@ -135,6 +137,38 @@ class ProductStore extends ChangeNotifier {
     ];
     await _saveLocal();
     notifyListeners();
+  }
+
+  Future<void> _migrateLegacyCategories() async {
+    var changed = false;
+
+    for (var i = 0; i < _products.length; i++) {
+      final product = _products[i];
+      if (product.name.trim() == 'قیچی نووا' &&
+          (product.category != 'ابزارآلات' ||
+              product.subCategory != 'متعلقات')) {
+        _products[i] = product.copyWith(
+          category: 'ابزارآلات',
+          subCategory: 'متعلقات',
+        );
+        changed = true;
+      }
+    }
+
+    changed = _extraCategories.remove('خدمات') || changed;
+    changed = (_extraSubCategories.remove('خدمات') != null) || changed;
+
+    if (!changed) return;
+    await _saveLocal();
+    notifyListeners();
+
+    if (ProductRepository.instance.enabled) {
+      for (final product in _products.where(
+        (p) => p.name.trim() == 'قیچی نووا',
+      )) {
+        await ProductRepository.instance.upsert(product);
+      }
+    }
   }
 
   List<Product> get products => List.unmodifiable(_products);
