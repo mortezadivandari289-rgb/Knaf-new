@@ -37,6 +37,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return '${buffer.toString()} تومان';
   }
 
+  bool _sameDay(DateTime? a, DateTime? b) {
+    if (a == null || b == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  bool _itemDateChanged(OrderItem item) {
+    if (item.supplyMode == ItemSupplyMode.unavailable) return true;
+    if (item.supplyMode == ItemSupplyMode.delayed) return true;
+    if (item.customerRequestedAt != null &&
+        item.readyAt != null &&
+        !_sameDay(item.customerRequestedAt, item.readyAt)) {
+      return true;
+    }
+    return false;
+  }
+
+  int _changedItemCount(Order order) {
+    return order.items.where(_itemDateChanged).length;
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -51,6 +71,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         }
 
         final isCustomer = !Session.instance.isSeller;
+        final changedCount = _changedItemCount(order);
+
+        final items = List<OrderItem>.from(order.items);
+        if (isCustomer && order.status != OrderStatus.pendingPrice) {
+          items.sort((a, b) {
+            final ca = _itemDateChanged(a) ? 0 : 1;
+            final cb = _itemDateChanged(b) ? 0 : 1;
+            return ca.compareTo(cb);
+          });
+        }
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -79,8 +109,41 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               ],
+              if (isCustomer &&
+                  order.status != OrderStatus.pendingPrice &&
+                  changedCount > 0) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3E0),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFF9800), width: 1.4),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: Color(0xFFE65100), size: 28),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          changedCount == 1
+                              ? 'فروشنده برای ۱ قلم وضعیت یا تاریخ آماده‌سازی اعلام کرده — قبل از تأیید بررسی کنید'
+                              : 'فروشنده برای $changedCount قلم وضعیت یا تاریخ آماده‌سازی اعلام کرده — قبل از تأیید بررسی کنید',
+                          style: const TextStyle(
+                            color: Color(0xFFE65100),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
-              ...order.items.map((item) {
+              ...items.map((item) {
                 final selectedStatus = _pendingItemStatuses[item.id] ?? item.status;
                 final statusLabel = switch (item.status) {
                   OrderItemStatus.pending => 'در انتظار آماده‌سازی',
@@ -88,7 +151,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   OrderItemStatus.ready => 'آماده شده',
                   OrderItemStatus.completed => 'تکمیل شده',
                 };
+                final changed = _itemDateChanged(item);
+                final modeColor = switch (item.supplyMode) {
+                  ItemSupplyMode.available => const Color(0xFF2E7D32),
+                  ItemSupplyMode.delayed => const Color(0xFFEF6C00),
+                  ItemSupplyMode.unavailable => const Color(0xFFC62828),
+                };
+
                 return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  elevation: changed && isCustomer ? 3 : 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: changed && isCustomer ? modeColor : Colors.transparent,
+                      width: changed && isCustomer ? 1.5 : 0,
+                    ),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
@@ -96,18 +175,68 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(item.productName),
-                          subtitle: Text(
-                            'تعداد: ${item.quantity} · وضعیت: $statusLabel'
-                            '\nتأمین: ${item.supplyMode.customerLabel}'
-                            '${item.supplyNote != null && item.supplyNote!.isNotEmpty ? '\n${item.supplyNote}' : ''}'
-                            '${item.unitPrice != null ? '\nقیمت واحد: ${_formatPrice(item.unitPrice)}' : ''}'
-                            '${item.lineTotal != null ? '\nجمع قلم: ${_formatPrice(item.lineTotal)}' : ''}'
-                            '${item.readyAt != null ? '\nآماده‌سازی: ${item.supplyMode == ItemSupplyMode.delayed ? formatJalaliDate(item.readyAt!) : formatJalaliDateTime(item.readyAt!)}' : ''}',
+                          title: Text(
+                            item.productName,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 4),
+                              Text('تعداد: ${item.quantity} · وضعیت: $statusLabel'),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: modeColor.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'تأمین: ${item.supplyMode.customerLabel}',
+                                  style: TextStyle(
+                                    color: modeColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              if (item.customerRequestedAt != null) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  'درخواست شما: ${formatJalaliDate(item.customerRequestedAt!)}',
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF5A7A8C)),
+                                ),
+                              ],
+                              if (item.readyAt != null &&
+                                  item.supplyMode != ItemSupplyMode.unavailable) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.supplyMode == ItemSupplyMode.delayed
+                                      ? 'پاسخ فروشنده: ${formatJalaliDate(item.readyAt!)}'
+                                      : 'پاسخ فروشنده: ${formatJalaliDateTime(item.readyAt!)}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: changed ? modeColor : const Color(0xFF2E7D32),
+                                  ),
+                                ),
+                              ],
+                              if (item.supplyNote != null && item.supplyNote!.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(item.supplyNote!, style: const TextStyle(fontSize: 12)),
+                              ],
+                              if (item.unitPrice != null) ...[
+                                const SizedBox(height: 4),
+                                Text('قیمت واحد: ${_formatPrice(item.unitPrice)}'),
+                              ],
+                              if (item.lineTotal != null)
+                                Text('جمع قلم: ${_formatPrice(item.lineTotal)}'),
+                            ],
                           ),
                           isThreeLine: true,
                         ),
-                        if (!isCustomer && order.status != OrderStatus.pendingPrice &&
+                        if (!isCustomer &&
+                            order.status != OrderStatus.pendingPrice &&
                             order.status != OrderStatus.priced) ...[
                           DropdownButtonFormField<OrderItemStatus>(
                             value: selectedStatus,
@@ -127,20 +256,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                           ElevatedButton(
-                            onPressed: selectedStatus == item.status ? null : () {
-                              final updated = OrderStore.instance.updateItemStatus(
-                                orderId: order.id,
-                                itemId: item.id,
-                                status: selectedStatus,
-                              );
-                              if (updated != null) {
-                                setState(() => _pendingItemStatuses.remove(item.id));
-                                AppDialogs.success(context, 'وضعیت «${item.productName}» ثبت شد');
-                              } else {
-                                AppDialogs.error(context, 'ثبت وضعیت کالا ناموفق بود');
-                              }
-                            },
-                            child: const Text('ثبت و ارسال برای مشتری'),
+                            onPressed: selectedStatus == item.status
+                                ? null
+                                : () {
+                                    final updated = OrderStore.instance.updateItemStatus(
+                                      orderId: order.id,
+                                      itemId: item.id,
+                                      status: selectedStatus,
+                                    );
+                                    if (updated != null && mounted) {
+                                      AppDialogs.success(context, 'وضعیت به‌روز شد');
+                                    }
+                                  },
+                            child: const Text('ذخیره وضعیت قلم'),
                           ),
                         ],
                       ],
@@ -148,18 +276,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 );
               }),
-              if (order.quotedTotal != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'جمع کل: ${_formatPrice(order.quotedTotal)}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: AppColors.primaryDark,
+              if (order.quotedTotal != null) ...[
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    title: const Text('جمع قابل پرداخت'),
+                    trailing: Text(
+                      _formatPrice(order.quotedTotal),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                     ),
                   ),
                 ),
+              ],
               if (order.sellerNote != null && order.sellerNote!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Card(
