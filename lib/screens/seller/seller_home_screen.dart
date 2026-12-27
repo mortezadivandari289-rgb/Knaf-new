@@ -17,7 +17,6 @@ import '../../widgets/app_dialogs.dart';
 
 class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
-
   @override
   State<SellerHomeScreen> createState() => _SellerHomeScreenState();
 }
@@ -82,8 +81,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text('ایران سقف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-                  Text(['پنل فروشنده · سفارش‌ها', 'پنل فروشنده · کالاها', 'پنل فروشنده · مشتریان', 'پنل فروشنده · گزارش‌ها'][_selectedPage],
-                    style: const TextStyle(fontSize: 10, color: Color(0xFFB7DCE8), fontWeight: FontWeight.w500)),
+                  Text(
+                    ['پنل فروشنده · سفارش‌ها', 'پنل فروشنده · کالاها', 'پنل فروشنده · مشتریان', 'پنل فروشنده · گزارش‌ها'][_selectedPage],
+                    style: const TextStyle(fontSize: 10, color: Color(0xFFB7DCE8), fontWeight: FontWeight.w500),
+                  ),
                 ],
               ),
             ],
@@ -121,26 +122,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           unselectedItemColor: const Color(0xFF8DA8BC),
           elevation: 12,
           items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long_outlined),
-              activeIcon: Icon(Icons.receipt_long),
-              label: 'سفارش‌ها',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.category_outlined),
-              activeIcon: Icon(Icons.category),
-              label: 'کالاها',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.people_outline),
-              activeIcon: Icon(Icons.people),
-              label: 'مشتریان',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.analytics_outlined),
-              activeIcon: Icon(Icons.analytics),
-              label: 'گزارش‌ها',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), activeIcon: Icon(Icons.receipt_long), label: 'سفارش‌ها'),
+            BottomNavigationBarItem(icon: Icon(Icons.category_outlined), activeIcon: Icon(Icons.category), label: 'کالاها'),
+            BottomNavigationBarItem(icon: Icon(Icons.people_outline), activeIcon: Icon(Icons.people), label: 'مشتریان'),
+            BottomNavigationBarItem(icon: Icon(Icons.analytics_outlined), activeIcon: Icon(Icons.analytics), label: 'گزارش‌ها'),
           ],
         ),
       ),
@@ -161,18 +146,15 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
         }).toList();
         final pending = all.where((o) => o.status == OrderStatus.pendingPrice).toList();
         final waiting = all.where((o) => o.status == OrderStatus.priced).toList();
-        final active = all.where((o) =>
-            o.status == OrderStatus.confirmed ||
-            o.status == OrderStatus.preparing ||
-            o.status == OrderStatus.ready).toList();
+        final active = all
+            .where((o) =>
+                o.status == OrderStatus.confirmed ||
+                o.status == OrderStatus.preparing ||
+                o.status == OrderStatus.ready)
+            .toList();
         final delivered = all.where((o) => o.status == OrderStatus.delivered).toList();
         final lists = [pending, waiting, active, delivered];
-        final titles = [
-          'سفارش‌های جدید',
-          'منتظر تأیید مشتری',
-          'سفارش‌های تأییدشده',
-          'سفارش‌های تکمیل‌شده',
-        ];
+        final titles = ['سفارش‌های جدید', 'منتظر تأیید مشتری', 'سفارش‌های تأییدشده', 'سفارش‌های تکمیل‌شده'];
         final icons = [
           Icons.mark_email_unread_rounded,
           Icons.price_check_rounded,
@@ -188,9 +170,11 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-                  colors: [Color(0xFF103B5B), Color(0xFF0A2038)]),
-                boxShadow: [BoxShadow(color: Color(0xFF000000).withOpacity(.22), blurRadius: 18, offset: Offset(0, 8))],
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF103B5B), Color(0xFF0A2038)],
+                ),
               ),
               child: Row(
                 children: [
@@ -202,19 +186,19 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         const SizedBox(height: 5),
                         const Text('مدیریت هوشمند سفارش و فروش', style: TextStyle(color: Color(0xFFB7DCE8), fontSize: 11)),
                         const SizedBox(height: 9),
-                        Row(children: [
-                          const Icon(Icons.receipt_long_rounded, color: Color(0xFF5AD6E8), size: 15),
-                          const SizedBox(width: 5),
-                          Text('مجموع ' + all.length.toString() + ' سفارش',
-                            style: const TextStyle(color: Color(0xFFB7F5F8), fontSize: 11, fontWeight: FontWeight.w700)),
-                        ]),
+                        Text('مجموع ${all.length} سفارش', style: const TextStyle(color: Color(0xFFB7F5F8), fontSize: 11, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
-                  Container(width: 62, height: 62,
-                    decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.12),
-                      borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF5AD6E8).withOpacity(.42))),
-                    child: const _IranSaghfMark(compact: true)),
+                  Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF5AD6E8).withOpacity(.12),
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    child: const _IranSaghfMark(compact: true),
+                  ),
                 ],
               ),
             ),
@@ -224,11 +208,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 decoration: InputDecoration(
                   hintText: 'جستجوی مشتری، شماره سفارش یا تاریخ شمسی',
                   prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF65DCEB)),
-                  isDense: true, filled: true, fillColor: const Color(0xFF102B45),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF28506A))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFD8E6EC))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF5AD6E8), width: 1.5)),
+                  isDense: true,
+                  filled: true,
+                  fillColor: const Color(0xFF102B45),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -257,24 +239,11 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: selected
-                                ? [Color(0xFF174866), Color(0xFF102B45)]
-                                : [Color(0xFF102B45), Color(0xFF0B2037)],
-                          ),
+                          color: selected ? const Color(0xFF174866) : const Color(0xFF102B45),
                           border: Border.all(
-                            color: selected ? const Color(0xFF62D9E8).withOpacity(0.88) : const Color(0xFF37617A).withOpacity(0.72),
+                            color: selected ? const Color(0xFF62D9E8) : const Color(0xFF37617A),
                             width: selected ? 1.5 : 1,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF000000).withOpacity(selected ? 0.24 : 0.15),
-                              blurRadius: selected ? 16 : 10,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
                         ),
                         child: Stack(
                           children: [
@@ -287,8 +256,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF5AD6E8).withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(15),
-                                  child: Icon(icons[index], color: const Color(0xFF70E1EC), size: 34),
                                 ),
+                                child: Icon(icons[index], color: const Color(0xFF70E1EC), size: 34),
                               ),
                             ),
                             if (index != 3 && lists[index].isNotEmpty)
@@ -298,11 +267,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 child: Container(
                                   width: 11,
                                   height: 11,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFF4D5E),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: const Color(0xFF102B45), width: 1.5),
-                                  ),
+                                  decoration: const BoxDecoration(color: Color(0xFFFF4D5E), shape: BoxShape.circle),
                                 ),
                               ),
                             Positioned(
@@ -314,12 +279,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  height: 1.4,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFFEAF7FC),
-                                ),
+                                style: const TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFFEAF7FC)),
                               ),
                             ),
                           ],
@@ -340,7 +300,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         final order = lists[_statusTab][index];
                         final latest = order.latestReadyAt;
                         return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                          margin: const EdgeInsets.symmetric(vertical: 7),
                           decoration: BoxDecoration(
                             color: const Color(0xFF102B45),
                             borderRadius: BorderRadius.circular(19),
@@ -351,67 +311,63 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                             onTap: () {
                               if (order.status == OrderStatus.pendingPrice) {
                                 Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => SellerPricingScreen(orderId: order.id),
-                                  ),
+                                  MaterialPageRoute(builder: (_) => SellerPricingScreen(orderId: order.id)),
                                 );
                               } else {
                                 Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => OrderDetailScreen(orderId: order.id),
-                                  ),
+                                  MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
                                 );
                               }
                             },
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                              child: Row(children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF5AD6E8).withOpacity(.13),
-                                    borderRadius: BorderRadius.circular(15),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF5AD6E8).withOpacity(.13),
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                    child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF70E1EC), size: 26),
                                   ),
-                                  child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF70E1EC), size: 26),
-                                ),
-                                const SizedBox(width: 13),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(children: [
-                                        Text(order.orderNumber, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
-                                        if (order.items.any((e) => e.customerRequestedAt != null)) ...[
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFF9800),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: const Text('تاریخ خاص', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
-                                          ),
-                                        ],
-                                      ]),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        '${order.customerName ?? 'مشتری'}${(order.customerPhone != null && order.customerPhone!.isNotEmpty) ? ' · ${order.customerPhone}' : ''} · ${order.totalQuantity} قلم',
-                                        style: const TextStyle(color: Color(0xFFD0E4EF), fontSize: 13, fontWeight: FontWeight.w600),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${order.status.sellerLabel}'
-                                        '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
-                                        '${latest != null ? ' · آماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
-                                        style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11, height: 1.5),
-                                      ),
-                                    ],
+                                  const SizedBox(width: 13),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(order.orderNumber, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                                            if (order.items.any((e) => e.customerRequestedAt != null)) ...[
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                                decoration: BoxDecoration(color: const Color(0xFFFF9800), borderRadius: BorderRadius.circular(8)),
+                                                child: const Text('تاریخ خاص', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          '${order.customerName ?? 'مشتری'}${(order.customerPhone != null && order.customerPhone!.isNotEmpty) ? ' · ${order.customerPhone}' : ''} · ${order.totalQuantity} قلم',
+                                          style: const TextStyle(color: Color(0xFFD0E4EF), fontSize: 13, fontWeight: FontWeight.w600),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${order.status.sellerLabel}'
+                                          '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
+                                          '${latest != null ? ' · آماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
+                                          style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11, height: 1.5),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF62D9E8), size: 17),
-                              ]),
+                                  const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF62D9E8), size: 17),
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -433,14 +389,9 @@ class _IranSaghfMark extends StatelessWidget {
     return SizedBox(
       width: compact ? 28 : 220,
       height: compact ? 28 : 168,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(compact ? 8 : 20),
-          color: compact ? Colors.transparent : const Color(0xFF0A2B4B),
-        ),
-        child: Stack(alignment: Alignment.center, children: [
-          if (!compact) Positioned.fill(child: CustomPaint(painter: _SellerLogoGridPainter())),
-          Positioned(top: compact ? 2 : 22, child: CustomPaint(painter: _SellerRoofPainter(compact: compact))),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
           Padding(
             padding: EdgeInsets.only(top: compact ? 4 : 19),
             child: Row(
@@ -452,50 +403,8 @@ class _IranSaghfMark extends StatelessWidget {
               ],
             ),
           ),
-          if (!compact)
-            const Positioned(
-              bottom: 17,
-              child: Text('IRAN SAGHF', style: TextStyle(color: Color(0xFFBFEFF4), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 2.8)),
-            ),
-        ]),
+        ],
       ),
     );
   }
-}
-
-class _SellerRoofPainter extends CustomPainter {
-  final bool compact;
-  const _SellerRoofPainter({required this.compact});
-  @override
-  void paint(Canvas canvas, Size size) {
-    final roof = Paint()
-      ..color = const Color(0xFF70DCEB)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (compact ? 1.1 : 3.2)
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path()
-      ..moveTo(size.width * .27, size.height * .72)
-      ..lineTo(size.width * .50, size.height * .20)
-      ..lineTo(size.width * .73, size.height * .72);
-    canvas.drawPath(path, roof);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SellerRoofPainter oldDelegate) => oldDelegate.compact != compact;
-}
-
-class _SellerLogoGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = const Color(0xFF5DD6E6).withOpacity(.09)
-      ..strokeWidth = 1;
-    for (var i = -size.height; i < size.width + size.height; i += 22) {
-      canvas.drawLine(Offset(i.toDouble(), 0), Offset(i - size.height, size.height), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SellerLogoGridPainter oldDelegate) => false;
 }
