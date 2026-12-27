@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
-import '../data/raw_catalog_all.dart';
+import '../data/raw_catalog_a.dart';
+import '../data/raw_catalog_b.dart';
 import 'product_repository.dart';
 
 class ProductStore extends ChangeNotifier {
@@ -15,7 +16,6 @@ class ProductStore extends ChangeNotifier {
   final List<String> _extraCategories = [];
   final Map<String, List<String>> _extraSubCategories = {};
 
-  // v2: force replace of local cache after full catalog swap
   static const String _storageKey = 'knaf_products_v2';
   static const String _categoriesKey = 'knaf_product_categories_v2';
   static const String _subCategoriesKey = 'knaf_product_subcategories_v2';
@@ -63,10 +63,7 @@ class ProductStore extends ChangeNotifier {
         );
       }).toList();
       final byId = {for (final p in saved) p.id: p};
-      // only keep products that exist in the seeded catalog (full replace)
-      _products = [
-        for (final p in _products) byId[p.id] ?? p,
-      ];
+      _products = [for (final p in _products) byId[p.id] ?? p];
       notifyListeners();
     } catch (e) {
       debugPrint('ProductStore local load error: $e');
@@ -75,18 +72,20 @@ class ProductStore extends ChangeNotifier {
 
   Future<void> _saveLocal() async {
     final prefs = await SharedPreferences.getInstance();
-    final rows = _products.map((p) => {
-          'id': p.id,
-          'name': p.name,
-          'description': p.description,
-          'price': p.price,
-          'imageUrl': p.imageUrl,
-          'category': p.category,
-          'subCategory': p.subCategory,
-          'code': p.code,
-          'isAvailable': p.isAvailable,
-          'unit': p.unit,
-        }).toList();
+    final rows = _products
+        .map((p) => {
+              'id': p.id,
+              'name': p.name,
+              'description': p.description,
+              'price': p.price,
+              'imageUrl': p.imageUrl,
+              'category': p.category,
+              'subCategory': p.subCategory,
+              'code': p.code,
+              'isAvailable': p.isAvailable,
+              'unit': p.unit,
+            })
+        .toList();
     await prefs.setString(_storageKey, jsonEncode(rows));
     await prefs.setStringList(_categoriesKey, _extraCategories);
     await prefs.setString(_subCategoriesKey, jsonEncode(_extraSubCategories));
@@ -94,7 +93,8 @@ class ProductStore extends ChangeNotifier {
 
   void _load() {
     final rows = <List<String>>[
-      ...rawCatalogAll(),
+      ...rawCatalogA(),
+      ...rawCatalogB(),
     ];
     _products = [
       for (final r in rows)
