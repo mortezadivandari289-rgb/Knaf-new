@@ -53,6 +53,38 @@ class AppDialogs {
     return result == true;
   }
 
+  static Future<void> alert(
+    BuildContext context, {
+    required String title,
+    required String message,
+    String okText = 'متوجه شدم',
+  }) async {
+    await showDialog<void>(
+      context: context,
+      barrierColor: const Color(0xCC020A13),
+      builder: (dialogContext) => AlertDialog(
+        icon: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: AppColors.warning.withOpacity(.15),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: const Icon(Icons.info_outline_rounded, color: AppColors.warning, size: 27),
+        ),
+        title: Text(title, textAlign: TextAlign.center),
+        content: Text(message, textAlign: TextAlign.center),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(okText),
+          ),
+        ],
+      ),
+    );
+  }
+
   static void success(BuildContext context, String message) {
     _show(context, message, AppColors.success, Icons.check_circle_outline_rounded);
   }

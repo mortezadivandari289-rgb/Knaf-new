@@ -62,15 +62,25 @@ void _openForRole(String orderId) {
       ));
     }
   } else {
-    // مشتری: صفحه جزئیات / تأیید نهایی
     nav.push(MaterialPageRoute(
       builder: (_) => OrderDetailScreen(orderId: orderId),
     ));
   }
 }
 
-void goHomeAfterLogin({required bool asSeller, String phone = ''}) {
-  Session.instance.setLoggedIn(asSeller: asSeller, phone: phone);
+void goHomeAfterLogin({
+  required bool asSeller,
+  String phone = '',
+  String displayName = '',
+  String companyName = '',
+}) {
+  // ignore: discarded_futures
+  Session.instance.setLoggedIn(
+    asSeller: asSeller,
+    phone: phone,
+    displayName: displayName,
+    companyName: companyName,
+  );
   final nav = appNavigatorKey.currentState;
   if (nav == null) return;
   nav.pushAndRemoveUntil(
