@@ -218,4 +218,135 @@ class ProductStore extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // Compatibility methods used by the seller product-management screen.
+  Future<void> addProduct(Product product) => upsertProduct(product);
+
+  Future<void> updateProduct(Product product) => upsertProduct(product);
+
+  Future<void> removeProduct(String id) async {
+    await deleteProduct(id);
+    if (ProductRepository.instance.enabled) {
+      await ProductRepository.instance.delete(id);
+    }
+  }
+
+  Future<void> renameCategory(String oldName, String newName) async {
+    final oldValue = oldName.trim();
+    final newValue = newName.trim();
+    if (oldValue.isEmpty || newValue.isEmpty || oldValue == newValue) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == oldValue) {
+        _products[i] = _products[i].copyWith(category: newValue);
+      }
+    }
+
+    final oldSubs = _extraSubCategories.remove(oldValue);
+    if (oldSubs != null && oldSubs.isNotEmpty) {
+      final target = _extraSubCategories.putIfAbsent(newValue, () => <String>[]);
+      for (final sub in oldSubs) {
+        if (!target.contains(sub)) target.add(sub);
+      }
+    }
+    _extraCategories.remove(oldValue);
+    if (!_products.any((p) => p.category == newValue) &&
+        !_extraCategories.contains(newValue)) {
+      _extraCategories.add(newValue);
+    }
+
+    await _saveLocal();
+    notifyListeners();
+    if (ProductRepository.instance.enabled) {
+      for (final product in _products.where((p) => p.category == newValue)) {
+        await ProductRepository.instance.upsert(product);
+      }
+    }
+  }
+
+  Future<void> removeCategory(String name) async {
+    final category = name.trim();
+    if (category.isEmpty) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == category) {
+        _products[i] = _products[i].copyWith(
+          category: 'سایر',
+          subCategory: 'عمومی',
+        );
+      }
+    }
+    _extraCategories.remove(category);
+    _extraSubCategories.remove(category);
+
+    await _saveLocal();
+    notifyListeners();
+    if (ProductRepository.instance.enabled) {
+      for (final product in _products.where((p) => p.category == 'سایر')) {
+        await ProductRepository.instance.upsert(product);
+      }
+    }
+  }
+
+  Future<void> renameSubCategory(
+    String mainCategory,
+    String oldName,
+    String newName,
+  ) async {
+    final main = mainCategory.trim();
+    final oldValue = oldName.trim();
+    final newValue = newName.trim();
+    if (main.isEmpty || oldValue.isEmpty || newValue.isEmpty ||
+        oldValue == newValue) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      final product = _products[i];
+      if (product.category == main && product.subCategory == oldValue) {
+        _products[i] = product.copyWith(subCategory: newValue);
+      }
+    }
+
+    final subs = _extraSubCategories[main];
+    if (subs != null) {
+      final index = subs.indexOf(oldValue);
+      if (index >= 0) {
+        subs.removeAt(index);
+        if (!subs.contains(newValue)) subs.add(newValue);
+      }
+    }
+
+    await _saveLocal();
+    notifyListeners();
+    if (ProductRepository.instance.enabled) {
+      for (final product in _products.where(
+        (p) => p.category == main && p.subCategory == newValue,
+      )) {
+        await ProductRepository.instance.upsert(product);
+      }
+    }
+  }
+
+  Future<void> removeSubCategory(String mainCategory, String subCategory) async {
+    final main = mainCategory.trim();
+    final sub = subCategory.trim();
+    if (main.isEmpty || sub.isEmpty) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      final product = _products[i];
+      if (product.category == main && product.subCategory == sub) {
+        _products[i] = product.copyWith(subCategory: 'عمومی');
+      }
+    }
+    _extraSubCategories[main]?.remove(sub);
+
+    await _saveLocal();
+    notifyListeners();
+    if (ProductRepository.instance.enabled) {
+      for (final product in _products.where(
+        (p) => p.category == main && p.subCategory == 'عمومی',
+      )) {
+        await ProductRepository.instance.upsert(product);
+      }
+    }
+  }
 }
