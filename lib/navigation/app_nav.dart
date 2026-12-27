@@ -6,6 +6,7 @@ import '../screens/home_screen.dart';
 import '../screens/seller/seller_home_screen.dart';
 import '../screens/seller/seller_pricing_screen.dart';
 import '../services/session.dart';
+import '../utils/phone_format.dart';
 import '../services/order_store.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -75,9 +76,10 @@ void goHomeAfterLogin({
   String companyName = '',
 }) {
   // ignore: discarded_futures
+  final normalizedPhone = phone.trim().isEmpty ? phone : PhoneFormat.normalize(phone);
   Session.instance.setLoggedIn(
     asSeller: asSeller,
-    phone: phone,
+    phone: normalizedPhone,
     displayName: displayName,
     companyName: companyName,
   );
