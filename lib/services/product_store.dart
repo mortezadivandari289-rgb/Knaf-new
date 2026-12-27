@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
-import '../data/raw_catalog_a.dart';
-import '../data/raw_catalog_b.dart';
+import '../data/raw_catalog_0.dart';
+import '../data/raw_catalog_1.dart';
+import '../data/raw_catalog_2.dart';
+import '../data/raw_catalog_3.dart';
 import 'product_repository.dart';
 
 class ProductStore extends ChangeNotifier {
@@ -93,8 +95,10 @@ class ProductStore extends ChangeNotifier {
 
   void _load() {
     final rows = <List<String>>[
-      ...rawCatalogA(),
-      ...rawCatalogB(),
+      ...rawCatalog0(),
+      ...rawCatalog1(),
+      ...rawCatalog2(),
+      ...rawCatalog3(),
     ];
     _products = [
       for (final r in rows)
