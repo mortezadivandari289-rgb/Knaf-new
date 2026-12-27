@@ -42,6 +42,15 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
+    try {
+      await NotificationService.instance.show(
+        title: title,
+        body: body,
+        orderId: orderId,
+      );
+    } catch (e, st) {
+      debugPrint('Notification show failed: $e\n$st');
+    }
   }
 
   /// همگام‌سازی تغییرات سفارش از دستگاه‌های دیگر؛ اعلان فقط برای نقش مقصد
@@ -75,7 +84,6 @@ class OrderStore extends ChangeNotifier {
     try {
       do {
         _refreshAgain = false;
-        // فرصت می‌دهیم ردیف‌های اقلام سفارش نیز پس از ردیف اصلی ثبت شوند.
         await Future<void>.delayed(const Duration(milliseconds: 300));
         final remote = await OrderRepository.instance.fetchAll();
         if (remote.isEmpty) continue;
@@ -159,7 +167,6 @@ class OrderStore extends ChangeNotifier {
     await OrderRepository.instance.upsertOrder(order);
   }
 
-  /// بارگذاری سفارش‌ها از ابر (اگر Supabase تنظیم شده باشد)
   Future<void> loadFromCloud() async {
     if (!OrderRepository.instance.enabled) return;
     if (_loadedFromCloud && _orders.isNotEmpty) return;
@@ -218,7 +225,6 @@ class OrderStore extends ChangeNotifier {
     return order;
   }
 
-  /// ویرایش سفارش توسط فروشنده، فقط پیش از قیمت‌گذاری.
   Order? sellerEditPendingOrder({
     required String orderId,
     required List<OrderItem> items,
