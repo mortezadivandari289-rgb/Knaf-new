@@ -144,27 +144,11 @@ class _SellerCustomersScreenState extends State<SellerCustomersScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  for (final e in [
-                    (_CustPeriod.today, 'امروز'),
-                    (_CustPeriod.week, 'هفته'),
-                    (_CustPeriod.month, 'ماه'),
-                    (_CustPeriod.all, 'همه'),
-                    (_CustPeriod.custom, 'بازه دلخواه'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: ChoiceChip(
-                        label: Text(e.\$2),
-                        selected: _period == e.\$1,
-                        onSelected: (_) {
-                          if (e.\$1 == _CustPeriod.custom) {
-                            _pickRange();
-                          } else {
-                            setState(() => _period = e.\$1);
-                          }
-                        },
-                      ),
-                    ),
+                  _periodChip(_CustPeriod.today, 'امروز'),
+                  _periodChip(_CustPeriod.week, 'هفته'),
+                  _periodChip(_CustPeriod.month, 'ماه'),
+                  _periodChip(_CustPeriod.all, 'همه'),
+                  _periodChip(_CustPeriod.custom, 'بازه دلخواه'),
                 ],
               ),
             ),
@@ -226,6 +210,23 @@ class _SellerCustomersScreenState extends State<SellerCustomersScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('مشتریان')),
       body: body,
+    );
+  }
+
+  Widget _periodChip(_CustPeriod value, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: _period == value,
+        onSelected: (_) {
+          if (value == _CustPeriod.custom) {
+            _pickRange();
+          } else {
+            setState(() => _period = value);
+          }
+        },
+      ),
     );
   }
 }
