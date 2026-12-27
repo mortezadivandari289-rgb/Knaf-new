@@ -46,7 +46,7 @@ class _SellerEditOrderScreenState extends State<SellerEditOrderScreen> {
     final current = _requestedDates[item.id] ?? item.customerRequestedAt;
     final now = Jalali.now();
     final currentJalali = current == null ? now : Jalali.fromDateTime(current);
-    final initial = currentJalali < now ? now : currentJalali;
+    final initial = currentJalali.toDateTime().isBefore(now.toDateTime()) ? now : currentJalali;
     final picked = await showPersianDatePicker(
       context: context,
       initialDate: initial,
