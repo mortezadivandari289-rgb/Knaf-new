@@ -7,7 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/jalali_format.dart';
 import '../../widgets/app_dialogs.dart';
 
-/// قیمت‌گذاری: مقادیر تا ارسال موفق حفظ می‌شوند
+/// قیمت‌گذاری + اعلام موجودی/تأخیر/عدم تأمین — مقادیر تا ارسال موفق حفظ می‌شوند
 class SellerPricingScreen extends StatefulWidget {
   final String orderId;
 
@@ -19,8 +19,9 @@ class SellerPricingScreen extends StatefulWidget {
 
 class _SellerPricingScreenState extends State<SellerPricingScreen> {
   late final List<TextEditingController> _priceCtrls;
-  late final List<bool> _lateFlags;
+  late final List<ItemSupplyMode> _modes;
   late final List<DateTime?> _lateDates;
+  late final List<TextEditingController> _noteCtrls;
   final _noteCtrl = TextEditingController();
   DateTime _orderDate = DateTime.now();
   TimeOfDay _orderTime = const TimeOfDay(hour: 12, minute: 0);
@@ -35,14 +36,18 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     final order = _order;
     final n = order?.items.length ?? 0;
     _priceCtrls = List.generate(n, (_) => TextEditingController());
-    _lateFlags = List.filled(n, false);
+    _modes = List.filled(n, ItemSupplyMode.available);
     _lateDates = List.filled(n, null);
+    _noteCtrls = List.generate(n, (_) => TextEditingController());
     _inited = true;
   }
 
   @override
   void dispose() {
     for (final c in _priceCtrls) {
+      c.dispose();
+    }
+    for (final c in _noteCtrls) {
       c.dispose();
     }
     _noteCtrl.dispose();
@@ -97,7 +102,6 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     );
     if (picked == null) return;
     final g = picked.toDateTime();
-    // فقط تاریخ؛ ساعت ظهر به‌عنوان مرجع
     setState(() {
       _lateDates[i] = DateTime(g.year, g.month, g.day, 12, 0);
     });
@@ -109,26 +113,61 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
 
     final priced = <OrderItem>[];
     for (var i = 0; i < order.items.length; i++) {
+      final mode = _modes[i];
+      final note = _noteCtrls[i].text.trim();
+
+      if (mode == ItemSupplyMode.unavailable) {
+        priced.add(order.items[i].copyWith(
+          supplyMode: ItemSupplyMode.unavailable,
+          clearUnitPrice: true,
+          clearReadyAt: true,
+          supplyNote: note.isEmpty ? 'این قلم در انبار موجود نیست' : note,
+        ));
+        continue;
+      }
+
       final unit = double.tryParse(_priceCtrls[i].text.replaceAll(',', '').trim());
       if (unit == null || unit <= 0) {
         setState(() => _error = 'قیمت «${order.items[i].productName}» را وارد کنید');
         return;
       }
-      if (_lateFlags[i] && _lateDates[i] == null) {
-        setState(() => _error = 'تاریخ آماده‌سازی «${order.items[i].productName}» را مشخص کنید');
-        return;
+
+      if (mode == ItemSupplyMode.delayed) {
+        if (_lateDates[i] == null) {
+          setState(() => _error = 'تاریخ تأمین «${order.items[i].productName}» را مشخص کنید');
+          return;
+        }
+        priced.add(order.items[i].copyWith(
+          unitPrice: unit,
+          readyAt: _lateDates[i],
+          supplyMode: ItemSupplyMode.delayed,
+          supplyNote: note.isEmpty ? null : note,
+          clearSupplyNote: note.isEmpty,
+        ));
+        continue;
       }
-      final ready = _lateFlags[i]
-          ? _lateDates[i]
-          : DateTime(_orderDate.year, _orderDate.month, _orderDate.day, _orderTime.hour, _orderTime.minute);
-      priced.add(order.items[i].copyWith(unitPrice: unit, readyAt: ready));
+
+      final ready = DateTime(
+        _orderDate.year,
+        _orderDate.month,
+        _orderDate.day,
+        _orderTime.hour,
+        _orderTime.minute,
+      );
+      priced.add(order.items[i].copyWith(
+        unitPrice: unit,
+        readyAt: ready,
+        supplyMode: ItemSupplyMode.available,
+        supplyNote: note.isEmpty ? null : note,
+        clearSupplyNote: note.isEmpty,
+      ));
     }
 
     final confirmed = await AppDialogs.confirm(
       context,
-      title: 'ارسال قیمت به مشتری',
-      message: 'قیمت‌های واردشده برای مشتری ارسال شوند؟',
-      confirmText: 'ارسال قیمت',
+      title: 'ارسال به مشتری',
+      message: 'قیمت‌ها و وضعیت تأمین اقلام برای مشتری ارسال شوند؟',
+      confirmText: 'ارسال',
     );
     if (!confirmed || !mounted) return;
     setState(() => _error = null);
@@ -141,7 +180,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     if (updated != null && mounted) {
       Navigator.of(context).pop();
     } else if (mounted) {
-      AppDialogs.error(context, 'ارسال قیمت انجام نشد؛ سفارش را دوباره بررسی کنید');
+      AppDialogs.error(context, 'ارسال انجام نشد؛ سفارش را دوباره بررسی کنید');
     }
   }
 
@@ -179,32 +218,33 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                 ListTile(
                   leading: const Icon(Icons.access_time),
                   title: const Text('ساعت آماده‌سازی سفارش'),
-                  subtitle: Text(timeLabel,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'monospace',
-                          fontSize: 18)),
+                  subtitle: Text(timeLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
                   trailing: const Icon(Icons.edit),
                   onTap: _pickOrderTime,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'قیمت هر قلم را وارد کنید. در صورت نیاز می‌توانید تاریخ آماده‌سازی هر کالا را جداگانه تعیین کنید.',
-            style: TextStyle(color: AppColors.grey, fontSize: 12),
-          ),
-          const SizedBox(height: 8),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+          if (order.customerNote != null && order.customerNote!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: const Text('یادداشت مشتری'),
+                subtitle: Text(order.customerNote!),
+              ),
             ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: const TextStyle(color: AppColors.error)),
+          ],
+          const SizedBox(height: 8),
           ...List.generate(order.items.length, (i) {
             final item = order.items[i];
+            final mode = _modes[i];
             return Card(
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 12),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -215,37 +255,77 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                     if (item.customerRequestedAt != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text('تاریخ موردنیاز مشتری: ${formatJalaliDate(item.customerRequestedAt!)}',
-                            style: TextStyle(color: AppColors.primaryDark, fontSize: 12)),
+                        child: Text(
+                          'تاریخ موردنیاز مشتری: ${formatJalaliDate(item.customerRequestedAt!)}',
+                          style: TextStyle(color: AppColors.primaryDark, fontSize: 12),
+                        ),
                       ),
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: _priceCtrls[i],
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsSeparatorInputFormatter()],
-                      decoration: const InputDecoration(
-                        labelText: 'قیمت واحد (تومان)',
-                        prefixIcon: Icon(Icons.payments_outlined),
-                        isDense: true,
-                      ),
-                    ),
-                    SwitchListTile(
+                    const Text('وضعیت تأمین', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    RadioListTile<ItemSupplyMode>(
+                      dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('تعیین تاریخ آماده‌سازی جداگانه'),
-                      subtitle: const Text('تاریخ آماده‌سازی این کالا با سفارش متفاوت است'),
-                      value: _lateFlags[i],
-                      onChanged: (v) => setState(() => _lateFlags[i] = v),
+                      title: const Text('موجود (با زمان کل سفارش)'),
+                      value: ItemSupplyMode.available,
+                      groupValue: mode,
+                      onChanged: (v) => setState(() => _modes[i] = v!),
                     ),
-                    if (_lateFlags[i])
+                    RadioListTile<ItemSupplyMode>(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('تأمین در تاریخ دیگر'),
+                      subtitle: const Text('الان در انبار نیست؛ تاریخ اعلام می‌شود'),
+                      value: ItemSupplyMode.delayed,
+                      groupValue: mode,
+                      onChanged: (v) => setState(() => _modes[i] = v!),
+                    ),
+                    RadioListTile<ItemSupplyMode>(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('غیرقابل تأمین'),
+                      subtitle: const Text('به مشتری اعلام می‌شود؛ از سفارش حذف خاموش نمی‌شود'),
+                      value: ItemSupplyMode.unavailable,
+                      groupValue: mode,
+                      onChanged: (v) => setState(() => _modes[i] = v!),
+                    ),
+                    if (mode != ItemSupplyMode.unavailable) ...[
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: _priceCtrls[i],
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [ThousandsSeparatorInputFormatter()],
+                        decoration: const InputDecoration(
+                          labelText: 'قیمت واحد (تومان)',
+                          prefixIcon: Icon(Icons.payments_outlined),
+                          isDense: true,
+                        ),
+                      ),
+                    ],
+                    if (mode == ItemSupplyMode.delayed) ...[
+                      const SizedBox(height: 8),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.calendar_month),
                         label: Text(
                           _lateDates[i] == null
-                              ? 'انتخاب تاریخ آماده‌سازی'
+                              ? 'انتخاب تاریخ تأمین این قلم'
                               : formatJalaliDate(_lateDates[i]!),
                         ),
                         onPressed: () => _pickLateDate(i),
                       ),
+                    ],
+                    if (mode == ItemSupplyMode.unavailable || mode == ItemSupplyMode.delayed) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _noteCtrls[i],
+                        decoration: InputDecoration(
+                          labelText: mode == ItemSupplyMode.unavailable
+                              ? 'توضیح برای مشتری (اختیاری)'
+                              : 'توضیح تأخیر برای مشتری (اختیاری)',
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.info_outline),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -254,7 +334,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
           TextField(
             controller: _noteCtrl,
             decoration: const InputDecoration(
-              labelText: 'یادداشت برای مشتری (اختیاری)',
+              labelText: 'یادداشت کلی برای مشتری (اختیاری)',
               prefixIcon: Icon(Icons.note_outlined),
             ),
           ),
