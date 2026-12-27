@@ -7,6 +7,7 @@ import 'notification_service.dart';
 import 'order_repository.dart';
 import 'supabase_service.dart';
 import 'session.dart';
+import 'order_local_persist.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
@@ -29,6 +30,20 @@ class OrderStore extends ChangeNotifier {
 
   List<Order> ordersForSeller() =>
       List<Order>.from(_orders)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  Future<void> loadLocal() async {
+    final loaded = await OrderLocalPersist.load();
+    if (loaded.isEmpty) return;
+    final byId = {for (final o in _orders) o.id: o};
+    for (final o in loaded) {
+      byId.putIfAbsent(o.id, () => o);
+    }
+    _orders
+      ..clear()
+      ..addAll(byId.values);
+    _orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+  }
 
   void clearBanner() {
     _bannerMessage = null;
@@ -53,7 +68,6 @@ class OrderStore extends ChangeNotifier {
     }
   }
 
-  /// همگام‌سازی تغییرات سفارش از دستگاه‌های دیگر؛ اعلان فقط برای نقش مقصد
   void startRealtimeSync() {
     final client = SupabaseService.instance.client;
     if (client == null || _realtimeChannel != null) return;
@@ -130,8 +144,7 @@ class OrderStore extends ChangeNotifier {
           }
           if (old.status == order.status) continue;
 
-          if (Session.instance.isSeller &&
-              order.status == OrderStatus.confirmed) {
+          if (Session.instance.isSeller && order.status == OrderStatus.confirmed) {
             await NotificationService.instance.show(
               title: 'تأیید سفارش توسط مشتری',
               body: 'مشتری سفارش ${order.orderNumber} را تأیید کرد.',
@@ -163,6 +176,7 @@ class OrderStore extends ChangeNotifier {
   }
 
   Future<void> _persist(Order order) async {
+    await OrderLocalPersist.save(_orders);
     if (!OrderRepository.instance.enabled) return;
     await OrderRepository.instance.upsertOrder(order);
   }
@@ -179,6 +193,7 @@ class OrderStore extends ChangeNotifier {
       ..clear()
       ..addAll(remote);
     _loadedFromCloud = true;
+    await OrderLocalPersist.save(_orders);
     notifyListeners();
   }
 
@@ -190,6 +205,8 @@ class OrderStore extends ChangeNotifier {
   Order createOrderFromCart({
     required String customerId,
     required String customerName,
+    String? customerPhone,
+    String? customerCompany,
     required List<CartLine> cartItems,
     String? customerNote,
   }) {
@@ -208,6 +225,8 @@ class OrderStore extends ChangeNotifier {
       orderNumber: _nextOrderNumber(),
       customerId: customerId,
       customerName: customerName,
+      customerPhone: customerPhone,
+      customerCompany: customerCompany,
       status: OrderStatus.pendingPrice,
       items: items,
       estimatedTotal: estimated,
