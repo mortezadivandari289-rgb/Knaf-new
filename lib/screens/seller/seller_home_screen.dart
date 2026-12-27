@@ -245,7 +245,6 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 ),
                 itemBuilder: (context, index) {
                   final selected = _statusTab == index;
-                  final color = colors[index];
                   return Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -316,11 +315,11 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.right,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 14,
                                   height: 1.4,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFFEAF7FC),
+                                  color: Color(0xFFEAF7FC),
                                 ),
                               ),
                             ),
@@ -370,7 +369,20 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                   child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF70E1EC), size: 26)),
                                 const SizedBox(width: 13),
                                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(order.orderNumber, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                                  Row(children: [
+                                    Text(order.orderNumber, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                                    if (order.items.any((e) => e.customerRequestedAt != null)) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFF9800),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Text('تاریخ خاص', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                                      ),
+                                    ],
+                                  ]),
                                   const SizedBox(height: 5),
                                   Text('${order.customerName ?? 'مشتری'} · ${order.totalQuantity} قلم',
                                     style: const TextStyle(color: Color(0xFFD0E4EF), fontSize: 13, fontWeight: FontWeight.w600)),
@@ -396,7 +408,6 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
   }
 }
 
-// Seller dashboard coordinated visual refresh: shared splash mark and dark cyan palette.
 class _IranSaghfMark extends StatelessWidget {
   final bool compact;
   const _IranSaghfMark({this.compact = false});
