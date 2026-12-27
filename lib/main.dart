@@ -16,7 +16,7 @@ Future<void> main() async {
   ]);
   await NotificationService.instance.init();
   await SupabaseService.instance.init();
-  // اگر کلیدها تنظیم شده باشند، سفارش‌ها از ابر لود می‌شوند
+  await OrderStore.instance.loadLocal();
   await OrderStore.instance.loadFromCloud();
   OrderStore.instance.startRealtimeSync();
   runApp(const KnafApp());

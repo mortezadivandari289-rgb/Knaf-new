@@ -1,7 +1,7 @@
 name: knaf
 description: اپلیکیشن مدیریت سفارش کناف - راست‌چین کامل
 publish_to: 'none'
-version: 0.5.0+46
+version: 0.5.1+47
 # Customer profile: local addresses, account display name, and help center.
 
 environment:
@@ -24,8 +24,6 @@ dependencies:
   flutter_secure_storage: ^9.2.2
 
 dependency_overrides:
-  # app_links 6.4.1 requires the newer Flutter Gradle extension.
-  # Keep the pre-6.4.1 Android implementation compatible with Flutter 3.24.5.
   app_links: 6.4.0
 
 dev_dependencies:
