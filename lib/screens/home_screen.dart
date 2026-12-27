@@ -420,8 +420,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: (_search.text.isNotEmpty || _main != null)
-                        ? filteredProducts.length.clamp(0, 8)
-                        : bestSellers.length.clamp(0, 8),
+                        ? filteredProducts.length.clamp(0, 8).toInt()
+                        : bestSellers.length.clamp(0, 8).toInt(),
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
                     itemBuilder: (context, index) {
                       final list = (_search.text.isNotEmpty || _main != null)
