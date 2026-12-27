@@ -81,6 +81,7 @@ class OrderItem {
     double? unitPrice,
     DateTime? readyAt,
     DateTime? customerRequestedAt,
+    bool clearCustomerRequestedAt = false,
     OrderItemStatus? status,
   }) {
     return OrderItem(
@@ -90,7 +91,9 @@ class OrderItem {
       quantity: quantity ?? this.quantity,
       unitPrice: unitPrice ?? this.unitPrice,
       readyAt: readyAt ?? this.readyAt,
-      customerRequestedAt: customerRequestedAt ?? this.customerRequestedAt,
+      customerRequestedAt: clearCustomerRequestedAt
+          ? null
+          : customerRequestedAt ?? this.customerRequestedAt,
       status: status ?? this.status,
     );
   }
