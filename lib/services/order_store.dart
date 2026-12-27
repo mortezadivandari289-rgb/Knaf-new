@@ -218,6 +218,24 @@ class OrderStore extends ChangeNotifier {
     return order;
   }
 
+  /// ویرایش سفارش توسط فروشنده، فقط پیش از قیمت‌گذاری.
+  Order? sellerEditPendingOrder({
+    required String orderId,
+    required List<OrderItem> items,
+  }) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0 || items.isEmpty) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.pendingPrice) return null;
+
+    final updated = current.copyWith(items: List<OrderItem>.unmodifiable(items));
+    _orders[index] = updated;
+    _showBanner('جزئیات سفارش ${updated.orderNumber} ویرایش شد.');
+    _persist(updated);
+    notifyListeners();
+    return updated;
+  }
+
   Order? sellerQuote({
     required String orderId,
     required List<OrderItem> pricedItems,
