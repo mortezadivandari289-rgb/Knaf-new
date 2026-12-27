@@ -5,13 +5,13 @@ import '../models/cart_line.dart';
 import '../models/order.dart';
 import '../services/product_store.dart';
 import '../services/order_store.dart';
+import '../services/session.dart';
 import '../utils/jalali_format.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
 import 'orders_screen.dart';
 import 'order_detail_screen.dart';
 import '../widgets/exit_confirmation_scope.dart';
-import '../services/session.dart';
 import '../widgets/app_dialogs.dart';
 import 'login_screen.dart';
 
@@ -54,14 +54,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _cart.add(CartLine(product: product));
       }
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${product.name} به سبد اضافه شد'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   void _openShop() {
@@ -73,6 +65,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _addToCart(p);
           },
           onCartChanged: () => setState(() {}),
+          onGoToCart: () {
+            Navigator.of(context).pop();
+            setState(() => _currentIndex = 1);
+          },
         ),
       ),
     ).then((_) {
@@ -176,7 +172,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDashboard() {
-    const customerId = 'customer_demo';
+    final customerId = Session.instance.localUserKey.isEmpty
+        ? 'customer_demo'
+        : Session.instance.localUserKey;
     return AnimatedBuilder(
       animation: OrderStore.instance,
       builder: (context, _) {
@@ -437,11 +435,13 @@ class _ShopCatalogPage extends StatefulWidget {
   final List<CartLine> cart;
   final void Function(Product) onAdd;
   final VoidCallback onCartChanged;
+  final VoidCallback onGoToCart;
 
   const _ShopCatalogPage({
     required this.cart,
     required this.onAdd,
     required this.onCartChanged,
+    required this.onGoToCart,
   });
 
   @override
@@ -481,6 +481,13 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
             ),
         ],
       ),
+      floatingActionButton: qty > 0
+          ? FloatingActionButton.extended(
+              onPressed: widget.onGoToCart,
+              icon: const Icon(Icons.shopping_cart_checkout),
+              label: Text('سبد خرید ($qty)'),
+            )
+          : null,
       body: Column(
         children: [
           Padding(
@@ -536,7 +543,6 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                     selected: _sub == null,
                     onSelected: (_) => setState(() => _sub = null),
                   ),
-                  const SizedBox(width: 6),
                   ...subs.map((s) => Padding(
                         padding: const EdgeInsets.only(left: 6),
                         child: ChoiceChip(
@@ -548,47 +554,39 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text('${products.length} کالا', style: TextStyle(color: AppColors.grey)),
-            ),
-          ),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-              itemCount: products.length,
-              itemBuilder: (context, index) {
-                final product = products[index];
-                return Card(
-                  child: ListTile(
-                    title: Text(product.name),
-                    subtitle: Text(
-                      '${product.code.isEmpty ? '—' : product.code} · ${product.category} / ${product.subCategory}',
-                    ),
-                    trailing: ElevatedButton(
-                      onPressed: () {
-                        widget.onAdd(product);
-                        widget.onCartChanged();
-                        setState(() {});
-                      },
-                      child: const Text('افزودن'),
-                    ),
+            child: products.isEmpty
+                ? const Center(child: Text('کالایی یافت نشد'))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 80),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final p = products[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                            '${p.category} · ${p.subCategory}'
+                            '${p.code.isNotEmpty ? ' · ${p.code}' : ''}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.add_shopping_cart_rounded),
+                            color: AppColors.primary,
+                            onPressed: () {
+                              widget.onAdd(p);
+                              widget.onCartChanged();
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
-      floatingActionButton: qty > 0
-          ? FloatingActionButton.extended(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.shopping_cart_checkout),
-              label: Text('سبد ($qty)'),
-            )
-          : null,
     );
   }
 }
