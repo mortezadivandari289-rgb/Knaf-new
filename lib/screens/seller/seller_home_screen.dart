@@ -11,6 +11,7 @@ import 'seller_pricing_screen.dart';
 import 'seller_products_screen.dart';
 import 'seller_reports_screen.dart';
 import '../order_detail_screen.dart';
+import 'seller_edit_order_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
 
@@ -367,7 +368,19 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                     style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11, height: 1.5)),
                                 ])),
                                 const SizedBox(width: 8),
-                                const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF62D9E8), size: 17),
+                                if (order.status == OrderStatus.pendingPrice)
+                                  IconButton(
+                                    tooltip: 'ویرایش سفارش',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.edit_outlined, color: Color(0xFF62D9E8), size: 20),
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => SellerEditOrderScreen(orderId: order.id),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF62D9E8), size: 17),
                               ]),
                             ),
                           ),
