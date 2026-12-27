@@ -82,11 +82,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           });
         }
 
+        final showConfirmBar = isCustomer && order.status == OrderStatus.priced;
+
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(title: Text(order.orderNumber)),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, showConfirmBar ? 120 : 16),
             children: [
               Card(
                 child: ListTile(
@@ -309,7 +311,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               ],
-              if (isCustomer && order.status == OrderStatus.priced) ...[
+              if (showConfirmBar) ...[
                 const SizedBox(height: 16),
                 TextField(
                   controller: _confirmNoteCtrl,
@@ -320,32 +322,70 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     prefixIcon: Icon(Icons.note_alt_outlined),
                   ),
                 ),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () async {
-                    final confirmed = await AppDialogs.confirm(
-                      context,
-                      title: 'تأیید نهایی سفارش',
-                      message: 'آیا قیمت‌ها و جزئیات سفارش را تأیید می‌کنید؟',
-                      confirmText: 'تأیید سفارش',
-                    );
-                    if (!confirmed || !mounted) return;
-                    final note = _confirmNoteCtrl.text.trim();
-                    final updated = OrderStore.instance.customerConfirm(
-                      orderId: order.id,
-                      customerNote: note.isEmpty ? null : note,
-                    );
-                    if (updated != null && mounted) {
-                      AppDialogs.success(context, 'سفارش تأیید شد');
-                    } else if (mounted) {
-                      AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
-                    }
-                  },
-                  child: const Text('تأیید نهایی سفارش'),
-                ),
               ],
             ],
           ),
+          bottomNavigationBar: showConfirmBar
+              ? SafeArea(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.12),
+                          blurRadius: 12,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (order.quotedTotal != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('جمع قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w700)),
+                                Text(
+                                  _formatPrice(order.quotedTotal),
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                                ),
+                              ],
+                            ),
+                          ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              final confirmed = await AppDialogs.confirm(
+                                context,
+                                title: 'تأیید نهایی سفارش',
+                                message: 'آیا قیمت‌ها و جزئیات سفارش را تأیید می‌کنید؟',
+                                confirmText: 'تأیید سفارش',
+                              );
+                              if (!confirmed || !mounted) return;
+                              final note = _confirmNoteCtrl.text.trim();
+                              final updated = OrderStore.instance.customerConfirm(
+                                orderId: order.id,
+                                customerNote: note.isEmpty ? null : note,
+                              );
+                              if (updated != null && mounted) {
+                                AppDialogs.success(context, 'سفارش تأیید شد');
+                              } else if (mounted) {
+                                AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
+                              }
+                            },
+                            child: const Text('تأیید نهایی سفارش'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
         );
       },
     );
