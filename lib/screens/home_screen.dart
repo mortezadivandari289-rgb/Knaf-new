@@ -342,6 +342,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       final isAll = index == 0;
                       final category = isAll ? null : categories[index - 1];
                       final selected = _main == category;
+                      final categoryProducts = isAll
+                          ? <Product>[]
+                          : products.where((p) => p.category == category).toList();
+                      final categoryImage = categoryProducts
+                          .map((p) => p.imageUrl.trim())
+                          .firstWhere((url) => url.isNotEmpty, orElse: () => '');
                       return InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () => setState(() {
@@ -349,37 +355,73 @@ class _HomeScreenState extends State<HomeScreen> {
                           _sub = null;
                         }),
                         child: Container(
-                          width: 92,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 12,
-                          ),
+                          width: 112,
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: selected ? const Color(0xFFE0F5F4) : Colors.white,
+                            color: const Color(0xFF12334A),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: selected
-                                  ? AppColors.primary
-                                  : const Color(0xFFE5ECF1),
+                              color: selected ? AppColors.primary : const Color(0xFF31566E),
+                              width: selected ? 2 : 1,
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          child: Stack(
+                            fit: StackFit.expand,
                             children: [
-                              Icon(
-                                isAll ? Icons.grid_view_rounded : _categoryIcon(category!),
-                                color: AppColors.primary,
-                                size: 28,
+                              if (categoryImage.isNotEmpty)
+                                Image.network(
+                                  categoryImage,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const ColoredBox(
+                                    color: Color(0xFF12334A),
+                                  ),
+                                )
+                              else
+                                const ColoredBox(color: Color(0xFF12334A)),
+                              const DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(0x22061726),
+                                      Color(0xE6061726),
+                                    ],
+                                  ),
+                                ),
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                category ?? 'همه کالاها',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
+                              if (categoryImage.isEmpty)
+                                Align(
+                                  alignment: Alignment.topCenter,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 14),
+                                    child: Icon(
+                                      isAll ? Icons.grid_view_rounded : _categoryIcon(category!),
+                                      color: const Color(0xFF8BE8F0),
+                                      size: 30,
+                                    ),
+                                  ),
+                                ),
+                              Align(
+                                alignment: Alignment.bottomCenter,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+                                  color: const Color(0xB8061726),
+                                  child: Text(
+                                    category ?? 'همه کالاها',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                      shadows: [
+                                        Shadow(color: Colors.black87, blurRadius: 5),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
