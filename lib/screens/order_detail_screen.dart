@@ -5,6 +5,7 @@ import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
 import '../widgets/app_dialogs.dart';
+import 'seller/seller_edit_order_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -63,6 +64,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
                 ),
               ),
+              if (!isCustomer && order.status == OrderStatus.pendingPrice) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('ویرایش سفارش'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SellerEditOrderScreen(orderId: order.id),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               ...order.items.map((item) {
                 final selectedStatus = _pendingItemStatuses[item.id] ?? item.status;
