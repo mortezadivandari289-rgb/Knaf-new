@@ -45,9 +45,11 @@ class _SellerEditOrderScreenState extends State<SellerEditOrderScreen> {
   Future<void> _pickDate(OrderItem item) async {
     final current = _requestedDates[item.id] ?? item.customerRequestedAt;
     final now = Jalali.now();
+    final currentJalali = current == null ? now : Jalali.fromDateTime(current);
+    final initial = currentJalali < now ? now : currentJalali;
     final picked = await showPersianDatePicker(
       context: context,
-      initialDate: current == null ? now : Jalali.fromDateTime(current),
+      initialDate: initial,
       firstDate: now,
       lastDate: Jalali.fromDateTime(DateTime.now().add(const Duration(days: 365))),
     );
