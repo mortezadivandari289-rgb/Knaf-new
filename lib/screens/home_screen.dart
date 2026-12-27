@@ -175,19 +175,37 @@ class _HomeScreenState extends State<HomeScreen> {
     final customerId = Session.instance.localUserKey.isEmpty
         ? 'customer_demo'
         : Session.instance.localUserKey;
+
     return AnimatedBuilder(
-      animation: OrderStore.instance,
+      animation: Listenable.merge([OrderStore.instance, ProductStore.instance]),
       builder: (context, _) {
         final orders = OrderStore.instance.ordersForCustomer(customerId);
-        final awaiting = orders.where((o) => o.status == OrderStatus.priced).toList();
-        final active = orders
-            .where((o) =>
-                o.status == OrderStatus.confirmed ||
-                o.status == OrderStatus.preparing ||
-                o.status == OrderStatus.ready)
+        final products = ProductStore.instance.products
+            .where((product) => product.isAvailable)
             .toList();
-        final done = orders.where((o) => o.status == OrderStatus.delivered).toList();
-        final pendingSeller = orders.where((o) => o.status == OrderStatus.pendingPrice).toList();
+        final categories = ProductStore.instance.mainCategories;
+        final filteredProducts = ProductStore.instance
+            .filtered(main: _main, query: _search.text)
+            .where((product) => product.isAvailable)
+            .toList();
+
+        final sales = <String, int>{};
+        for (final order in OrderStore.instance.orders) {
+          if (order.status == OrderStatus.cancelled) continue;
+          for (final item in order.items) {
+            if (item.productId.isEmpty) continue;
+            sales.update(
+              item.productId,
+              (quantity) => quantity + item.quantity,
+              ifAbsent: () => item.quantity,
+            );
+          }
+        }
+        final bestSellers = products
+            .where((product) => (sales[product.id] ?? 0) > 0)
+            .toList()
+          ..sort((a, b) =>
+              (sales[b.id] ?? 0).compareTo(sales[a.id] ?? 0));
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -204,119 +222,342 @@ class _HomeScreenState extends State<HomeScreen> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
+              TextField(
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _openShop(),
+                decoration: InputDecoration(
+                  hintText: 'جستجوی کالا، کد یا دسته‌بندی',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'پاک کردن جستجو',
+                          onPressed: () {
+                            _search.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(20),
                   onTap: _openShop,
                   child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(20),
                       gradient: const LinearGradient(
                         begin: Alignment.topRight,
                         end: Alignment.bottomLeft,
-                        colors: [Color(0xFF1A6B8A), Color(0xFF0E3D55)],
+                        colors: [Color(0xFF087F8C), Color(0xFF073B52)],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF5AD6E8).withOpacity(0.25),
+                          color: const Color(0xFF087F8C).withOpacity(0.18),
                           blurRadius: 16,
-                          offset: const Offset(0, 6),
+                          offset: const Offset(0, 7),
                         ),
                       ],
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(Icons.add_rounded, color: Colors.white, size: 34),
-                        ),
-                        const SizedBox(width: 14),
                         const Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'سفارش جدید خود را ثبت کنید',
+                                'برای سقف ایده‌آلت انتخاب کن',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 16,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              SizedBox(height: 7),
                               Text(
-                                'انتخاب کالا از فهرست و ارسال برای قیمت‌گذاری',
-                                style: TextStyle(color: Color(0xFFB7EAF2), fontSize: 12),
+                                'محصولات تخصصی کناف و سقف کاذب',
+                                style: TextStyle(
+                                  color: Color(0xFFD4F5F5),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              SizedBox(height: 14),
+                              Text(
+                                'مشاهده محصولات  ←',
+                                style: TextStyle(
+                                  color: Color(0xFFFFD166),
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+                        Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.13),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Icon(
+                            Icons.roofing_rounded,
+                            color: Colors.white,
+                            size: 46,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              if (awaiting.isNotEmpty) ...[
-                _sectionTitle('منتظر تأیید شما', count: awaiting.length, color: const Color(0xFF00838F)),
-                const SizedBox(height: 8),
-                ...awaiting.map((o) => _orderCard(
-                      order: o,
-                      highlight: true,
-                      badge: 'پاسخ فروشنده آماده است',
-                      badgeColor: const Color(0xFF00838F),
-                    )),
-                const SizedBox(height: 12),
-              ],
-              if (pendingSeller.isNotEmpty) ...[
-                _sectionTitle('در انتظار قیمت فروشنده', count: pendingSeller.length, color: AppColors.warning),
-                const SizedBox(height: 8),
-                ...pendingSeller.map((o) => _orderCard(order: o)),
-                const SizedBox(height: 12),
-              ],
-              if (active.isNotEmpty) ...[
-                _sectionTitle('در حال آماده‌سازی', count: active.length, color: AppColors.primaryDark),
-                const SizedBox(height: 8),
-                ...active.map((o) => _orderCard(order: o)),
-                const SizedBox(height: 12),
-              ],
-              if (done.isNotEmpty) ...[
-                _sectionTitle('تکمیل‌شده', count: done.length, color: AppColors.success),
-                const SizedBox(height: 8),
-                ...done.take(5).map((o) => _orderCard(order: o)),
-                if (done.length > 5)
-                  TextButton(
-                    onPressed: () => setState(() => _currentIndex = 2),
-                    child: const Text('مشاهده همه سفارش‌ها'),
-                  ),
-              ],
-              if (orders.isEmpty) ...[
-                const SizedBox(height: 40),
-                Center(
-                  child: Column(
-                    children: [
-                      Icon(Icons.receipt_long_outlined, size: 56, color: AppColors.grey.withOpacity(0.6)),
-                      const SizedBox(height: 12),
-                      const Text('هنوز سفارشی ندارید', style: TextStyle(fontSize: 15)),
-                      const SizedBox(height: 8),
-                      const Text('از کارت بالا سفارش جدید ثبت کنید', style: TextStyle(fontSize: 13, color: Color(0xFF7A90A0))),
-                    ],
+              const SizedBox(height: 22),
+              _dashboardSectionTitle('دسته‌بندی محصولات'),
+              const SizedBox(height: 10),
+              if (categories.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('دسته‌بندی‌ای برای نمایش وجود ندارد.'),
+                )
+              else
+                SizedBox(
+                  height: 104,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length + 1,
+                    separatorBuilder: (_, __) => const SizedBox(width: 9),
+                    itemBuilder: (context, index) {
+                      final isAll = index == 0;
+                      final category = isAll ? null : categories[index - 1];
+                      final selected = _main == category;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => setState(() {
+                          _main = category;
+                          _sub = null;
+                        }),
+                        child: Container(
+                          width: 92,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected ? const Color(0xFFE0F5F4) : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.primary
+                                  : const Color(0xFFE5ECF1),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                isAll ? Icons.grid_view_rounded : _categoryIcon(category!),
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                category ?? 'همه کالاها',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(child: _dashboardSectionTitle('پرفروش‌ترین کالاها')),
+                  TextButton(
+                    onPressed: _openShop,
+                    child: const Text('مشاهده همه'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (bestSellers.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text(
+                    'پس از ثبت سفارش‌ها، کالاهای پرفروش اینجا نمایش داده می‌شوند.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF718096), fontSize: 12),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 224,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: (_search.text.isNotEmpty || _main != null)
+                        ? filteredProducts.length.clamp(0, 8)
+                        : bestSellers.length.clamp(0, 8),
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final list = (_search.text.isNotEmpty || _main != null)
+                          ? filteredProducts
+                          : bestSellers;
+                      return _dashboardProductCard(list[index]);
+                    },
+                  ),
+                ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(child: _dashboardSectionTitle('وضعیت سفارش‌های مشتری')),
+                  TextButton(
+                    onPressed: () => setState(() => _currentIndex = 2),
+                    child: const Text('همه سفارش‌ها'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (orders.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.receipt_long_outlined, color: AppColors.primary, size: 30),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'هنوز سفارشی ثبت نکرده‌اید. از محصولات، کالای موردنظرتان را انتخاب کنید.',
+                          style: TextStyle(fontSize: 12, height: 1.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                ...orders.take(3).map((order) => _orderCard(
+                      order: order,
+                      highlight: order.status == OrderStatus.priced,
+                      badge: order.status == OrderStatus.priced
+                          ? 'پاسخ فروشنده آماده است'
+                          : null,
+                      badgeColor: const Color(0xFF00838F),
+                    )),
               ],
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _dashboardSectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+    );
+  }
+
+  IconData _categoryIcon(String category) {
+    final value = category.toLowerCase();
+    if (value.contains('پروفیل')) return Icons.view_in_ar_rounded;
+    if (value.contains('پنل') || value.contains('کناف')) return Icons.dashboard_rounded;
+    if (value.contains('نور')) return Icons.lightbulb_outline_rounded;
+    if (value.contains('ابزار')) return Icons.handyman_outlined;
+    return Icons.category_outlined;
+  }
+
+  Widget _dashboardProductCard(Product product) {
+    final hasImage = product.imageUrl.trim().isNotEmpty;
+    return SizedBox(
+      width: 158,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        elevation: 1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: hasImage
+                  ? Image.network(
+                      product.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: const Color(0xFFEAF2F5),
+                        child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
+                      ),
+                    )
+                  : Container(
+                      color: const Color(0xFFEAF2F5),
+                      child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 4),
+              child: Text(
+                product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(
+                product.price > 0 ? _formatPrice(product.price) : 'استعلام قیمت',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.primaryDark,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: SizedBox(
+                height: 34,
+                child: ElevatedButton.icon(
+                  onPressed: () => setState(() => _addToCart(product)),
+                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
+                  label: const Text('افزودن', style: TextStyle(fontSize: 11)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
