@@ -91,6 +91,20 @@ class OrdersScreen extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (order.status == OrderStatus.priced) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00838F).withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'پاسخ فروشنده آماده است — نیاز به تأیید شما',
+                              style: TextStyle(color: Color(0xFF00838F), fontWeight: FontWeight.w800, fontSize: 12),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         ...order.items.map((item) {
                           return Padding(
