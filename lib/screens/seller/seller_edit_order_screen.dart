@@ -67,7 +67,7 @@ class _SellerEditOrderScreenState extends State<SellerEditOrderScreen> {
       if (_removedItems.contains(item.id)) continue;
       final quantity = int.tryParse(_quantityControllers[item.id]?.text.trim() ?? '');
       if (quantity == null || quantity < 1) {
-        setState(() => _error = 'تعداد «\${item.productName}» را درست وارد کنید.');
+        setState(() => _error = 'تعداد «${item.productName}» را درست وارد کنید.');
         return;
       }
       updatedItems.add(item.copyWith(
@@ -83,7 +83,7 @@ class _SellerEditOrderScreenState extends State<SellerEditOrderScreen> {
     final confirmed = await AppDialogs.confirm(
       context,
       title: 'ذخیره تغییرات سفارش',
-      message: 'تغییرات سفارش \${order.orderNumber} ذخیره شود؟',
+      message: 'تغییرات سفارش ${order.orderNumber} ذخیره شود؟',
       confirmText: 'ذخیره تغییرات',
     );
     if (!confirmed || !mounted) return;
@@ -111,7 +111,7 @@ class _SellerEditOrderScreenState extends State<SellerEditOrderScreen> {
     }
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('ویرایش \${order.orderNumber}')),
+      appBar: AppBar(title: Text('ویرایش ${order.orderNumber}')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -161,7 +161,7 @@ class _SellerEditOrderScreenState extends State<SellerEditOrderScreen> {
                       OutlinedButton.icon(
                         onPressed: () => _pickDate(item),
                         icon: const Icon(Icons.calendar_month_rounded),
-                        label: Text(date == null ? 'تاریخ موردنیاز: تعیین نشده' : 'تاریخ موردنیاز: \${formatJalaliDate(date)}'),
+                        label: Text(date == null ? 'تاریخ موردنیاز: تعیین نشده' : 'تاریخ موردنیاز: ${formatJalaliDate(date)}'),
                       ),
                       if (date != null)
                         TextButton(
