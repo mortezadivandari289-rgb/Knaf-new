@@ -452,7 +452,7 @@ class _CustomerSettingsScreenState extends State<CustomerSettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('تنظیمات حساب')),
+      appBar: AppBar(title: const Text('اطلاعات حساب')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
