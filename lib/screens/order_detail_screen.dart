@@ -96,6 +96,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
                 ),
               ),
+              if (!isCustomer &&
+                  (order.status == OrderStatus.confirmed ||
+                      order.status == OrderStatus.preparing ||
+                      order.status == OrderStatus.ready ||
+                      order.status == OrderStatus.delivered)) ...[
+                const SizedBox(height: 10),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: DropdownButtonFormField<OrderStatus>(
+                      value: order.status,
+                      decoration: const InputDecoration(
+                        labelText: 'وضعیت سفارش برای مشتری',
+                        prefixIcon: Icon(Icons.local_shipping_outlined),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: OrderStatus.confirmed,
+                          child: Text('تأیید شده توسط مشتری'),
+                        ),
+                        DropdownMenuItem(
+                          value: OrderStatus.preparing,
+                          child: Text('در حال آماده‌سازی'),
+                        ),
+                        DropdownMenuItem(
+                          value: OrderStatus.ready,
+                          child: Text('آماده تحویل'),
+                        ),
+                        DropdownMenuItem(
+                          value: OrderStatus.delivered,
+                          child: Text('تحویل شده'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value == null || value == order.status) return;
+                        final updated = OrderStore.instance.updateStatus(order.id, value);
+                        if (updated != null && mounted) {
+                          AppDialogs.success(
+                            context,
+                            'وضعیت سفارش برای مشتری به «${value.label}» تغییر کرد',
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ],
               if (!isCustomer && order.status == OrderStatus.pendingPrice) ...[
                 const SizedBox(height: 10),
                 SizedBox(
@@ -151,7 +199,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   OrderItemStatus.pending => 'در انتظار آماده‌سازی',
                   OrderItemStatus.preparing => 'در حال آماده‌سازی',
                   OrderItemStatus.ready => 'آماده شده',
-                  OrderItemStatus.completed => 'تکمیل شده',
+                  OrderItemStatus.completed => 'تحویل شده',
                 };
                 final changed = _itemDateChanged(item);
                 final modeColor = switch (item.supplyMode) {
@@ -250,7 +298,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               DropdownMenuItem(value: OrderItemStatus.pending, child: Text('در انتظار آماده‌سازی')),
                               DropdownMenuItem(value: OrderItemStatus.preparing, child: Text('در حال آماده‌سازی')),
                               DropdownMenuItem(value: OrderItemStatus.ready, child: Text('آماده شده')),
-                              DropdownMenuItem(value: OrderItemStatus.completed, child: Text('تکمیل شده')),
+                              DropdownMenuItem(value: OrderItemStatus.completed, child: Text('تحویل شده')),
                             ],
                             onChanged: (value) {
                               if (value != null) setState(() => _pendingItemStatuses[item.id] = value);
