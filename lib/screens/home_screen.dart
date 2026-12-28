@@ -522,7 +522,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'هنوز سفارشی ثبت نکرده‌اید. از محصولات، کالای موردنظرتان را انتخاب کنید.',
+                          'در حال حاضر سفارشی در انتظار تأیید نهایی ندارید.',
                           style: TextStyle(fontSize: 12, height: 1.7),
                         ),
                       ),
