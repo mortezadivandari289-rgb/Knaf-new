@@ -2,32 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../theme/app_theme.dart';
 import '../models/cart_line.dart';
+import '../models/order.dart';
 import '../services/order_store.dart';
 import '../services/session.dart';
 import '../utils/jalali_format.dart';
 import 'orders_screen.dart';
+import 'order_detail_screen.dart';
 import '../widgets/app_dialogs.dart';
 
 class CartScreen extends StatefulWidget {
+  final String customerId;
   final List<CartLine> cartItems;
   final void Function(int index) onRemove;
   final void Function(int index, int quantity) onQuantityChanged;
   final void Function(int index, DateTime? date) onRequestedAtChanged;
   final VoidCallback? onOrderPlaced;
+
   const CartScreen({
     super.key,
+    required this.customerId,
     required this.cartItems,
     required this.onRemove,
     required this.onQuantityChanged,
     required this.onRequestedAtChanged,
     this.onOrderPlaced,
   });
+
   @override
   State<CartScreen> createState() => _CartScreenState();
 }
 
 class _CartScreenState extends State<CartScreen> {
   final _noteCtrl = TextEditingController();
+
   @override
   void dispose() {
     _noteCtrl.dispose();
@@ -80,14 +87,14 @@ class _CartScreenState extends State<CartScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('سفارش ${order.orderNumber} ثبت شد — منتظر قیمت فروشنده'),
+        content: Text('سفارش ${order.orderNumber} ثبت شد — تا تأیید نهایی در سبد خرید می‌ماند'),
         backgroundColor: AppColors.success,
         action: SnackBarAction(
-          label: 'سفارش‌ها',
+          label: 'مشاهده',
           textColor: Colors.white,
           onPressed: () {
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const OrdersScreen()),
+              MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
             );
           },
         ),
@@ -95,113 +102,202 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  Widget _pendingOrderCard(Order order) {
+    final isPriced = order.status == OrderStatus.priced;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.orderNumber,
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                    ),
+                  ),
+                  Text(
+                    isPriced ? 'منتظر تأیید شما' : 'منتظر قیمت فروشنده',
+                    style: TextStyle(
+                      color: isPriced ? AppColors.info : AppColors.warning,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text('${order.totalQuantity} قلم کالا'),
+              if (order.quotedTotal != null)
+                Text(
+                  'جمع اعلام‌شده: ${order.quotedTotal!.toStringAsFixed(0)} تومان',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              const SizedBox(height: 6),
+              Text(
+                'برای مشاهده جزئیات و تأیید نهایی، سفارش را باز کنید.',
+                style: TextStyle(color: AppColors.grey, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cartItems = widget.cartItems;
-    final count = cartItems.fold<int>(0, (s, l) => s + l.quantity);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('سبد خرید')),
-      body: cartItems.isEmpty
-          ? const Center(child: Text('سبد خرید خالی است'))
-          : Column(children: [
-              Expanded(
-                child: ListView.builder(
+    return AnimatedBuilder(
+      animation: OrderStore.instance,
+      builder: (context, _) {
+        final pendingOrders = OrderStore.instance
+            .ordersForCustomer(widget.customerId)
+            .where((order) =>
+                order.status == OrderStatus.pendingPrice ||
+                order.status == OrderStatus.priced)
+            .toList();
+        final cartItems = widget.cartItems;
+        final count = cartItems.fold<int>(0, (s, l) => s + l.quantity);
+        final isEmpty = cartItems.isEmpty && pendingOrders.isEmpty;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(title: const Text('سبد خرید')),
+          body: isEmpty
+              ? const Center(child: Text('سبد خرید خالی است'))
+              : ListView(
                   padding: const EdgeInsets.all(12),
-                  itemCount: cartItems.length,
-                  itemBuilder: (context, index) {
-                    final line = cartItems[index];
-                    final date = line.customerRequestedAt;
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(children: [
-                              Expanded(
-                                child: Text(line.product.name,
-                                    style: const TextStyle(fontWeight: FontWeight.w600)),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                                onPressed: () => _removeItem(index),
-                              ),
-                            ]),
-                            Text(line.product.code.isEmpty
-                                ? line.product.category
-                                : '${line.product.code} · ${line.product.category}'),
-                            Row(children: [
-                              const Text('تعداد:'),
-                              IconButton(
-                                onPressed: () =>
-                                    widget.onQuantityChanged(index, line.quantity - 1),
-                                icon: const Icon(Icons.remove_circle_outline),
-                              ),
-                              Text('${line.quantity}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
-                              IconButton(
-                                onPressed: () =>
-                                    widget.onQuantityChanged(index, line.quantity + 1),
-                                icon: const Icon(Icons.add_circle_outline),
-                              ),
-                            ]),
-                            OutlinedButton.icon(
-                              onPressed: () => _pickDate(index),
-                              icon: const Icon(Icons.event_available_outlined),
-                              label: Text(date == null
-                                  ? 'تعیین تاریخ موردنیاز دریافت کالا'
-                                  : 'تاریخ موردنیاز: ${formatJalaliDate(date)}'),
-                            ),
-                            if (date != null)
-                              TextButton(
-                                onPressed: () => widget.onRequestedAtChanged(index, null),
-                                child: const Text('حذف تاریخ درخواستی'),
-                              ),
-                          ],
+                  children: [
+                    if (pendingOrders.isNotEmpty) ...[
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          'سفارش‌های در انتظار تأیید نهایی',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(16),
-                color: AppColors.surface,
-                child: SafeArea(
-                  child: Column(children: [
-                    TextField(
-                      controller: _noteCtrl,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'یادداشت برای فروشنده (اختیاری)',
+                      ...pendingOrders.map(_pendingOrderCard),
+                    ],
+                    if (cartItems.isNotEmpty) ...[
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8, bottom: 10),
+                        child: Text(
+                          'کالاهای انتخاب‌شده',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('مجموع تعداد کالاها'),
-                        Text('$count عدد',
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('قیمت نهایی پس از تأیید فروشنده اعلام می‌شود'),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: _submitOrder,
-                        child: const Text('ثبت سفارش و ارسال به فروشنده'),
+                      ...List.generate(cartItems.length, (index) {
+                        final line = cartItems[index];
+                        final date = line.customerRequestedAt;
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        line.product.name,
+                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                                      onPressed: () => _removeItem(index),
+                                    ),
+                                  ],
+                                ),
+                                Text(line.product.code.isEmpty
+                                    ? line.product.category
+                                    : '${line.product.code} · ${line.product.category}'),
+                                Row(
+                                  children: [
+                                    const Text('تعداد:'),
+                                    IconButton(
+                                      onPressed: () => widget.onQuantityChanged(index, line.quantity - 1),
+                                      icon: const Icon(Icons.remove_circle_outline),
+                                    ),
+                                    Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    IconButton(
+                                      onPressed: () => widget.onQuantityChanged(index, line.quantity + 1),
+                                      icon: const Icon(Icons.add_circle_outline),
+                                    ),
+                                  ],
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => _pickDate(index),
+                                  icon: const Icon(Icons.event_available_outlined),
+                                  label: Text(date == null
+                                      ? 'تعیین تاریخ موردنیاز دریافت کالا'
+                                      : 'تاریخ موردنیاز: ${formatJalaliDate(date)}'),
+                                ),
+                                if (date != null)
+                                  TextButton(
+                                    onPressed: () => widget.onRequestedAtChanged(index, null),
+                                    child: const Text('حذف تاریخ درخواستی'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          child: Column(
+                            children: [
+                              TextField(
+                                controller: _noteCtrl,
+                                maxLines: 2,
+                                decoration: const InputDecoration(
+                                  labelText: 'یادداشت برای فروشنده (اختیاری)',
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('مجموع تعداد کالاها'),
+                                  Text('$count عدد',
+                                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              const Text('قیمت نهایی پس از تأیید فروشنده اعلام می‌شود'),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 50,
+                                child: ElevatedButton(
+                                  onPressed: _submitOrder,
+                                  child: const Text('ثبت سفارش و ارسال به فروشنده'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ]),
+                    ],
+                  ],
                 ),
-              ),
-            ]),
+        );
+      },
     );
   }
 }
