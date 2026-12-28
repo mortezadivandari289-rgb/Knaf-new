@@ -154,7 +154,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             .toList();
         final delivered = all.where((o) => o.status == OrderStatus.delivered).toList();
         final lists = [pending, waiting, active, delivered];
-        final titles = ['سفارش‌های جدید', 'منتظر تأیید مشتری', 'سفارش‌های تأییدشده', 'سفارش‌های تکمیل‌شده'];
+        final titles = ['سفارش‌های جدید', 'منتظر تأیید مشتری', 'سفارش‌های تأییدشده', 'سفارش‌های تحویل‌شده'];
         final icons = [
           Icons.mark_email_unread_rounded,
           Icons.price_check_rounded,
