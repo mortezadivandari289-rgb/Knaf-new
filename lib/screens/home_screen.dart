@@ -368,7 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   itemBuilder: (context, index) {
                     final isAll = index == 0;
                     final category = isAll ? null : categories[index - 1];
-                    final image = _categoryImageIndex(category);
+                    final image = _categoryAsset(category);
                     return Material(
                       color: const Color(0xFF12334A),
                       borderRadius: BorderRadius.circular(20),
@@ -381,7 +381,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (isAll)
                               const _AllCategoriesCollage()
                             else if (image != null)
-                              ProductPhoto(index: image),
+                              Image.asset(image, fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF12334A))),
                             const DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
@@ -544,16 +545,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? Image.network(
                       product.imageUrl,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => ProductPhoto(
-                        category: product.category,
-                        name: product.name,
-                        subCategory: product.subCategory,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: const Color(0xFFEAF2F5),
+                        child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
                       ),
                     )
-                  : ProductPhoto(
-                      category: product.category,
-                      name: product.name,
-                      subCategory: product.subCategory,
+                  : Container(
+                      color: const Color(0xFFEAF2F5),
+                      child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
                     ),
             ),
             Padding(
@@ -706,7 +705,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-int? _categoryImageIndex(String? category) => ProductPhoto.resolveIndex(category: category);
+String? _categoryAsset(String? category) {
+  switch (category) {
+    case 'سقف': return 'assets/category_roof.webp';
+    case 'ابزارآلات': return 'assets/category_tools.webp';
+    case 'پیچ': return 'assets/category_screws.webp';
+    case 'میخ': return 'assets/category_nails.webp';
+    case 'دیوارپوش': return 'assets/category_wallcover.webp';
+    default: return null;
+  }
+}
 
 class _ShopCatalogPage extends StatefulWidget {
   final String? initialCategory;
@@ -818,7 +826,7 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
     final products = store.filtered(main: _main, sub: _sub, query: _search.text)
         .where((p) => p.isAvailable).toList();
     final qty = widget.cart.fold<int>(0, (s, l) => s + l.quantity);
-    final image = _categoryImageIndex(_main);
+    final image = _categoryAsset(_main);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -856,7 +864,7 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                 if (_main == null)
                   const _AllCategoriesCollage()
                 else if (image != null)
-                  ProductPhoto(index: image)
+                  Image.asset(image, fit: BoxFit.contain)
                 else
                   const _ProductImagePlaceholder(),
                 const DecoratedBox(
@@ -1021,17 +1029,17 @@ class _AllCategoriesCollage extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  const Expanded(child: ProductPhoto(index: 1)),
-                  const Expanded(child: ProductPhoto(index: 5)),
+                  Expanded(child: Image.asset('assets/category_roof.webp', fit: BoxFit.contain, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_tools.webp', fit: BoxFit.contain, width: double.infinity)),
                 ],
               ),
             ),
             Expanded(
               child: Column(
                 children: [
-                  const Expanded(child: ProductPhoto(index: 3)),
-                  const Expanded(child: ProductPhoto(index: 4)),
-                  const Expanded(child: ProductPhoto(index: 7)),
+                  Expanded(child: Image.asset('assets/category_screws.webp', fit: BoxFit.contain, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_nails.webp', fit: BoxFit.contain, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_wallcover.webp', fit: BoxFit.contain, width: double.infinity)),
                 ],
               ),
             ),
