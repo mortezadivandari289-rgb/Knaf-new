@@ -56,10 +56,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openShop() {
+  void _openShop({String? category}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _ShopCatalogPage(
+          initialCategory: category,
           cart: _cart,
           onAdd: (p) {
             _addToCart(p);
@@ -353,108 +354,72 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Text('دسته‌بندی‌ای برای نمایش وجود ندارد.'),
                 )
               else
-                SizedBox(
-                  height: 104,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length + 1,
-                    separatorBuilder: (_, __) => const SizedBox(width: 9),
-                    itemBuilder: (context, index) {
-                      final isAll = index == 0;
-                      final category = isAll ? null : categories[index - 1];
-                      final selected = _main == category;
-                      final categoryImage = switch (category) {
-                        'سقف' => 'assets/category_roof.webp',
-                        'ابزارآلات' => 'assets/category_tools.webp',
-                        'پیچ' => 'assets/category_screws.webp',
-                        'میخ' => 'assets/category_nails.webp',
-                        'دیوارپوش' => 'assets/category_wallcover.webp',
-                        _ => '',
-                      };
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => setState(() {
-                          _main = category;
-                          _sub = null;
-                        }),
-                        child: Container(
-                          width: 112,
-                          clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF12334A),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: selected ? AppColors.primary : const Color(0xFF31566E),
-                              width: selected ? 2 : 1,
-                            ),
-                          ),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (isAll)
-                                const _AllCategoriesCollage()
-                              else if (categoryImage.isNotEmpty)
-                                Image.asset(
-                                  categoryImage,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const ColoredBox(
-                                    color: Color(0xFF12334A),
-                                  ),
-                                )
-                              else
-                                const ColoredBox(color: Color(0xFF12334A)),
-                              const DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0x22061726),
-                                      Color(0xE6061726),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              if (!isAll && categoryImage.isEmpty)
-                                Align(
-                                  alignment: Alignment.topCenter,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 14),
-                                    child: Icon(
-                                      isAll ? Icons.grid_view_rounded : _categoryIcon(category!),
-                                      color: const Color(0xFF8BE8F0),
-                                      size: 30,
-                                    ),
-                                  ),
-                                ),
-                              Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-                                  color: const Color(0xB8061726),
-                                  child: Text(
-                                    category ?? 'همه کالاها',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      shadows: [
-                                        Shadow(color: Colors.black87, blurRadius: 5),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: categories.length + 1,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.18,
                   ),
+                  itemBuilder: (context, index) {
+                    final isAll = index == 0;
+                    final category = isAll ? null : categories[index - 1];
+                    final image = _categoryAsset(category);
+                    return Material(
+                      color: const Color(0xFF12334A),
+                      borderRadius: BorderRadius.circular(20),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _openShop(category: category),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (isAll)
+                              const _AllCategoriesCollage()
+                            else if (image != null)
+                              Image.asset(image, fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF12334A))),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [Color(0x11061726), Color(0xE6061726)],
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.bottomRight,
+                              child: Padding(
+                                padding: const EdgeInsets.all(13),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        category ?? 'همه کالاها',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w900,
+                                          shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Colors.white),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               const SizedBox(height: 22),
               Row(
@@ -739,7 +704,19 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+String? _categoryAsset(String? category) {
+  switch (category) {
+    case 'سقف': return 'assets/category_roof.webp';
+    case 'ابزارآلات': return 'assets/category_tools.webp';
+    case 'پیچ': return 'assets/category_screws.webp';
+    case 'میخ': return 'assets/category_nails.webp';
+    case 'دیوارپوش': return 'assets/category_wallcover.webp';
+    default: return null;
+  }
+}
+
 class _ShopCatalogPage extends StatefulWidget {
+  final String? initialCategory;
   final List<CartLine> cart;
   final void Function(Product) onAdd;
   final void Function(Product, int) onQuantityChanged;
@@ -747,6 +724,7 @@ class _ShopCatalogPage extends StatefulWidget {
   final VoidCallback onGoToCart;
 
   const _ShopCatalogPage({
+    this.initialCategory,
     required this.cart,
     required this.onAdd,
     required this.onQuantityChanged,
@@ -759,9 +737,15 @@ class _ShopCatalogPage extends StatefulWidget {
 }
 
 class _ShopCatalogPageState extends State<_ShopCatalogPage> {
-  String? _main;
+  late String? _main;
   String? _sub;
   final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _main = widget.initialCategory;
+  }
 
   @override
   void dispose() {
@@ -769,25 +753,89 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
     super.dispose();
   }
 
+  Widget _productPhoto(Product product) {
+    final fallback = _categoryAsset(product.category);
+    if (product.imageUrl.isNotEmpty) {
+      return Image.network(
+        product.imageUrl,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorBuilder: (_, __, ___) => fallback == null
+            ? const _ProductImagePlaceholder()
+            : Image.asset(fallback, fit: BoxFit.cover, width: double.infinity),
+      );
+    }
+    return fallback == null
+        ? const _ProductImagePlaceholder()
+        : Image.asset(fallback, fit: BoxFit.cover, width: double.infinity);
+  }
+
+  Widget _quantityControl(Product product) {
+    final index = widget.cart.indexWhere((line) => line.product.id == product.id);
+    final quantity = index < 0 ? 0 : widget.cart[index].quantity;
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: const Color(0xFF102B45),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFF31566E)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            onPressed: quantity <= 0 ? null : () {
+              widget.onQuantityChanged(product, quantity - 1);
+              widget.onCartChanged();
+              setState(() {});
+            },
+            icon: const Icon(Icons.remove_circle_outline_rounded, size: 21),
+            color: AppColors.primary,
+          ),
+          Text('$quantity', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            onPressed: () {
+              if (quantity == 0) {
+                widget.onAdd(product);
+              } else {
+                widget.onQuantityChanged(product, quantity + 1);
+              }
+              widget.onCartChanged();
+              setState(() {});
+            },
+            icon: const Icon(Icons.add_circle_outline_rounded, size: 21),
+            color: AppColors.primary,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = ProductStore.instance;
     final mains = store.mainCategories;
     final subs = _main == null ? <String>[] : store.subCategoriesOf(_main!);
-    final products = store.filtered(main: _main, sub: _sub, query: _search.text);
+    final products = store.filtered(main: _main, sub: _sub, query: _search.text)
+        .where((p) => p.isAvailable).toList();
     final qty = widget.cart.fold<int>(0, (s, l) => s + l.quantity);
+    final image = _categoryAsset(_main);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('ثبت سفارش جدید'),
+        title: Text(_main ?? 'همه کالاها'),
         actions: [
           if (qty > 0)
             Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: Center(
-                child: Text('$qty قلم در سبد', style: const TextStyle(fontSize: 12)),
-              ),
+              child: Center(child: Text('$qty قلم در سبد', style: const TextStyle(fontSize: 12))),
             ),
         ],
       ),
@@ -800,48 +848,81 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
           : null,
       body: Column(
         children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            height: 82,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFF12334A),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: const Color(0xFF31566E)),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (_main == null)
+                  const _AllCategoriesCollage()
+                else if (image != null)
+                  Image.asset(image, fit: BoxFit.cover)
+                else
+                  const _ProductImagePlaceholder(),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0x11061726), Color(0xD9061726)],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      _main ?? 'همه کالاها',
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: TextField(
               controller: _search,
               decoration: const InputDecoration(
                 hintText: 'جستجوی کالا یا کد',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search_rounded),
                 isDense: true,
               ),
               onChanged: (_) => setState(() {}),
             ),
           ),
           SizedBox(
-            height: 44,
+            height: 42,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               children: [
                 ChoiceChip(
-                  label: const Text('همه'),
+                  label: const Text('همه دسته‌ها'),
                   selected: _main == null,
-                  onSelected: (_) => setState(() {
-                    _main = null;
-                    _sub = null;
-                  }),
+                  onSelected: (_) => setState(() { _main = null; _sub = null; }),
                 ),
-                const SizedBox(width: 6),
                 ...mains.map((m) => Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: ChoiceChip(
-                        label: Text(m),
-                        selected: _main == m,
-                        onSelected: (_) => setState(() {
-                          _main = m;
-                          _sub = null;
-                        }),
-                      ),
-                    )),
+                  padding: const EdgeInsets.only(left: 6),
+                  child: ChoiceChip(
+                    label: Text(m),
+                    selected: _main == m,
+                    onSelected: (_) => setState(() { _main = m; _sub = null; }),
+                  ),
+                )),
               ],
             ),
           ),
-          if (_main != null)
+          if (_main != null && subs.isNotEmpty)
             SizedBox(
               height: 40,
               child: ListView(
@@ -854,89 +935,64 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                     onSelected: (_) => setState(() => _sub = null),
                   ),
                   ...subs.map((s) => Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: ChoiceChip(
-                          label: Text(s),
-                          selected: _sub == s,
-                          onSelected: (_) => setState(() => _sub = s),
-                        ),
-                      )),
+                    padding: const EdgeInsets.only(left: 6),
+                    child: ChoiceChip(
+                      label: Text(s),
+                      selected: _sub == s,
+                      onSelected: (_) => setState(() => _sub = s),
+                    ),
+                  )),
                 ],
               ),
             ),
           Expanded(
             child: products.isEmpty
                 ? const Center(child: Text('کالایی یافت نشد'))
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 80),
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
                     itemCount: products.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: .70,
+                    ),
                     itemBuilder: (context, index) {
-                      final p = products[index];
+                      final product = products[index];
                       return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(
-                            '${p.category} · ${p.subCategory}'
-                            '${p.code.isNotEmpty ? ' · ${p.code}' : ''}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          trailing: Builder(
-                            builder: (context) {
-                              final cartIndex = widget.cart.indexWhere(
-                                (line) => line.product.id == p.id,
-                              );
-                              final quantity = cartIndex < 0
-                                  ? 0
-                                  : widget.cart[cartIndex].quantity;
-                              if (quantity == 0) {
-                                return IconButton(
-                                  tooltip: 'افزودن به سبد',
-                                  icon: const Icon(Icons.add_shopping_cart_rounded),
-                                  color: AppColors.primary,
-                                  onPressed: () {
-                                    widget.onAdd(p);
-                                    widget.onCartChanged();
-                                    setState(() {});
-                                  },
-                                );
-                              }
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'کاهش تعداد',
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(Icons.remove_circle_outline),
-                                    color: AppColors.primary,
-                                    onPressed: () {
-                                      widget.onQuantityChanged(p, quantity - 1);
-                                      widget.onCartChanged();
-                                      setState(() {});
-                                    },
-                                  ),
-                                  Text(
-                                    '$quantity',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 14,
+                        clipBehavior: Clip.antiAlias,
+                        margin: EdgeInsets.zero,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(flex: 6, child: _productPhoto(product)),
+                            Expanded(
+                              flex: 5,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      product.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                                     ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'افزایش تعداد',
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(Icons.add_circle_outline),
-                                    color: AppColors.primary,
-                                    onPressed: () {
-                                      widget.onQuantityChanged(p, quantity + 1);
-                                      widget.onCartChanged();
-                                      setState(() {});
-                                    },
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${product.subCategory}${product.code.isNotEmpty ? ' · ${product.code}' : ''}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                    ),
+                                    const Spacer(),
+                                    _quantityControl(product),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     },
@@ -946,6 +1002,17 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
       ),
     );
   }
+}
+
+class _ProductImagePlaceholder extends StatelessWidget {
+  const _ProductImagePlaceholder();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: const Color(0xFF17364F),
+    alignment: Alignment.center,
+    child: const Icon(Icons.image_outlined, color: Color(0xFF78B8C5), size: 38),
+  );
 }
 
 class _AllCategoriesCollage extends StatelessWidget {
