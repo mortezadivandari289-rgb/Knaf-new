@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../utils/phone_format.dart';
 import '../navigation/app_nav.dart';
 import '../services/biometric_auth_service.dart';
+import '../services/session.dart';
 import '../widgets/exit_confirmation_scope.dart';
 
 const _navy = Color(0xFF07172D);
@@ -59,7 +60,17 @@ class _LoginScreenState extends State<LoginScreen> {
         );
         return;
       }
-      goHomeAfterLogin(asSeller: account.asSeller, phone: account.phone);
+      final customerName = await _resolveCustomerName(
+        asSeller: account.asSeller,
+        phone: account.phone,
+      );
+      if (!mounted) return;
+      if (!account.asSeller && customerName == null) return;
+      goHomeAfterLogin(
+        asSeller: account.asSeller,
+        phone: account.phone,
+        displayName: customerName ?? '',
+      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -71,13 +82,80 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _login() async {
+  Future<String?> _resolveCustomerName({
+    required bool asSeller,
+    required String phone,
+  }) async {
+    if (asSeller) return '';
+    final savedName = await Session.instance.getSavedDisplayName(
+      asSeller: false,
+      phone: phone,
+    );
+    if (savedName.isNotEmpty) return savedName;
+    if (!mounted) return null;
+
+    final controller = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final enteredName = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تکمیل ثبت‌نام مشتری'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.right,
+            decoration: const InputDecoration(
+              labelText: 'نام مشتری',
+              hintText: 'نام واقعی یا نام دلخواه شما',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'وارد کردن نام برای ثبت‌نام الزامی است'
+                : null,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('انصراف'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(dialogContext).pop(controller.text.trim());
+              }
+            },
+            child: const Text('ثبت نام و ادامه'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return enteredName?.trim().isNotEmpty == true ? enteredName!.trim() : null;
+  }
+
+  Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
+    final phone = PhoneFormat.normalize(_phoneController.text);
+    final customerName = await _resolveCustomerName(
+      asSeller: _asSeller,
+      phone: phone,
+    );
+    if (!mounted) return;
     setState(() => _isLoading = false);
-    goHomeAfterLogin(asSeller: _asSeller, phone: PhoneFormat.normalize(_phoneController.text));
+    if (!_asSeller && customerName == null) return;
+    goHomeAfterLogin(
+      asSeller: _asSeller,
+      phone: phone,
+      displayName: customerName ?? '',
+    );
   }
 
   InputDecoration _inputDecoration({
