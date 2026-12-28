@@ -31,6 +31,25 @@ class CartScreen extends StatefulWidget {
   State<CartScreen> createState() => _CartScreenState();
 }
 
+Widget _cartProductFallback(String category) {
+  final asset = switch (category) {
+    'سقف' => 'assets/category_roof.webp',
+    'ابزارآلات' => 'assets/category_tools.webp',
+    'پیچ' => 'assets/category_screws.webp',
+    'میخ' => 'assets/category_nails.webp',
+    'دیوارپوش' => 'assets/category_wallcover.webp',
+    _ => null,
+  };
+  if (asset == null) {
+    return Container(
+      color: const Color(0xFF17364F),
+      alignment: Alignment.center,
+      child: const Icon(Icons.image_outlined, color: Color(0xFF78B8C5), size: 30),
+    );
+  }
+  return Image.asset(asset, fit: BoxFit.cover);
+}
+
 class _CartScreenState extends State<CartScreen> {
   final _noteCtrl = TextEditingController();
 
@@ -204,22 +223,58 @@ class _CartScreenState extends State<CartScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(13),
+                                      child: SizedBox(
+                                        width: 88,
+                                        height: 88,
+                                        child: line.product.imageUrl.isNotEmpty
+                                            ? Image.network(
+                                                line.product.imageUrl,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => _cartProductFallback(line.product.category),
+                                              )
+                                            : _cartProductFallback(line.product.category),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(
-                                        line.product.name,
-                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              line.product.name,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              line.product.code.isEmpty
+                                                  ? line.product.category
+                                                  : '${line.product.code} · ${line.product.category}',
+                                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                            ),
+                                            const SizedBox(height: 5),
+                                            const Text(
+                                              'قیمت پس از اعلام فروشنده',
+                                              style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                                      tooltip: 'حذف کالا',
+                                      icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                                       onPressed: () => _removeItem(index),
                                     ),
                                   ],
                                 ),
-                                Text(line.product.code.isEmpty
-                                    ? line.product.category
-                                    : '${line.product.code} · ${line.product.category}'),
                                 Row(
                                   children: [
                                     const Text('تعداد:'),
