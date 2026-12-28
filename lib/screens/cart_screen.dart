@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../theme/app_theme.dart';
 import '../models/cart_line.dart';
+import '../models/product.dart';
 import '../models/order.dart';
 import '../services/order_store.dart';
 import '../services/session.dart';
