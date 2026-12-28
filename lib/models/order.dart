@@ -57,7 +57,7 @@ extension OrderStatusX on OrderStatus {
       case OrderStatus.ready:
         return 'آماده تحویل';
       case OrderStatus.delivered:
-        return 'تکمیل شده';
+        return 'تحویل شده';
       case OrderStatus.cancelled:
         return 'لغو شده';
     }
@@ -76,7 +76,7 @@ extension OrderStatusX on OrderStatus {
       case OrderStatus.ready:
         return 'آماده تحویل';
       case OrderStatus.delivered:
-        return 'تکمیل شده';
+        return 'تحویل شده';
       case OrderStatus.cancelled:
         return 'لغو شده';
     }
