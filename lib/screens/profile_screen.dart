@@ -44,7 +44,7 @@ class ProfileScreen extends StatelessWidget {
           _ProfileTile(icon: Icons.fingerprint_rounded, title: 'ورود با اثر انگشت', onTap: () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BiometricSettingsScreen()));
           }),
-          _ProfileTile(icon: Icons.settings_outlined, title: 'تنظیمات حساب', onTap: () {
+          _ProfileTile(icon: Icons.settings_outlined, title: 'اطلاعات حساب', onTap: () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen()));
           }),
           _ProfileTile(icon: Icons.help_outline_rounded, title: 'راهنما و پشتیبانی', onTap: () {
