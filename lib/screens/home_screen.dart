@@ -380,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (isAll)
                               const _AllCategoriesCollage()
                             else if (image != null)
-                              Image.asset(image, fit: BoxFit.cover,
+                              Image.asset(image, fit: BoxFit.contain,
                                 errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF12334A))),
                             const DecoratedBox(
                               decoration: BoxDecoration(
@@ -543,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: hasImage
                   ? Image.network(
                       product.imageUrl,
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Container(
                         color: const Color(0xFFEAF2F5),
                         child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
@@ -758,16 +758,16 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
     if (product.imageUrl.isNotEmpty) {
       return Image.network(
         product.imageUrl,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         width: double.infinity,
         errorBuilder: (_, __, ___) => fallback == null
             ? const _ProductImagePlaceholder()
-            : Image.asset(fallback, fit: BoxFit.cover, width: double.infinity),
+            : Image.asset(fallback, fit: BoxFit.contain, width: double.infinity),
       );
     }
     return fallback == null
         ? const _ProductImagePlaceholder()
-        : Image.asset(fallback, fit: BoxFit.cover, width: double.infinity);
+        : Image.asset(fallback, fit: BoxFit.contain, width: double.infinity);
   }
 
   Widget _quantityControl(Product product) {
@@ -863,7 +863,7 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                 if (_main == null)
                   const _AllCategoriesCollage()
                 else if (image != null)
-                  Image.asset(image, fit: BoxFit.cover)
+                  Image.asset(image, fit: BoxFit.contain)
                 else
                   const _ProductImagePlaceholder(),
                 const DecoratedBox(
@@ -1028,17 +1028,17 @@ class _AllCategoriesCollage extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  Expanded(child: Image.asset('assets/category_roof.webp', fit: BoxFit.cover, width: double.infinity)),
-                  Expanded(child: Image.asset('assets/category_tools.webp', fit: BoxFit.cover, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_roof.webp', fit: BoxFit.contain, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_tools.webp', fit: BoxFit.contain, width: double.infinity)),
                 ],
               ),
             ),
             Expanded(
               child: Column(
                 children: [
-                  Expanded(child: Image.asset('assets/category_screws.webp', fit: BoxFit.cover, width: double.infinity)),
-                  Expanded(child: Image.asset('assets/category_nails.webp', fit: BoxFit.cover, width: double.infinity)),
-                  Expanded(child: Image.asset('assets/category_wallcover.webp', fit: BoxFit.cover, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_screws.webp', fit: BoxFit.contain, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_nails.webp', fit: BoxFit.contain, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_wallcover.webp', fit: BoxFit.contain, width: double.infinity)),
                 ],
               ),
             ),
