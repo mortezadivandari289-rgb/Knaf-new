@@ -14,6 +14,7 @@ import 'order_detail_screen.dart';
 import '../widgets/exit_confirmation_scope.dart';
 import '../widgets/app_dialogs.dart';
 import 'login_screen.dart';
+import 'biometric_settings_screen.dart';
 import '../widgets/product_photo.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -236,7 +237,15 @@ class _HomeScreenState extends State<HomeScreen> {
             title: const Text('ایران سقف'),
             actions: [
               IconButton(
+                tooltip: 'ورود با اثر انگشت',
+                icon: const Icon(Icons.fingerprint_rounded),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BiometricSettingsScreen()),
+                ),
+              ),
+              IconButton(
                 tooltip: 'خروج از حساب',
+
                 icon: const Icon(Icons.logout),
                 onPressed: _logout,
               ),
@@ -864,7 +873,7 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                 if (_main == null)
                   const _AllCategoriesCollage()
                 else if (image != null)
-                  Image.asset(image, fit: BoxFit.contain)
+                  Image.asset(image, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
                 else
                   const _ProductImagePlaceholder(),
                 const DecoratedBox(
