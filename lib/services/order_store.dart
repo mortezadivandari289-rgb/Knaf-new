@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import 'notification_service.dart';
-import 'order_repository.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
@@ -10,11 +9,9 @@ class OrderStore extends ChangeNotifier {
 
   final List<Order> _orders = [];
   String? _bannerMessage;
-  bool _loadedFromCloud = false;
 
   List<Order> get orders => List.unmodifiable(_orders);
   String? get bannerMessage => _bannerMessage;
-  bool get isCloudEnabled => OrderRepository.instance.enabled;
 
   List<Order> ordersForCustomer(String customerId) =>
       _orders.where((o) => o.customerId == customerId).toList()
@@ -36,27 +33,6 @@ class OrderStore extends ChangeNotifier {
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
     await NotificationService.instance.show(title: title, body: body, orderId: orderId);
-  }
-
-  Future<void> _persist(Order order) async {
-    if (!OrderRepository.instance.enabled) return;
-    await OrderRepository.instance.upsertOrder(order);
-  }
-
-  /// بارگذاری سفارش‌ها از ابر (اگر Supabase تنظیم شده باشد)
-  Future<void> loadFromCloud() async {
-    if (!OrderRepository.instance.enabled) return;
-    if (_loadedFromCloud && _orders.isNotEmpty) return;
-    final remote = await OrderRepository.instance.fetchAll();
-    if (remote.isEmpty) {
-      _loadedFromCloud = true;
-      return;
-    }
-    _orders
-      ..clear()
-      ..addAll(remote);
-    _loadedFromCloud = true;
-    notifyListeners();
   }
 
   String _nextOrderNumber() {
@@ -104,7 +80,6 @@ class OrderStore extends ChangeNotifier {
       orderId: order.id,
     );
     notifyListeners();
-    _persist(order);
     return order;
   }
 
@@ -139,7 +114,6 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
     );
     notifyListeners();
-    _persist(updated);
     return updated;
   }
 
@@ -171,7 +145,6 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
     );
     notifyListeners();
-    _persist(updated);
     return updated;
   }
 
@@ -186,7 +159,6 @@ class OrderStore extends ChangeNotifier {
       orderId: orderId,
     );
     notifyListeners();
-    _persist(updated);
     return updated;
   }
 
