@@ -21,6 +21,17 @@ class Session {
     return 'مشتری';
   }
 
+  Future<String> getSavedDisplayName({
+    required bool asSeller,
+    required String phone,
+  }) async {
+    if (asSeller) return '';
+    final prefs = await SharedPreferences.getInstance();
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    final key = 'customer_$digits';
+    return (prefs.getString('customer_display_name_$key') ?? '').trim();
+  }
+
   Future<void> setLoggedIn({
     required bool asSeller,
     String phone = '',
