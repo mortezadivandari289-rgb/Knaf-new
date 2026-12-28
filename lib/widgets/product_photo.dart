@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Displays one of the eight product photos supplied for the IranSaghf catalog.
-/// The photos are packed into a 4x2 atlas to keep the app bundle compact.
+/// Displays one relevant tile from the supplied product-photo atlas.
+/// Crop coordinates are explicit so neighboring tiles never leak into a photo.
 class ProductPhoto extends StatelessWidget {
   final int? index;
   final String? category;
@@ -63,25 +63,25 @@ class ProductPhoto extends StatelessWidget {
             ? (width < height ? width : height)
             : (width.isFinite ? width : height);
         if (!side.isFinite || side <= 0) return const SizedBox.shrink();
+
         final column = tile % 4;
         final row = tile ~/ 4;
-        return Center(
-          child: SizedBox(
-            width: side,
-            height: side,
-            child: ClipRect(
-              child: Align(
-                alignment: Alignment(
-                  -1 + (column * 2 / 3),
-                  row == 0 ? -1 : 1,
-                ),
-                widthFactor: .25,
-                heightFactor: .5,
-                child: SizedBox(
+        return SizedBox(
+          width: side,
+          height: side,
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  left: -column * side,
+                  top: -row * side,
                   width: side * 4,
                   height: side * 2,
                   child: Image.asset(
                     'assets/product_catalog_atlas.webp',
+                    width: side * 4,
+                    height: side * 2,
                     fit: BoxFit.fill,
                     errorBuilder: (_, __, ___) => const ColoredBox(
                       color: Color(0xFFEAF2F5),
@@ -89,7 +89,7 @@ class ProductPhoto extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         );
