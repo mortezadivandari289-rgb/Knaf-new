@@ -47,7 +47,7 @@ Widget _cartProductFallback(String category) {
       child: const Icon(Icons.image_outlined, color: Color(0xFF78B8C5), size: 30),
     );
   }
-  return Image.asset(asset, fit: BoxFit.cover);
+  return Image.asset(asset, fit: BoxFit.contain);
 }
 
 class _CartScreenState extends State<CartScreen> {
@@ -233,7 +233,7 @@ class _CartScreenState extends State<CartScreen> {
                                         child: line.product.imageUrl.isNotEmpty
                                             ? Image.network(
                                                 line.product.imageUrl,
-                                                fit: BoxFit.cover,
+                                                fit: BoxFit.contain,
                                                 errorBuilder: (_, __, ___) => _cartProductFallback(line.product.category),
                                               )
                                             : _cartProductFallback(line.product.category),
