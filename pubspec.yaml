@@ -17,7 +17,6 @@ dependencies:
   timezone: ^0.9.4
   shamsi_date: ^1.0.4
   persian_datetime_picker: ^2.7.0
-  supabase_flutter: ^2.8.0
 
 dev_dependencies:
   flutter_test:
