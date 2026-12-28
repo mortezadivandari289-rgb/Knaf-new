@@ -132,7 +132,7 @@ class OrderStore extends ChangeNotifier {
                   OrderItemStatus.pending => 'در انتظار آماده‌سازی',
                   OrderItemStatus.preparing => 'در حال آماده‌سازی',
                   OrderItemStatus.ready => 'آماده شده',
-                  OrderItemStatus.completed => 'تکمیل شده',
+                  OrderItemStatus.completed => 'تحویل شده',
                 };
                 await NotificationService.instance.show(
                   title: 'به‌روزرسانی یک قلم کالا',
