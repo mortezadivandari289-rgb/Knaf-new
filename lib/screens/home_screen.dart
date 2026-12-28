@@ -64,6 +64,18 @@ class _HomeScreenState extends State<HomeScreen> {
           onAdd: (p) {
             _addToCart(p);
           },
+          onQuantityChanged: (p, quantity) {
+            setState(() {
+              final i = _cart.indexWhere((line) => line.product.id == p.id);
+              if (quantity <= 0) {
+                if (i >= 0) _cart.removeAt(i);
+              } else if (i >= 0) {
+                _cart[i] = _cart[i].copyWith(quantity: quantity);
+              } else {
+                _cart.add(CartLine(product: p, quantity: quantity));
+              }
+            });
+          },
           onCartChanged: () => setState(() {}),
           onGoToCart: () {
             Navigator.of(context).pop();
@@ -95,9 +107,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customerId = Session.instance.localUserKey.isEmpty
+        ? 'customer_demo'
+        : Session.instance.localUserKey;
     final pages = [
       _buildDashboard(),
       CartScreen(
+        customerId: customerId,
         cartItems: _cart,
         onRemove: (index) => setState(() => _cart.removeAt(index)),
         onQuantityChanged: (index, quantity) => setState(() {
@@ -118,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _currentIndex = 2;
         }),
       ),
-      const OrdersScreen(),
+      OrdersScreen(customerId: customerId),
       const ProfileScreen(),
     ];
 
@@ -180,6 +196,11 @@ class _HomeScreenState extends State<HomeScreen> {
       animation: Listenable.merge([OrderStore.instance, ProductStore.instance]),
       builder: (context, _) {
         final orders = OrderStore.instance.ordersForCustomer(customerId);
+        final unfinishedOrders = orders
+            .where((order) =>
+                order.status == OrderStatus.pendingPrice ||
+                order.status == OrderStatus.priced)
+            .toList();
         final products = ProductStore.instance.products
             .where((product) => product.isAvailable)
             .toList();
@@ -370,7 +391,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              if (categoryImage.isNotEmpty)
+                              if (isAll)
+                                const _AllCategoriesCollage()
+                              else if (categoryImage.isNotEmpty)
                                 Image.asset(
                                   categoryImage,
                                   fit: BoxFit.cover,
@@ -392,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 ),
                               ),
-                              if (categoryImage.isEmpty)
+                              if (!isAll && categoryImage.isEmpty)
                                 Align(
                                   alignment: Alignment.topCenter,
                                   child: Padding(
@@ -486,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              if (orders.isEmpty)
+              if (unfinishedOrders.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -507,12 +530,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 )
               else ...[
-                ...orders.take(3).map((order) => _orderCard(
+                ...unfinishedOrders.take(3).map((order) => _orderCard(
                       order: order,
                       highlight: order.status == OrderStatus.priced,
                       badge: order.status == OrderStatus.priced
-                          ? 'پاسخ فروشنده آماده است'
-                          : null,
+                          ? 'منتظر تأیید نهایی شما'
+                          : 'منتظر قیمت‌گذاری فروشنده',
                       badgeColor: const Color(0xFF00838F),
                     )),
               ],
@@ -719,12 +742,14 @@ class _HomeScreenState extends State<HomeScreen> {
 class _ShopCatalogPage extends StatefulWidget {
   final List<CartLine> cart;
   final void Function(Product) onAdd;
+  final void Function(Product, int) onQuantityChanged;
   final VoidCallback onCartChanged;
   final VoidCallback onGoToCart;
 
   const _ShopCatalogPage({
     required this.cart,
     required this.onAdd,
+    required this.onQuantityChanged,
     required this.onCartChanged,
     required this.onGoToCart,
   });
@@ -856,13 +881,60 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
                             '${p.code.isNotEmpty ? ' · ${p.code}' : ''}',
                             style: const TextStyle(fontSize: 12),
                           ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.add_shopping_cart_rounded),
-                            color: AppColors.primary,
-                            onPressed: () {
-                              widget.onAdd(p);
-                              widget.onCartChanged();
-                              setState(() {});
+                          trailing: Builder(
+                            builder: (context) {
+                              final cartIndex = widget.cart.indexWhere(
+                                (line) => line.product.id == p.id,
+                              );
+                              final quantity = cartIndex < 0
+                                  ? 0
+                                  : widget.cart[cartIndex].quantity;
+                              if (quantity == 0) {
+                                return IconButton(
+                                  tooltip: 'افزودن به سبد',
+                                  icon: const Icon(Icons.add_shopping_cart_rounded),
+                                  color: AppColors.primary,
+                                  onPressed: () {
+                                    widget.onAdd(p);
+                                    widget.onCartChanged();
+                                    setState(() {});
+                                  },
+                                );
+                              }
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'کاهش تعداد',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.remove_circle_outline),
+                                    color: AppColors.primary,
+                                    onPressed: () {
+                                      widget.onQuantityChanged(p, quantity - 1);
+                                      widget.onCartChanged();
+                                      setState(() {});
+                                    },
+                                  ),
+                                  Text(
+                                    '$quantity',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'افزایش تعداد',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(Icons.add_circle_outline),
+                                    color: AppColors.primary,
+                                    onPressed: () {
+                                      widget.onQuantityChanged(p, quantity + 1);
+                                      widget.onCartChanged();
+                                      setState(() {});
+                                    },
+                                  ),
+                                ],
+                              );
                             },
                           ),
                         ),
@@ -872,6 +944,49 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AllCategoriesCollage extends StatelessWidget {
+  const _AllCategoriesCollage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: Image.asset('assets/category_roof.webp', fit: BoxFit.cover, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_tools.webp', fit: BoxFit.cover, width: double.infinity)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: Image.asset('assets/category_screws.webp', fit: BoxFit.cover, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_nails.webp', fit: BoxFit.cover, width: double.infinity)),
+                  Expanded(child: Image.asset('assets/category_wallcover.webp', fit: BoxFit.cover, width: double.infinity)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x22061726), Color(0xA6061726)],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
