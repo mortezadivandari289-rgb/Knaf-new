@@ -8,6 +8,7 @@ import '../services/session.dart';
 import '../utils/jalali_format.dart';
 import 'order_detail_screen.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/product_photo.dart';
 
 class CartScreen extends StatefulWidget {
   final String customerId;
@@ -31,24 +32,11 @@ class CartScreen extends StatefulWidget {
   State<CartScreen> createState() => _CartScreenState();
 }
 
-Widget _cartProductFallback(String category) {
-  final asset = switch (category) {
-    'سقف' => 'assets/category_roof.webp',
-    'ابزارآلات' => 'assets/category_tools.webp',
-    'پیچ' => 'assets/category_screws.webp',
-    'میخ' => 'assets/category_nails.webp',
-    'دیوارپوش' => 'assets/category_wallcover.webp',
-    _ => null,
-  };
-  if (asset == null) {
-    return Container(
-      color: const Color(0xFF17364F),
-      alignment: Alignment.center,
-      child: const Icon(Icons.image_outlined, color: Color(0xFF78B8C5), size: 30),
-    );
-  }
-  return Image.asset(asset, fit: BoxFit.contain);
-}
+Widget _cartProductFallback(Product product) => ProductPhoto(
+  category: product.category,
+  name: product.name,
+  subCategory: product.subCategory,
+);
 
 class _CartScreenState extends State<CartScreen> {
   final _noteCtrl = TextEditingController();
@@ -234,9 +222,9 @@ class _CartScreenState extends State<CartScreen> {
                                             ? Image.network(
                                                 line.product.imageUrl,
                                                 fit: BoxFit.contain,
-                                                errorBuilder: (_, __, ___) => _cartProductFallback(line.product.category),
+                                                errorBuilder: (_, __, ___) => _cartProductFallback(line.product),
                                               )
-                                            : _cartProductFallback(line.product.category),
+                                            : _cartProductFallback(line.product),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
