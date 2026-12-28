@@ -46,7 +46,14 @@ class OrdersScreen extends StatelessWidget {
       body: AnimatedBuilder(
         animation: OrderStore.instance,
         builder: (context, _) {
-          final orders = OrderStore.instance.ordersForCustomer(customerId);
+          final orders = OrderStore.instance
+              .ordersForCustomer(customerId)
+              .where((order) =>
+                  order.status == OrderStatus.confirmed ||
+                  order.status == OrderStatus.preparing ||
+                  order.status == OrderStatus.ready ||
+                  order.status == OrderStatus.delivered)
+              .toList();
           if (orders.isEmpty) {
             return const Center(child: Text('هنوز سفارشی ندارید'));
           }
