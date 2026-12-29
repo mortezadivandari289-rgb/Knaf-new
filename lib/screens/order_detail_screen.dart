@@ -16,10 +16,12 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _confirmNoteCtrl = TextEditingController();
+  final _internalNoteCtrl = TextEditingController();
 
   @override
   void dispose() {
     _confirmNoteCtrl.dispose();
+    _internalNoteCtrl.dispose();
     super.dispose();
   }
 
@@ -48,6 +50,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         }
 
         final isCustomer = !Session.instance.isSeller;
+        final isSeller = Session.instance.isSeller;
+
+        if (isSeller &&
+            _internalNoteCtrl.text.isEmpty &&
+            (order.internalSellerNote ?? '').isNotEmpty) {
+          _internalNoteCtrl.text = order.internalSellerNote!;
+        }
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -57,8 +66,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Card(
                 child: ListTile(
-                  title: Text(order.status.label),
-                  subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
+                  title: Text(isSeller ? order.status.sellerLabel : order.status.label),
+                  subtitle: Text(
+                    'ثبت: ${formatJalaliDateTime(order.createdAt)}\n'
+                    '${order.deliveryType.label}'
+                    '${order.deliveryAddressText != null ? ' — ${order.deliveryAddressText}' : ''}',
+                  ),
+                  isThreeLine: true,
                 ),
               ),
               const SizedBox(height: 8),
@@ -109,6 +123,64 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               ],
+              if (isSeller) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _internalNoteCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'یادداشت داخلی (فقط فروشنده)',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () {
+                    OrderStore.instance.setInternalNote(
+                      order.id,
+                      _internalNoteCtrl.text,
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('یادداشت داخلی ذخیره شد')),
+                    );
+                  },
+                  child: const Text('ذخیره یادداشت داخلی'),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (order.status == OrderStatus.confirmed)
+                      ElevatedButton(
+                        onPressed: () => OrderStore.instance
+                            .updateStatus(order.id, OrderStatus.preparing),
+                        child: const Text('شروع آماده‌سازی'),
+                      ),
+                    if (order.status == OrderStatus.preparing)
+                      ElevatedButton(
+                        onPressed: () => OrderStore.instance
+                            .updateStatus(order.id, OrderStatus.ready),
+                        child: const Text('آماده تحویل'),
+                      ),
+                    if (order.status == OrderStatus.ready)
+                      ElevatedButton(
+                        onPressed: () => OrderStore.instance
+                            .updateStatus(order.id, OrderStatus.delivered),
+                        child: const Text('تحویل شد'),
+                      ),
+                    if (order.status != OrderStatus.cancelled &&
+                        order.status != OrderStatus.delivered)
+                      OutlinedButton(
+                        onPressed: () => OrderStore.instance
+                            .updateStatus(order.id, OrderStatus.cancelled),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error),
+                        child: const Text('لغو سفارش'),
+                      ),
+                  ],
+                ),
+              ],
               if (isCustomer && order.status == OrderStatus.priced) ...[
                 const SizedBox(height: 16),
                 TextField(
@@ -116,7 +188,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'یادداشت برای فروشنده (اختیاری)',
-                    hintText: 'توضیح بیشتر هنگام تأیید نهایی…',
                     prefixIcon: Icon(Icons.note_alt_outlined),
                   ),
                 ),
@@ -130,6 +201,35 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     );
                   },
                   child: const Text('تأیید نهایی سفارش'),
+                ),
+              ],
+              if (isCustomer && order.status.customerCanCancel) ...[
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  style:
+                      OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('لغو سفارش'),
+                        content: Text(
+                            'آیا از لغو سفارش ${order.orderNumber} مطمئن هستید؟'),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('خیر')),
+                          ElevatedButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('بله، لغو شود')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      OrderStore.instance.customerCancel(order.id);
+                    }
+                  },
+                  child: const Text('لغو سفارش'),
                 ),
               ],
             ],
