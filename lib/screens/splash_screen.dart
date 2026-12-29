@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../services/session.dart';
 import 'login_screen.dart';
+import 'home_screen.dart';
+import 'seller/seller_home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -30,11 +33,18 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _controller.forward();
     Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-        );
+      if (!mounted) return;
+      final Widget next;
+      if (Session.instance.isLoggedIn) {
+        next = Session.instance.isSeller
+            ? const SellerHomeScreen()
+            : const HomeScreen();
+      } else {
+        next = const LoginScreen();
       }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => next),
+      );
     });
   }
 
