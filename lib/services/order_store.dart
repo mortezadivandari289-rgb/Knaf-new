@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
+import '../models/address.dart';
+import '../models/cart_item.dart';
 import '../models/order.dart';
-import '../models/product.dart';
+import 'local_storage.dart';
 import 'notification_service.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
   static final OrderStore instance = OrderStore._();
+
+  static const _key = 'orders_v1';
 
   final List<Order> _orders = [];
   String? _bannerMessage;
@@ -17,8 +21,41 @@ class OrderStore extends ChangeNotifier {
       _orders.where((o) => o.customerId == customerId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  List<Order> ordersForSeller() =>
-      List<Order>.from(_orders)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<Order> ordersForSeller({String query = '', OrderStatus? status}) {
+    final q = query.trim();
+    var list = List<Order>.from(_orders);
+    if (status != null) {
+      list = list.where((o) => o.status == status).toList();
+    }
+    if (q.isNotEmpty) {
+      list = list.where((o) {
+        final hay =
+            '${o.orderNumber} ${o.customerName ?? ''} ${o.customerNote ?? ''} ${o.status.sellerLabel}'
+                .toLowerCase();
+        return hay.contains(q.toLowerCase());
+      }).toList();
+    }
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  Future<void> load() async {
+    final raw = LocalStorage.instance.getJson(_key);
+    _orders.clear();
+    if (raw is List) {
+      for (final e in raw) {
+        _orders.add(Order.fromJson(Map<String, dynamic>.from(e as Map)));
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _persist() async {
+    await LocalStorage.instance.setJson(
+      _key,
+      _orders.map((e) => e.toJson()).toList(),
+    );
+  }
 
   void clearBanner() {
     _bannerMessage = null;
@@ -32,7 +69,8 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
-    await NotificationService.instance.show(title: title, body: body, orderId: orderId);
+    await NotificationService.instance
+        .show(title: title, body: body, orderId: orderId);
   }
 
   String _nextOrderNumber() {
@@ -43,22 +81,19 @@ class OrderStore extends ChangeNotifier {
   Order createOrderFromCart({
     required String customerId,
     required String customerName,
-    required List<Product> cartProducts,
+    required List<CartItem> cartItems,
     String? customerNote,
+    DeliveryType deliveryType = DeliveryType.delivery,
+    String? deliveryAddressText,
   }) {
     final items = <OrderItem>[];
-    final grouped = <String, int>{};
-    for (final p in cartProducts) {
-      grouped[p.id] = (grouped[p.id] ?? 0) + 1;
-    }
-    for (final entry in grouped.entries) {
-      final product = cartProducts.firstWhere((p) => p.id == entry.key);
-      items.add(orderItemFromProduct(product, quantity: entry.value));
+    for (final c in cartItems) {
+      items.add(orderItemFromProduct(c.product, quantity: c.quantity));
     }
 
     double estimated = 0;
-    for (final p in cartProducts) {
-      estimated += p.price;
+    for (final c in cartItems) {
+      estimated += c.product.price * c.quantity;
     }
 
     final note = customerNote?.trim();
@@ -69,9 +104,12 @@ class OrderStore extends ChangeNotifier {
       customerName: customerName,
       status: OrderStatus.pendingPrice,
       items: items,
-      estimatedTotal: estimated,
+      estimatedTotal: estimated > 0 ? estimated : null,
       customerNote: (note == null || note.isEmpty) ? null : note,
       createdAt: DateTime.now(),
+      deliveryType: deliveryType,
+      deliveryAddressText:
+          deliveryType == DeliveryType.pickup ? null : deliveryAddressText,
     );
     _orders.insert(0, order);
     _notify(
@@ -80,6 +118,7 @@ class OrderStore extends ChangeNotifier {
       orderId: order.id,
     );
     notifyListeners();
+    _persist();
     return order;
   }
 
@@ -87,6 +126,7 @@ class OrderStore extends ChangeNotifier {
     required String orderId,
     required List<OrderItem> pricedItems,
     String? sellerNote,
+    String? internalSellerNote,
     String? sellerId,
   }) {
     final index = _orders.indexWhere((o) => o.id == orderId);
@@ -104,6 +144,7 @@ class OrderStore extends ChangeNotifier {
       items: pricedItems,
       quotedTotal: total,
       sellerNote: sellerNote,
+      internalSellerNote: internalSellerNote,
       quotedAt: DateTime.now(),
       sellerId: sellerId,
     );
@@ -114,7 +155,20 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
     );
     notifyListeners();
+    _persist();
     return updated;
+  }
+
+  Order? setInternalNote(String orderId, String? note) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final n = note?.trim();
+    _orders[index] = _orders[index].copyWith(
+      internalSellerNote: (n == null || n.isEmpty) ? null : n,
+    );
+    notifyListeners();
+    _persist();
+    return _orders[index];
   }
 
   Order? customerConfirm({required String orderId, String? customerNote}) {
@@ -145,6 +199,24 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
     );
     notifyListeners();
+    _persist();
+    return updated;
+  }
+
+  Order? customerCancel(String orderId) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    if (!current.status.customerCanCancel) return null;
+    final updated = current.copyWith(status: OrderStatus.cancelled);
+    _orders[index] = updated;
+    _notify(
+      'لغو سفارش',
+      'سفارش ${updated.orderNumber} توسط مشتری لغو شد.',
+      orderId: orderId,
+    );
+    notifyListeners();
+    _persist();
     return updated;
   }
 
@@ -159,6 +231,7 @@ class OrderStore extends ChangeNotifier {
       orderId: orderId,
     );
     notifyListeners();
+    _persist();
     return updated;
   }
 
