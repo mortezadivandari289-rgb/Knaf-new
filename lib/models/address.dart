@@ -48,10 +48,11 @@ class DeliveryAddress {
 enum DeliveryType { delivery, pickup }
 
 extension DeliveryTypeX on DeliveryType {
-  String get label => this == DeliveryType.pickup ? 'تحویل حضوری' : 'ارسال به آدرس';
+  String get label =>
+      this == DeliveryType.pickup ? 'تحویل حضوری' : 'ارسال به آدرس';
 
   String get code => this == DeliveryType.pickup ? 'pickup' : 'delivery';
-
-  static DeliveryType fromCode(String? c) =>
-      c == 'pickup' ? DeliveryType.pickup : DeliveryType.delivery;
 }
+
+DeliveryType deliveryTypeFromCode(String? c) =>
+    c == 'pickup' ? DeliveryType.pickup : DeliveryType.delivery;
