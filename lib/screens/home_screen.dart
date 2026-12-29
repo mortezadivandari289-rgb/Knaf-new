@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/product.dart';
 import '../services/product_store.dart';
+import '../services/cart_store.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
 import 'orders_screen.dart';
@@ -15,13 +16,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
-  final List<Product> _cart = [];
   String? _main;
   String? _sub;
   final _search = TextEditingController();
 
   void _addToCart(Product product) {
-    setState(() => _cart.add(product));
+    CartStore.instance.add(product);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} به سبد اضافه شد'),
@@ -30,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
         duration: const Duration(seconds: 2),
       ),
     );
+    setState(() {});
   }
 
   @override
@@ -40,15 +41,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cartCount = CartStore.instance.totalQuantity;
     final pages = [
       _buildProductsPage(),
       CartScreen(
-        cartItems: _cart,
-        onRemove: (index) => setState(() => _cart.removeAt(index)),
-        onOrderPlaced: () => setState(() {
-          _cart.clear();
-          _currentIndex = 0;
-        }),
+        onOrderPlaced: () => setState(() => _currentIndex = 0),
       ),
       const ProfileScreen(),
     ];
@@ -66,13 +63,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           BottomNavigationBarItem(
             icon: Badge(
-              isLabelVisible: _cart.isNotEmpty,
-              label: Text('${_cart.length}'),
+              isLabelVisible: cartCount > 0,
+              label: Text('$cartCount'),
               child: const Icon(Icons.shopping_cart_outlined),
             ),
             activeIcon: Badge(
-              isLabelVisible: _cart.isNotEmpty,
-              label: Text('${_cart.length}'),
+              isLabelVisible: cartCount > 0,
+              label: Text('$cartCount'),
               child: const Icon(Icons.shopping_cart_rounded),
             ),
             label: 'سبد خرید',
@@ -180,7 +177,8 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Align(
               alignment: Alignment.centerRight,
-              child: Text('${products.length} کالا', style: TextStyle(color: AppColors.grey)),
+              child: Text('${products.length} کالا',
+                  style: TextStyle(color: AppColors.grey)),
             ),
           ),
           Expanded(
