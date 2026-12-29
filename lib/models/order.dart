@@ -1,3 +1,4 @@
+import 'address.dart';
 import 'product.dart';
 
 enum OrderStatus {
@@ -48,6 +49,49 @@ extension OrderStatusX on OrderStatus {
         return 'لغو شده';
     }
   }
+
+  String get code {
+    switch (this) {
+      case OrderStatus.pendingPrice:
+        return 'pending_price';
+      case OrderStatus.priced:
+        return 'priced';
+      case OrderStatus.confirmed:
+        return 'confirmed';
+      case OrderStatus.preparing:
+        return 'preparing';
+      case OrderStatus.ready:
+        return 'ready';
+      case OrderStatus.delivered:
+        return 'delivered';
+      case OrderStatus.cancelled:
+        return 'cancelled';
+    }
+  }
+
+  static OrderStatus fromCode(String? s) {
+    switch (s) {
+      case 'priced':
+        return OrderStatus.priced;
+      case 'confirmed':
+        return OrderStatus.confirmed;
+      case 'preparing':
+        return OrderStatus.preparing;
+      case 'ready':
+        return OrderStatus.ready;
+      case 'delivered':
+        return OrderStatus.delivered;
+      case 'cancelled':
+        return OrderStatus.cancelled;
+      case 'pending_price':
+      default:
+        return OrderStatus.pendingPrice;
+    }
+  }
+
+  /// مشتری فقط تا قبل از تأیید نهایی می‌تواند لغو کند
+  bool get customerCanCancel =>
+      this == OrderStatus.pendingPrice || this == OrderStatus.priced;
 }
 
 class OrderItem {
@@ -56,7 +100,6 @@ class OrderItem {
   final String productName;
   final int quantity;
   final double? unitPrice;
-  /// زمان آماده‌سازی/تحویل این قلم (ممکن است با بقیه فرق کند)
   final DateTime? readyAt;
 
   const OrderItem({
@@ -84,6 +127,26 @@ class OrderItem {
       readyAt: readyAt ?? this.readyAt,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'productId': productId,
+        'productName': productName,
+        'quantity': quantity,
+        'unitPrice': unitPrice,
+        'readyAt': readyAt?.toIso8601String(),
+      };
+
+  factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
+        id: j['id'] as String? ?? '',
+        productId: j['productId'] as String? ?? '',
+        productName: j['productName'] as String? ?? '',
+        quantity: (j['quantity'] as num?)?.toInt() ?? 1,
+        unitPrice: (j['unitPrice'] as num?)?.toDouble(),
+        readyAt: j['readyAt'] != null
+            ? DateTime.tryParse(j['readyAt'] as String)?.toLocal()
+            : null,
+      );
 }
 
 class Order {
@@ -97,10 +160,14 @@ class Order {
   final double? estimatedTotal;
   final double? quotedTotal;
   final String? sellerNote;
+  /// یادداشت داخلی فقط برای فروشنده
+  final String? internalSellerNote;
   final DateTime? quotedAt;
   final DateTime? customerConfirmedAt;
   final String? customerNote;
   final DateTime createdAt;
+  final DeliveryType deliveryType;
+  final String? deliveryAddressText;
 
   const Order({
     required this.id,
@@ -113,15 +180,17 @@ class Order {
     this.estimatedTotal,
     this.quotedTotal,
     this.sellerNote,
+    this.internalSellerNote,
     this.quotedAt,
     this.customerConfirmedAt,
     this.customerNote,
     required this.createdAt,
+    this.deliveryType = DeliveryType.delivery,
+    this.deliveryAddressText,
   });
 
   int get totalQuantity => items.fold(0, (sum, item) => sum + item.quantity);
 
-  /// دیرترین زمان آماده‌سازی بین اقلام
   DateTime? get latestReadyAt {
     DateTime? latest;
     for (final item in items) {
@@ -138,10 +207,13 @@ class Order {
     List<OrderItem>? items,
     double? quotedTotal,
     String? sellerNote,
+    String? internalSellerNote,
     DateTime? quotedAt,
     DateTime? customerConfirmedAt,
     String? customerNote,
     String? sellerId,
+    DeliveryType? deliveryType,
+    String? deliveryAddressText,
   }) {
     return Order(
       id: id,
@@ -154,12 +226,63 @@ class Order {
       estimatedTotal: estimatedTotal,
       quotedTotal: quotedTotal ?? this.quotedTotal,
       sellerNote: sellerNote ?? this.sellerNote,
+      internalSellerNote: internalSellerNote ?? this.internalSellerNote,
       quotedAt: quotedAt ?? this.quotedAt,
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
       customerNote: customerNote ?? this.customerNote,
       createdAt: createdAt,
+      deliveryType: deliveryType ?? this.deliveryType,
+      deliveryAddressText: deliveryAddressText ?? this.deliveryAddressText,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'orderNumber': orderNumber,
+        'customerId': customerId,
+        'customerName': customerName,
+        'sellerId': sellerId,
+        'status': status.code,
+        'items': items.map((e) => e.toJson()).toList(),
+        'estimatedTotal': estimatedTotal,
+        'quotedTotal': quotedTotal,
+        'sellerNote': sellerNote,
+        'internalSellerNote': internalSellerNote,
+        'quotedAt': quotedAt?.toIso8601String(),
+        'customerConfirmedAt': customerConfirmedAt?.toIso8601String(),
+        'customerNote': customerNote,
+        'createdAt': createdAt.toIso8601String(),
+        'deliveryType': deliveryType.code,
+        'deliveryAddressText': deliveryAddressText,
+      };
+
+  factory Order.fromJson(Map<String, dynamic> j) => Order(
+        id: j['id'] as String? ?? '',
+        orderNumber: j['orderNumber'] as String? ?? '',
+        customerId: j['customerId'] as String? ?? '',
+        customerName: j['customerName'] as String?,
+        sellerId: j['sellerId'] as String?,
+        status: OrderStatusX.fromCode(j['status'] as String?),
+        items: ((j['items'] as List?) ?? [])
+            .map((e) => OrderItem.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        estimatedTotal: (j['estimatedTotal'] as num?)?.toDouble(),
+        quotedTotal: (j['quotedTotal'] as num?)?.toDouble(),
+        sellerNote: j['sellerNote'] as String?,
+        internalSellerNote: j['internalSellerNote'] as String?,
+        quotedAt: j['quotedAt'] != null
+            ? DateTime.tryParse(j['quotedAt'] as String)?.toLocal()
+            : null,
+        customerConfirmedAt: j['customerConfirmedAt'] != null
+            ? DateTime.tryParse(j['customerConfirmedAt'] as String)?.toLocal()
+            : null,
+        customerNote: j['customerNote'] as String?,
+        createdAt:
+            DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ??
+                DateTime.now(),
+        deliveryType: DeliveryTypeX.fromCode(j['deliveryType'] as String?),
+        deliveryAddressText: j['deliveryAddressText'] as String?,
+      );
 }
 
 OrderItem orderItemFromProduct(Product product, {int quantity = 1}) {
