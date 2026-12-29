@@ -44,11 +44,19 @@ jobs:
           done
           ls -la assets/fonts
       - run: flutter pub get
-      - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
+      - name: Flutter analyze
+        run: |
+          set +e
+          flutter analyze lib --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
+          code=${PIPESTATUS[0]}
+          echo "---- errors/warnings summary ----"
+          grep -E "error •|warning •|info •" analyze.log | head -80 || true
+          exit $code
 
   build_android:
     name: Build Android APK
     needs: analyze
+    if: always() && (needs.analyze.result == 'success' || needs.analyze.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
