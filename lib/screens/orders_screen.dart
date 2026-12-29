@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../services/order_store.dart';
+import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
 import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatelessWidget {
-  final String customerId;
-
-  const OrdersScreen({super.key, this.customerId = 'customer_demo'});
+  const OrdersScreen({super.key});
 
   String _formatPrice(double? price) {
     if (price == null) return '—';
@@ -40,6 +39,7 @@ class OrdersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customerId = Session.instance.userId;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('سفارش‌های من')),
@@ -73,9 +73,11 @@ class OrdersScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(order.orderNumber,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16)),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: _statusColor(order.status).withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(20),
@@ -103,7 +105,8 @@ class OrdersScreen extends StatelessWidget {
                             ),
                           );
                         }),
-                        if (order.customerNote != null && order.customerNote!.isNotEmpty) ...[
+                        if (order.customerNote != null &&
+                            order.customerNote!.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
                             'یادداشت شما: ${order.customerNote}',
@@ -126,7 +129,8 @@ class OrdersScreen extends StatelessWidget {
                               onPressed: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (_) => OrderDetailScreen(orderId: order.id),
+                                    builder: (_) =>
+                                        OrderDetailScreen(orderId: order.id),
                                   ),
                                 );
                               },
