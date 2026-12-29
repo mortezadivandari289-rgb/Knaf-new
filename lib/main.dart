@@ -3,7 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
+import 'services/local_storage.dart';
 import 'services/notification_service.dart';
+import 'services/product_store.dart';
+import 'services/order_store.dart';
+import 'services/cart_store.dart';
+import 'services/address_store.dart';
+import 'services/notification_inbox.dart';
+import 'services/session.dart';
 import 'navigation/app_nav.dart';
 
 Future<void> main() async {
@@ -12,6 +19,13 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+  await LocalStorage.instance.init();
+  await ProductStore.instance.load();
+  await OrderStore.instance.load();
+  await CartStore.instance.load();
+  await AddressStore.instance.load();
+  await NotificationInbox.instance.load();
+  await Session.instance.load();
   await NotificationService.instance.init();
   runApp(const KnafApp());
 }
