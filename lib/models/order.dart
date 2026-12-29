@@ -11,6 +11,26 @@ enum OrderStatus {
   cancelled,
 }
 
+OrderStatus orderStatusFromCode(String? s) {
+  switch (s) {
+    case 'priced':
+      return OrderStatus.priced;
+    case 'confirmed':
+      return OrderStatus.confirmed;
+    case 'preparing':
+      return OrderStatus.preparing;
+    case 'ready':
+      return OrderStatus.ready;
+    case 'delivered':
+      return OrderStatus.delivered;
+    case 'cancelled':
+      return OrderStatus.cancelled;
+    case 'pending_price':
+    default:
+      return OrderStatus.pendingPrice;
+  }
+}
+
 extension OrderStatusX on OrderStatus {
   String get label {
     switch (this) {
@@ -69,27 +89,6 @@ extension OrderStatusX on OrderStatus {
     }
   }
 
-  static OrderStatus fromCode(String? s) {
-    switch (s) {
-      case 'priced':
-        return OrderStatus.priced;
-      case 'confirmed':
-        return OrderStatus.confirmed;
-      case 'preparing':
-        return OrderStatus.preparing;
-      case 'ready':
-        return OrderStatus.ready;
-      case 'delivered':
-        return OrderStatus.delivered;
-      case 'cancelled':
-        return OrderStatus.cancelled;
-      case 'pending_price':
-      default:
-        return OrderStatus.pendingPrice;
-    }
-  }
-
-  /// مشتری فقط تا قبل از تأیید نهایی می‌تواند لغو کند
   bool get customerCanCancel =>
       this == OrderStatus.pendingPrice || this == OrderStatus.priced;
 }
@@ -160,7 +159,6 @@ class Order {
   final double? estimatedTotal;
   final double? quotedTotal;
   final String? sellerNote;
-  /// یادداشت داخلی فقط برای فروشنده
   final String? internalSellerNote;
   final DateTime? quotedAt;
   final DateTime? customerConfirmedAt;
@@ -208,6 +206,7 @@ class Order {
     double? quotedTotal,
     String? sellerNote,
     String? internalSellerNote,
+    bool clearInternalSellerNote = false,
     DateTime? quotedAt,
     DateTime? customerConfirmedAt,
     String? customerNote,
@@ -226,7 +225,9 @@ class Order {
       estimatedTotal: estimatedTotal,
       quotedTotal: quotedTotal ?? this.quotedTotal,
       sellerNote: sellerNote ?? this.sellerNote,
-      internalSellerNote: internalSellerNote ?? this.internalSellerNote,
+      internalSellerNote: clearInternalSellerNote
+          ? null
+          : (internalSellerNote ?? this.internalSellerNote),
       quotedAt: quotedAt ?? this.quotedAt,
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
       customerNote: customerNote ?? this.customerNote,
@@ -262,7 +263,7 @@ class Order {
         customerId: j['customerId'] as String? ?? '',
         customerName: j['customerName'] as String?,
         sellerId: j['sellerId'] as String?,
-        status: OrderStatusX.fromCode(j['status'] as String?),
+        status: orderStatusFromCode(j['status'] as String?),
         items: ((j['items'] as List?) ?? [])
             .map((e) => OrderItem.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
@@ -280,7 +281,7 @@ class Order {
         createdAt:
             DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ??
                 DateTime.now(),
-        deliveryType: DeliveryTypeX.fromCode(j['deliveryType'] as String?),
+        deliveryType: deliveryTypeFromCode(j['deliveryType'] as String?),
         deliveryAddressText: j['deliveryAddressText'] as String?,
       );
 }
