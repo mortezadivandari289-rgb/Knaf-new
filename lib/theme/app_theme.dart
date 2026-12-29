@@ -58,7 +58,8 @@ class AppTheme {
           color: AppColors.white,
         ),
       ),
-      cardTheme: CardThemeData(
+      // Flutter 3.24: CardTheme (نه CardThemeData)
+      cardTheme: CardTheme(
         color: AppColors.card,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
