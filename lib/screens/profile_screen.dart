@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/session.dart';
+import '../services/notification_inbox.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
+import 'addresses_screen.dart';
+import 'notifications_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -27,11 +30,15 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'کاربر نمونه',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    Session.instance.displayName,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
-                  Text('0912xxxxxxx', style: Theme.of(context).textTheme.bodyMedium),
+                  Text(Session.instance.phone,
+                      style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
             ),
@@ -46,8 +53,30 @@ class ProfileScreen extends StatelessWidget {
               );
             },
           ),
-          _ProfileTile(icon: Icons.location_on_outlined, title: 'آدرس‌ها', onTap: () {}),
-          _ProfileTile(icon: Icons.notifications_outlined, title: 'اعلان‌ها', onTap: () {}),
+          _ProfileTile(
+            icon: Icons.location_on_outlined,
+            title: 'آدرس‌ها',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AddressesScreen()),
+              );
+            },
+          ),
+          AnimatedBuilder(
+            animation: NotificationInbox.instance,
+            builder: (context, _) {
+              final unread = NotificationInbox.instance.unreadCount;
+              return _ProfileTile(
+                icon: Icons.notifications_outlined,
+                title: unread > 0 ? 'اعلان‌ها ($unread)' : 'اعلان‌ها',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                  );
+                },
+              );
+            },
+          ),
           _ProfileTile(icon: Icons.settings_outlined, title: 'تنظیمات', onTap: () {}),
           _ProfileTile(icon: Icons.help_outline, title: 'راهنما و پشتیبانی', onTap: () {}),
           const SizedBox(height: 12),
@@ -55,8 +84,9 @@ class ProfileScreen extends StatelessWidget {
             icon: Icons.logout,
             title: 'خروج از حساب',
             color: AppColors.error,
-            onTap: () {
-              Session.instance.logout();
+            onTap: () async {
+              await Session.instance.logout();
+              if (!context.mounted) return;
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
                 (route) => false,
