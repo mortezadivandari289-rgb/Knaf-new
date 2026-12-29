@@ -3,31 +3,12 @@ import '../../models/order.dart';
 import '../../services/order_store.dart';
 import '../../services/session.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/jalali_format.dart';
 import '../login_screen.dart';
-import 'seller_pricing_screen.dart';
+import 'seller_order_list_screen.dart';
 import 'seller_products_screen.dart';
 
-class SellerHomeScreen extends StatefulWidget {
+class SellerHomeScreen extends StatelessWidget {
   const SellerHomeScreen({super.key});
-
-  @override
-  State<SellerHomeScreen> createState() => _SellerHomeScreenState();
-}
-
-class _SellerHomeScreenState extends State<SellerHomeScreen> {
-  int _tab = 0;
-
-  String _formatPrice(double? price) {
-    if (price == null) return '—';
-    final str = price.toStringAsFixed(0);
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(str[i]);
-    }
-    return '${buffer.toString()} تومان';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +28,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
-              Session.instance.logout();
+            onPressed: () async {
+              await Session.instance.logout();
+              if (!context.mounted) return;
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
                 (_) => false,
@@ -61,84 +43,104 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
         animation: OrderStore.instance,
         builder: (context, _) {
           final all = OrderStore.instance.ordersForSeller();
-          final pending = all.where((o) => o.status == OrderStatus.pendingPrice).toList();
-          final waiting = all.where((o) => o.status == OrderStatus.priced).toList();
+          final pending =
+              all.where((o) => o.status == OrderStatus.pendingPrice).length;
+          final waiting =
+              all.where((o) => o.status == OrderStatus.priced).length;
           final active = all
               .where((o) =>
                   o.status == OrderStatus.confirmed ||
                   o.status == OrderStatus.preparing ||
                   o.status == OrderStatus.ready)
-              .toList();
-          final lists = [pending, waiting, active];
-          final titles = ['نیاز به قیمت', 'منتظر مشتری', 'فعال'];
+              .length;
+          final done = all
+              .where((o) =>
+                  o.status == OrderStatus.delivered ||
+                  o.status == OrderStatus.cancelled)
+              .length;
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: Row(
-                  children: List.generate(3, (i) {
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text('${titles[i]} (${lists[i].length})'),
-                          selected: _tab == i,
-                          onSelected: (_) => setState(() => _tab = i),
-                          selectedColor: AppColors.primaryLight,
-                        ),
+          Widget card({
+            required String title,
+            required int count,
+            required IconData icon,
+            required Color color,
+            required SellerOrderBucket bucket,
+          }) {
+            return Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SellerOrderListScreen(
+                        bucket: bucket,
+                        title: title,
                       ),
-                    );
-                  }),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(icon, color: color, size: 32),
+                      const Spacer(),
+                      Text('$count',
+                          style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: color)),
+                      const SizedBox(height: 4),
+                      Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text('مشاهده لیست',
+                          style: TextStyle(fontSize: 12, color: AppColors.grey)),
+                    ],
+                  ),
                 ),
               ),
-              Expanded(
-                child: lists[_tab].isEmpty
-                    ? const Center(child: Text('موردی نیست'))
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(12),
-                        itemCount: lists[_tab].length,
-                        itemBuilder: (context, index) {
-                          final order = lists[_tab][index];
-                          final latest = order.latestReadyAt;
-                          return Card(
-                            child: ListTile(
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              title: Text(order.orderNumber,
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text(
-                                '${order.customerName ?? 'مشتری'} · ${order.totalQuantity} قلم\n'
-                                '${order.status.sellerLabel}'
-                                '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
-                                '${latest != null ? '\nآماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
-                              ),
-                              isThreeLine: true,
-                              trailing: order.status == OrderStatus.pendingPrice
-                                  ? ElevatedButton(
-                                      onPressed: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                SellerPricingScreen(orderId: order.id),
-                                          ),
-                                        );
-                                      },
-                                      child: const Text('قیمت'),
-                                    )
-                                  : order.status == OrderStatus.confirmed
-                                      ? TextButton(
-                                          onPressed: () => OrderStore.instance
-                                              .updateStatus(order.id, OrderStatus.preparing),
-                                          child: const Text('شروع'),
-                                        )
-                                      : null,
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+            );
+          }
+
+          return Padding(
+            padding: const EdgeInsets.all(12),
+            child: GridView.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.05,
+              children: [
+                card(
+                  title: 'نیاز به قیمت',
+                  count: pending,
+                  icon: Icons.price_change_outlined,
+                  color: AppColors.warning,
+                  bucket: SellerOrderBucket.pendingPrice,
+                ),
+                card(
+                  title: 'منتظر مشتری',
+                  count: waiting,
+                  icon: Icons.hourglass_top_outlined,
+                  color: AppColors.info,
+                  bucket: SellerOrderBucket.waitingCustomer,
+                ),
+                card(
+                  title: 'فعال',
+                  count: active,
+                  icon: Icons.local_shipping_outlined,
+                  color: AppColors.primaryDark,
+                  bucket: SellerOrderBucket.active,
+                ),
+                card(
+                  title: 'تحویل / لغو',
+                  count: done,
+                  icon: Icons.check_circle_outline,
+                  color: AppColors.success,
+                  bucket: SellerOrderBucket.cancelled,
+                ),
+              ],
+            ),
           );
         },
       ),
