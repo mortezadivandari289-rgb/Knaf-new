@@ -62,15 +62,22 @@ void _openForRole(String orderId) {
       ));
     }
   } else {
-    // مشتری: صفحه جزئیات / تأیید نهایی
     nav.push(MaterialPageRoute(
       builder: (_) => OrderDetailScreen(orderId: orderId),
     ));
   }
 }
 
-void goHomeAfterLogin({required bool asSeller}) {
-  Session.instance.setLoggedIn(asSeller: asSeller);
+Future<void> goHomeAfterLogin({
+  required bool asSeller,
+  String? name,
+  String? phone,
+}) async {
+  await Session.instance.setLoggedIn(
+    asSeller: asSeller,
+    name: name,
+    phoneNumber: phone,
+  );
   final nav = appNavigatorKey.currentState;
   if (nav == null) return;
   nav.pushAndRemoveUntil(
