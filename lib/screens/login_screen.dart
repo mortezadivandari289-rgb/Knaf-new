@@ -27,10 +27,14 @@ class _LoginScreenState extends State<LoginScreen> {
   void _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    await Future.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
     setState(() => _isLoading = false);
-    goHomeAfterLogin(asSeller: _asSeller);
+    await goHomeAfterLogin(
+      asSeller: _asSeller,
+      phone: _phoneController.text.trim(),
+      name: _asSeller ? 'فروشنده' : 'مشتری',
+    );
   }
 
   @override
@@ -61,14 +65,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.storefront_rounded, size: 44, color: Colors.white),
+                    child: const Icon(Icons.storefront_rounded,
+                        size: 44, color: Colors.white),
                   ),
                 ),
                 const SizedBox(height: 24),
                 Text(
                   'ورود به کناف',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 if (pendingOrderId != null) ...[
                   const SizedBox(height: 8),
@@ -112,7 +120,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     prefixIcon: Icon(Icons.phone_android_rounded),
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) return 'شماره موبایل را وارد کنید';
+                    if (value == null || value.isEmpty) {
+                      return 'شماره موبایل را وارد کنید';
+                    }
                     if (value.length < 10) return 'شماره موبایل معتبر نیست';
                     return null;
                   },
@@ -127,13 +137,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
                       ),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) return 'رمز عبور را وارد کنید';
+                    if (value == null || value.isEmpty) {
+                      return 'رمز عبور را وارد کنید';
+                    }
                     if (value.length < 4) return 'رمز عبور کوتاه است';
                     return null;
                   },
@@ -147,16 +162,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? const SizedBox(
                             width: 24,
                             height: 24,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                            child: CircularProgressIndicator(
+                                color: Colors.white, strokeWidth: 2.5),
                           )
                         : Text(_asSeller ? 'ورود فروشنده' : 'ورود مشتری'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'برای تست: هر شماره و رمزی کافی است',
+                  'برای تست: هر شماره و رمزی کافی است — داده‌ها روی دستگاه ذخیره می‌شوند',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: AppColors.grey),
                 ),
               ],
             ),
