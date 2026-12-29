@@ -163,9 +163,13 @@ class OrderStore extends ChangeNotifier {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
     final n = note?.trim();
-    _orders[index] = _orders[index].copyWith(
-      internalSellerNote: (n == null || n.isEmpty) ? null : n,
-    );
+    if (n == null || n.isEmpty) {
+      _orders[index] =
+          _orders[index].copyWith(clearInternalSellerNote: true);
+    } else {
+      _orders[index] =
+          _orders[index].copyWith(internalSellerNote: n);
+    }
     notifyListeners();
     _persist();
     return _orders[index];
