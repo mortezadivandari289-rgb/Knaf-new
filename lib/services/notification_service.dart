@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../navigation/app_nav.dart';
+import 'notification_inbox.dart';
 
 class NotificationService {
   NotificationService._();
@@ -40,6 +41,12 @@ class NotificationService {
     required String body,
     String? orderId,
   }) async {
+    await NotificationInbox.instance.add(
+      title: title,
+      body: body,
+      orderId: orderId,
+    );
+
     if (!_ready) await init();
 
     const androidDetails = AndroidNotificationDetails(
