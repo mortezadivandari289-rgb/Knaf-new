@@ -3,16 +3,17 @@ import '../models/product.dart';
 import '../data/raw_catalog0.dart';
 import '../data/raw_catalog10.dart';
 import '../data/raw_catalog11.dart';
+import 'local_storage.dart';
 
 class ProductStore extends ChangeNotifier {
-  ProductStore._() {
-    _load();
-  }
+  ProductStore._();
   static final ProductStore instance = ProductStore._();
+
+  static const _overridesKey = 'product_overrides_v1';
 
   List<Product> _products = [];
 
-  void _load() {
+  Future<void> load() async {
     final rows = <List<String>>[
       ...rawCatalog0(),
       ...rawCatalog10(),
@@ -32,6 +33,47 @@ class ProductStore extends ChangeNotifier {
           isAvailable: true,
         ),
     ];
+
+    final raw = LocalStorage.instance.getJson(_overridesKey);
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      for (var i = 0; i < _products.length; i++) {
+        final o = map[_products[i].id];
+        if (o is Map) {
+          final m = Map<String, dynamic>.from(o);
+          _products[i] = _products[i].copyWith(
+            name: m['name'] as String?,
+            code: m['code'] as String?,
+            category: m['category'] as String?,
+            subCategory: m['subCategory'] as String?,
+            unit: m['unit'] as String?,
+            description: m['description'] as String?,
+            price: (m['price'] as num?)?.toDouble(),
+            stock: (m['stock'] as num?)?.toInt(),
+            isAvailable: m['isAvailable'] as bool?,
+          );
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _persistOverrides() async {
+    final map = <String, dynamic>{};
+    for (final p in _products) {
+      map[p.id] = {
+        'name': p.name,
+        'code': p.code,
+        'category': p.category,
+        'subCategory': p.subCategory,
+        'unit': p.unit,
+        'description': p.description,
+        'price': p.price,
+        'stock': p.stock,
+        'isAvailable': p.isAvailable,
+      };
+    }
+    await LocalStorage.instance.setJson(_overridesKey, map);
   }
 
   List<Product> get products => List.unmodifiable(_products);
@@ -69,20 +111,23 @@ class ProductStore extends ChangeNotifier {
     }
   }
 
-  void updateProduct(Product updated) {
+  Future<void> updateProduct(Product updated) async {
     final i = _products.indexWhere((p) => p.id == updated.id);
     if (i < 0) return;
     _products[i] = updated;
     notifyListeners();
+    await _persistOverrides();
   }
 
-  void addProduct(Product product) {
+  Future<void> addProduct(Product product) async {
     _products.add(product);
     notifyListeners();
+    await _persistOverrides();
   }
 
-  void removeProduct(String id) {
+  Future<void> removeProduct(String id) async {
     _products.removeWhere((p) => p.id == id);
     notifyListeners();
+    await _persistOverrides();
   }
 }
