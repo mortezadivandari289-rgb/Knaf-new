@@ -6,6 +6,7 @@ import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'addresses_screen.dart';
 import 'notifications_screen.dart';
+import 'about_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -77,7 +78,15 @@ class ProfileScreen extends StatelessWidget {
               );
             },
           ),
-          _ProfileTile(icon: Icons.settings_outlined, title: 'تنظیمات', onTap: () {}),
+          _ProfileTile(
+            icon: Icons.info_outline,
+            title: 'درباره برنامه و تاریخچه نسخه‌ها',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AboutScreen()),
+              );
+            },
+          ),
           _ProfileTile(icon: Icons.help_outline, title: 'راهنما و پشتیبانی', onTap: () {}),
           const SizedBox(height: 12),
           _ProfileTile(
