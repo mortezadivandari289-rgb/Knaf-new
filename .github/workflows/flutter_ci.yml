@@ -87,6 +87,10 @@ jobs:
           for f in Regular Medium SemiBold Bold; do
             curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
           done
+      - name: Generate Persian app name and launcher logo
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 scripts/generate_android_branding.py
       - name: Notification + stable signing
         run: |
           set -e
@@ -99,6 +103,8 @@ jobs:
           printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
           python3 scripts/patch_android_signing.py
       - run: flutter pub get
+      - name: Generate Android launcher icons
+        run: dart run flutter_launcher_icons
       - name: Build APK
         run: |
           set +e
