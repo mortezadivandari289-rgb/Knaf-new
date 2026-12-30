@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/iransaghf-version-history-from-270]
   pull_request:
     branches: [main]
   workflow_dispatch:
