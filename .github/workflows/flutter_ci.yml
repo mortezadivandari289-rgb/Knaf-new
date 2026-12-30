@@ -95,13 +95,23 @@ jobs:
           printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
           python3 scripts/patch_android_signing.py
       - run: flutter pub get
+      - name: Read app version for APK filename
+        id: apk_version
+        run: |
+          APP_VERSION=$(sed -n 's/^version: //p' pubspec.yaml | tr -d "'\\\"")
+          echo "version=${APP_VERSION%+*}" >> "$GITHUB_OUTPUT"
+          echo "build=${APP_VERSION##*+}" >> "$GITHUB_OUTPUT"
       - name: Generate Android launcher icons
         run: dart run flutter_launcher_icons
       - name: Generate custom native Android splash screen
         run: dart run flutter_native_splash:create
       - run: flutter build apk --release
+      - name: Rename APK with app version
+        if: success()
+        run: cp build/app/outputs/flutter-apk/app-release.apk "IranSaghf-v${{ steps.apk_version.outputs.version }}+${{ steps.apk_version.outputs.build }}.apk"
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
-          name: iransaghf-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: IranSaghf-v${{ steps.apk_version.outputs.version }}+${{ steps.apk_version.outputs.build }}
+          path: IranSaghf-v${{ steps.apk_version.outputs.version }}+${{ steps.apk_version.outputs.build }}.apk
           retention-days: 14
