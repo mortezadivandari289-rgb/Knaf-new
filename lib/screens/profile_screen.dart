@@ -6,6 +6,7 @@ import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'profile_features_screen.dart';
 import 'biometric_settings_screen.dart';
+import 'about_screen.dart';
 import '../services/biometric_auth_service.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -46,6 +47,9 @@ class ProfileScreen extends StatelessWidget {
           }),
           _ProfileTile(icon: Icons.settings_outlined, title: 'اطلاعات حساب', onTap: () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen()));
+          }),
+          _ProfileTile(icon: Icons.info_outline_rounded, title: 'درباره برنامه و تاریخچه نسخه‌ها', onTap: () {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutScreen()));
           }),
           _ProfileTile(icon: Icons.help_outline_rounded, title: 'راهنما و پشتیبانی', onTap: () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerHelpScreen()));
