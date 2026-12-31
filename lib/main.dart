@@ -4,7 +4,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 import 'services/notification_service.dart';
-import 'services/supabase_service.dart';
 import 'services/order_store.dart';
 import 'navigation/app_nav.dart';
 
@@ -15,10 +14,7 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
   await NotificationService.instance.init();
-  await SupabaseService.instance.init();
   await OrderStore.instance.loadLocal();
-  await OrderStore.instance.loadFromCloud();
-  OrderStore.instance.startRealtimeSync();
   runApp(const KnafApp());
 }
 

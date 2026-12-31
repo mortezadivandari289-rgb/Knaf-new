@@ -17,7 +17,6 @@ dependencies:
   timezone: ^0.9.4
   shamsi_date: ^1.0.4
   persian_datetime_picker: 2.7.0
-  supabase_flutter: ^2.8.0
   shared_preferences: ^2.3.2
   package_info_plus: ^8.1.2
   local_auth: ^2.3.0

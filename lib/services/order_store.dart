@@ -1,12 +1,8 @@
-import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 import '../models/order.dart';
 import '../models/cart_line.dart';
 import 'notification_service.dart';
 import 'order_repository.dart';
-import 'supabase_service.dart';
-import 'session.dart';
 import 'order_local_persist.dart';
 
 class OrderStore extends ChangeNotifier {
@@ -15,10 +11,6 @@ class OrderStore extends ChangeNotifier {
 
   final List<Order> _orders = [];
   String? _bannerMessage;
-  bool _loadedFromCloud = false;
-  RealtimeChannel? _realtimeChannel;
-  bool _refreshingRealtime = false;
-  bool _refreshAgain = false;
 
   List<Order> get orders => List.unmodifiable(_orders);
   String? get bannerMessage => _bannerMessage;
@@ -68,133 +60,10 @@ class OrderStore extends ChangeNotifier {
     }
   }
 
-  void startRealtimeSync() {
-    final client = SupabaseService.instance.client;
-    if (client == null || _realtimeChannel != null) return;
-
-    _realtimeChannel = client
-        .channel('knaf-orders-live')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'orders',
-          callback: (_) => unawaited(_refreshFromRealtime()),
-        )
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'order_items',
-          callback: (_) => unawaited(_refreshFromRealtime()),
-        )
-        .subscribe();
-  }
-
-  Future<void> _refreshFromRealtime() async {
-    if (_refreshingRealtime) {
-      _refreshAgain = true;
-      return;
-    }
-    _refreshingRealtime = true;
-    try {
-      do {
-        _refreshAgain = false;
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        final remote = await OrderRepository.instance.fetchAll();
-        if (remote.isEmpty) continue;
-
-        final previous = {for (final order in _orders) order.id: order};
-        _orders
-          ..clear()
-          ..addAll(remote);
-        notifyListeners();
-
-        if (!Session.instance.isLoggedIn) continue;
-        for (final order in remote) {
-          final old = previous[order.id];
-          if (old == null) {
-            if (Session.instance.isSeller) {
-              await NotificationService.instance.show(
-                title: 'سفارش جدید',
-                body: 'سفارش ${order.orderNumber} از طرف مشتری ثبت شد.',
-                orderId: order.id,
-              );
-            }
-            continue;
-          }
-          var itemStatusChanged = false;
-          if (!Session.instance.isSeller) {
-            final oldItems = {for (final item in old.items) item.id: item};
-            for (final item in order.items) {
-              final previousItem = oldItems[item.id];
-              if (previousItem != null && previousItem.status != item.status) {
-                itemStatusChanged = true;
-                final label = switch (item.status) {
-                  OrderItemStatus.pending => 'در انتظار آماده‌سازی',
-                  OrderItemStatus.preparing => 'در حال آماده‌سازی',
-                  OrderItemStatus.ready => 'آماده شده',
-                  OrderItemStatus.completed => 'تحویل شده',
-                };
-                await NotificationService.instance.show(
-                  title: 'به‌روزرسانی یک قلم کالا',
-                  body: '«${item.productName}» در سفارش ${order.orderNumber}: $label.',
-                  orderId: order.id,
-                );
-              }
-            }
-          }
-          if (old.status == order.status) continue;
-
-          if (Session.instance.isSeller && order.status == OrderStatus.confirmed) {
-            await NotificationService.instance.show(
-              title: 'تأیید سفارش توسط مشتری',
-              body: 'مشتری سفارش ${order.orderNumber} را تأیید کرد.',
-              orderId: order.id,
-            );
-          } else if (!Session.instance.isSeller) {
-            final message = switch (order.status) {
-              OrderStatus.priced => 'قیمت سفارش ${order.orderNumber} آماده شد.',
-              OrderStatus.preparing => 'آماده‌سازی سفارش ${order.orderNumber} شروع شد.',
-              OrderStatus.ready => 'سفارش ${order.orderNumber} آماده تحویل است.',
-              OrderStatus.delivered => itemStatusChanged ? null : 'سفارش ${order.orderNumber} تحویل شد.',
-              _ => null,
-            };
-            if (message != null) {
-              await NotificationService.instance.show(
-                title: 'به‌روزرسانی سفارش',
-                body: message,
-                orderId: order.id,
-              );
-            }
-          }
-        }
-      } while (_refreshAgain);
-    } catch (e, st) {
-      debugPrint('OrderStore realtime refresh: $e\n$st');
-    } finally {
-      _refreshingRealtime = false;
-    }
-  }
-
   Future<void> _persist(Order order) async {
     await OrderLocalPersist.save(_orders);
     if (!OrderRepository.instance.enabled) return;
     await OrderRepository.instance.upsertOrder(order);
-  }
-
-  Future<void> loadFromCloud() async {
-    if (!OrderRepository.instance.enabled) return;
-    if (_loadedFromCloud && _orders.isNotEmpty) return;
-    final remote = await OrderRepository.instance.fetchAll();
-    if (remote.isEmpty) {
-      _loadedFromCloud = true;
-      return;
-    }
-    _orders
-      ..clear()
-      ..addAll(remote);
-    _loadedFromCloud = true;
-    await OrderLocalPersist.save(_orders);
-    notifyListeners();
   }
 
   String _nextOrderNumber() {
