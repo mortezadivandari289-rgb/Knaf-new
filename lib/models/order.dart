@@ -3,6 +3,16 @@ import 'address.dart';
 
 enum OrderItemStatus { pending, preparing, ready, completed }
 
+enum CustomerItemDecision { pending, accepted, needsRevision }
+
+extension CustomerItemDecisionX on CustomerItemDecision {
+  String get label => switch (this) {
+    CustomerItemDecision.pending => 'هنوز بررسی نشده',
+    CustomerItemDecision.accepted => 'مورد تأیید مشتری',
+    CustomerItemDecision.needsRevision => 'نیازمند اصلاح فروشنده',
+  };
+}
+
 extension OrderItemStatusWorkflowX on OrderItemStatus {
   String get label {
     switch (this) {
@@ -138,6 +148,7 @@ class OrderItem {
   final DateTime? readyAt;
   final DateTime? customerRequestedAt;
   final OrderItemStatus status;
+  final CustomerItemDecision customerDecision;
   final ItemSupplyMode supplyMode;
   final String? supplyNote;
 
@@ -150,6 +161,7 @@ class OrderItem {
     this.readyAt,
     this.customerRequestedAt,
     this.status = OrderItemStatus.pending,
+    this.customerDecision = CustomerItemDecision.pending,
     this.supplyMode = ItemSupplyMode.available,
     this.supplyNote,
   });
@@ -169,6 +181,7 @@ class OrderItem {
     DateTime? customerRequestedAt,
     bool clearCustomerRequestedAt = false,
     OrderItemStatus? status,
+    CustomerItemDecision? customerDecision,
     ItemSupplyMode? supplyMode,
     String? supplyNote,
     bool clearSupplyNote = false,
@@ -184,6 +197,7 @@ class OrderItem {
           ? null
           : customerRequestedAt ?? this.customerRequestedAt,
       status: status ?? this.status,
+      customerDecision: customerDecision ?? this.customerDecision,
       supplyMode: supplyMode ?? this.supplyMode,
       supplyNote: clearSupplyNote ? null : (supplyNote ?? this.supplyNote),
     );
@@ -198,6 +212,7 @@ class OrderItem {
         'readyAt': readyAt?.toIso8601String(),
         'customerRequestedAt': customerRequestedAt?.toIso8601String(),
         'status': status.name,
+        'customerDecision': customerDecision.name,
         'supplyMode': supplyMode.name,
         'supplyNote': supplyNote,
       };
@@ -216,6 +231,10 @@ class OrderItem {
       status: OrderItemStatus.values.firstWhere(
         (e) => e.name == json['status'],
         orElse: () => OrderItemStatus.pending,
+      ),
+      customerDecision: CustomerItemDecision.values.firstWhere(
+        (e) => e.name == json['customerDecision'],
+        orElse: () => CustomerItemDecision.pending,
       ),
       supplyMode: ItemSupplyMode.values.firstWhere(
         (e) => e.name == json['supplyMode'],
@@ -245,6 +264,7 @@ class Order {
   final DateTime createdAt;
   final DeliveryType deliveryType;
   final String? deliveryAddressText;
+  final String? deliveryAddressTitle;
 
   const Order({
     required this.id,
@@ -265,6 +285,7 @@ class Order {
     required this.createdAt,
     this.deliveryType = DeliveryType.delivery,
     this.deliveryAddressText,
+    this.deliveryAddressTitle,
   });
 
   int get totalQuantity => items.fold(0, (sum, item) => sum + item.quantity);
@@ -294,6 +315,7 @@ class Order {
     String? sellerId,
     DeliveryType? deliveryType,
     String? deliveryAddressText,
+    String? deliveryAddressTitle,
   }) {
     return Order(
       id: id,
@@ -314,6 +336,7 @@ class Order {
       createdAt: createdAt,
       deliveryType: deliveryType ?? this.deliveryType,
       deliveryAddressText: deliveryAddressText ?? this.deliveryAddressText,
+      deliveryAddressTitle: deliveryAddressTitle ?? this.deliveryAddressTitle,
     );
   }
 
@@ -336,6 +359,7 @@ class Order {
         'createdAt': createdAt.toIso8601String(),
         'deliveryType': deliveryType.code,
         'deliveryAddressText': deliveryAddressText,
+        'deliveryAddressTitle': deliveryAddressTitle,
       };
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -365,6 +389,7 @@ class Order {
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
       deliveryType: deliveryTypeFromCode(json['deliveryType'] as String?),
       deliveryAddressText: json['deliveryAddressText'] as String?,
+      deliveryAddressTitle: json['deliveryAddressTitle'] as String?,
     );
   }
 }
