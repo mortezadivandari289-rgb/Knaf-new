@@ -8,6 +8,7 @@ import '../../utils/jalali_format.dart';
 import '../login_screen.dart';
 import '../biometric_settings_screen.dart';
 import 'seller_pricing_screen.dart';
+import 'seller_confirmed_order_screen.dart';
 import 'seller_products_screen.dart';
 import 'seller_reports_screen.dart';
 import 'seller_customers_screen.dart';
@@ -122,11 +123,15 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           selectedItemColor: const Color(0xFF159B68),
           unselectedItemColor: const Color(0xFF8996A1),
           elevation: 12,
+          selectedFontSize: 13,
+          unselectedFontSize: 12,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800, height: 1.35),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, height: 1.35),
           items: const [
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'سفارش‌ها'),
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'کالاها'),
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'مشتریان'),
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'گزارش‌ها'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'سفارش‌ها'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'کالاها'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'مشتریان'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'گزارش‌ها'),
           ],
         ),
       ),
@@ -226,7 +231,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   crossAxisCount: 2,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 1.48,
+                  childAspectRatio: 1.38,
                 ),
                 itemBuilder: (context, index) {
                   final selected = _statusTab == index;
@@ -252,13 +257,13 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                               top: 0,
                               left: 0,
                               child: Container(
-                                width: 48,
-                                height: 48,
+                                width: 56,
+                                height: 56,
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF159B68).withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                child: Icon(icons[index], color: const Color(0xFF159B68), size: 34),
+                                child: ThreeDIcon(icon: icons[index], color: const Color(0xFF159B68), size: 39, emphasized: selected),
                               ),
                             ),
                             if (index != 3 && lists[index].isNotEmpty)
@@ -280,7 +285,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFF172B3A)),
+                                style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF172B3A)),
                               ),
                             ),
                           ],
@@ -454,7 +459,9 @@ class _SellerOrderStatusScreen extends StatelessWidget {
                         ));
                       } else {
                         Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => OrderDetailScreen(orderId: order.id),
+                          builder: (_) => (order.status == OrderStatus.confirmed || order.status == OrderStatus.preparing || order.status == OrderStatus.ready)
+                                      ? SellerConfirmedOrderScreen(orderId: order.id)
+                                      : OrderDetailScreen(orderId: order.id),
                         ));
                       }
                     },
