@@ -3,6 +3,7 @@ import '../models/order.dart';
 import '../services/order_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
+import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatelessWidget {
   final String customerId;
@@ -50,10 +51,7 @@ class OrdersScreen extends StatelessWidget {
               .ordersForCustomer(customerId)
               .where((order) => trackingOnly
                   ? (order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled)
-                  : (order.status == OrderStatus.confirmed ||
-                      order.status == OrderStatus.preparing ||
-                      order.status == OrderStatus.ready ||
-                      order.status == OrderStatus.delivered))
+                  : order.status == OrderStatus.delivered)
               .toList()
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
@@ -122,6 +120,17 @@ class OrdersScreen extends StatelessWidget {
                         order: order,
                         formatPrice: _formatPrice,
                       ),
+                      if (trackingOnly && order.status == OrderStatus.priced)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
+                            icon: const Icon(Icons.fact_check_outlined),
+                            label: const Text('بررسی و تأیید سفارش'),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => OrderDetailScreen(orderId: order.id),
+                            )),
+                          )),
+                        ),
                     ],
                   ),
                 ),
