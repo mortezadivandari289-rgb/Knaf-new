@@ -4,6 +4,7 @@ import '../models/address.dart';
 import '../models/cart_line.dart';
 import 'notification_service.dart';
 import 'order_local_persist.dart';
+import 'notification_inbox.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
@@ -48,6 +49,7 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
+    await NotificationInbox.instance.add(title: title, body: body, orderId: orderId);
     try {
       await NotificationService.instance.show(
         title: title,
