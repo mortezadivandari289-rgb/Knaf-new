@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/iransaghf-version-history-from-270, integration/reconcile-main-features]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -38,26 +38,15 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          BASE=https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
+            test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
+          ls -la assets/fonts
       - run: flutter pub get
-      - name: Flutter analyze
-        run: |
-          set +e
-          flutter analyze lib --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
-          code=${PIPESTATUS[0]}
-          echo "---- summary ----"
-          grep -E "error •|warning •" analyze.log | head -100 || true
-          # لاگ را نگه می‌داریم؛ بیلد APK را برای تست متوقف نمی‌کنیم
-          exit 0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: analyze-log
-          path: analyze.log
-          retention-days: 7
+      - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
   build_android:
     name: Build Android APK
@@ -83,14 +72,21 @@ jobs:
       - name: Download Vazirmatn fonts
         run: |
           mkdir -p assets/fonts
-          BASE=https://github.com/rastikerdar/vazirmatn/raw/v33.003/fonts/ttf
+          BASE=https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf
           for f in Regular Medium SemiBold Bold; do
-            curl -fsSL -o assets/fonts/Vazirmatn-$f.ttf "$BASE/Vazirmatn-$f.ttf"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              -o "assets/fonts/Vazirmatn-$f.ttf" "$BASE/Vazirmatn-$f.ttf"
+            test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
+      - name: Generate Persian app name and launcher logo
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 scripts/generate_android_branding.py
       - name: Notification + stable signing
         run: |
           set -e
           MANIFEST=android/app/src/main/AndroidManifest.xml
+          python3 scripts/patch_android_biometrics.py
           if ! grep -q POST_NOTIFICATIONS "$MANIFEST"; then
             sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$MANIFEST"
           fi
@@ -99,23 +95,23 @@ jobs:
           printf '%s\n' 'storePassword=knafdemo123' 'keyPassword=knafdemo123' 'keyAlias=knaf' 'storeFile=knaf-release.jks' > android/key.properties
           python3 scripts/patch_android_signing.py
       - run: flutter pub get
-      - name: Build APK
+      - name: Read app version for APK filename
+        id: apk_version
         run: |
-          set +e
-          flutter build apk --release 2>&1 | tee build.log
-          code=${PIPESTATUS[0]}
-          echo "---- build tail ----"
-          tail -80 build.log
-          exit $code
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-log
-          path: build.log
-          retention-days: 7
+          APP_VERSION=$(sed -n 's/^version: //p' pubspec.yaml | tr -d "'\\\"")
+          echo "version=${APP_VERSION%+*}" >> "$GITHUB_OUTPUT"
+          echo "build=${APP_VERSION##*+}" >> "$GITHUB_OUTPUT"
+      - name: Generate Android launcher icons
+        run: dart run flutter_launcher_icons
+      - name: Generate custom native Android splash screen
+        run: dart run flutter_native_splash:create
+      - run: flutter build apk --release
+      - name: Rename APK with app version
+        if: success()
+        run: cp build/app/outputs/flutter-apk/app-release.apk "IranSaghf-v${{ steps.apk_version.outputs.version }}+${{ steps.apk_version.outputs.build }}.apk"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: knaf-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: IranSaghf-v${{ steps.apk_version.outputs.version }}+${{ steps.apk_version.outputs.build }}
+          path: IranSaghf-v${{ steps.apk_version.outputs.version }}+${{ steps.apk_version.outputs.build }}.apk
           retention-days: 14

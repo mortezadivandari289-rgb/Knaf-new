@@ -1,5 +1,38 @@
-import 'address.dart';
 import 'product.dart';
+import 'address.dart';
+
+enum OrderItemStatus { pending, preparing, ready, completed }
+
+/// وضعیت تأمین قلم از نظر فروشنده هنگام قیمت‌گذاری
+enum ItemSupplyMode {
+  available,
+  delayed,
+  unavailable,
+}
+
+extension ItemSupplyModeX on ItemSupplyMode {
+  String get label {
+    switch (this) {
+      case ItemSupplyMode.available:
+        return 'موجود';
+      case ItemSupplyMode.delayed:
+        return 'تأمین در تاریخ دیگر';
+      case ItemSupplyMode.unavailable:
+        return 'غیرقابل تأمین';
+    }
+  }
+
+  String get customerLabel {
+    switch (this) {
+      case ItemSupplyMode.available:
+        return 'موجود';
+      case ItemSupplyMode.delayed:
+        return 'تأمین با تأخیر';
+      case ItemSupplyMode.unavailable:
+        return 'غیرقابل تأمین (در انبار موجود نیست)';
+    }
+  }
+}
 
 enum OrderStatus {
   pendingPrice,
@@ -11,31 +44,11 @@ enum OrderStatus {
   cancelled,
 }
 
-OrderStatus orderStatusFromCode(String? s) {
-  switch (s) {
-    case 'priced':
-      return OrderStatus.priced;
-    case 'confirmed':
-      return OrderStatus.confirmed;
-    case 'preparing':
-      return OrderStatus.preparing;
-    case 'ready':
-      return OrderStatus.ready;
-    case 'delivered':
-      return OrderStatus.delivered;
-    case 'cancelled':
-      return OrderStatus.cancelled;
-    case 'pending_price':
-    default:
-      return OrderStatus.pendingPrice;
-  }
-}
-
 extension OrderStatusX on OrderStatus {
   String get label {
     switch (this) {
       case OrderStatus.pendingPrice:
-        return 'منتظر قیمت‌گذاری';
+        return 'سفارش جدید';
       case OrderStatus.priced:
         return 'منتظر تأیید شما';
       case OrderStatus.confirmed:
@@ -54,7 +67,7 @@ extension OrderStatusX on OrderStatus {
   String get sellerLabel {
     switch (this) {
       case OrderStatus.pendingPrice:
-        return 'نیاز به قیمت‌گذاری';
+        return 'سفارش جدید';
       case OrderStatus.priced:
         return 'منتظر تأیید مشتری';
       case OrderStatus.confirmed:
@@ -69,28 +82,6 @@ extension OrderStatusX on OrderStatus {
         return 'لغو شده';
     }
   }
-
-  String get code {
-    switch (this) {
-      case OrderStatus.pendingPrice:
-        return 'pending_price';
-      case OrderStatus.priced:
-        return 'priced';
-      case OrderStatus.confirmed:
-        return 'confirmed';
-      case OrderStatus.preparing:
-        return 'preparing';
-      case OrderStatus.ready:
-        return 'ready';
-      case OrderStatus.delivered:
-        return 'delivered';
-      case OrderStatus.cancelled:
-        return 'cancelled';
-    }
-  }
-
-  bool get customerCanCancel =>
-      this == OrderStatus.pendingPrice || this == OrderStatus.priced;
 }
 
 class OrderItem {
@@ -100,6 +91,10 @@ class OrderItem {
   final int quantity;
   final double? unitPrice;
   final DateTime? readyAt;
+  final DateTime? customerRequestedAt;
+  final OrderItemStatus status;
+  final ItemSupplyMode supplyMode;
+  final String? supplyNote;
 
   const OrderItem({
     required this.id,
@@ -108,22 +103,44 @@ class OrderItem {
     required this.quantity,
     this.unitPrice,
     this.readyAt,
+    this.customerRequestedAt,
+    this.status = OrderItemStatus.pending,
+    this.supplyMode = ItemSupplyMode.available,
+    this.supplyNote,
   });
 
-  double? get lineTotal => unitPrice == null ? null : unitPrice! * quantity;
+  double? get lineTotal {
+    if (supplyMode == ItemSupplyMode.unavailable) return null;
+    if (unitPrice == null) return null;
+    return unitPrice! * quantity;
+  }
 
   OrderItem copyWith({
     int? quantity,
     double? unitPrice,
+    bool clearUnitPrice = false,
     DateTime? readyAt,
+    bool clearReadyAt = false,
+    DateTime? customerRequestedAt,
+    bool clearCustomerRequestedAt = false,
+    OrderItemStatus? status,
+    ItemSupplyMode? supplyMode,
+    String? supplyNote,
+    bool clearSupplyNote = false,
   }) {
     return OrderItem(
       id: id,
       productId: productId,
       productName: productName,
       quantity: quantity ?? this.quantity,
-      unitPrice: unitPrice ?? this.unitPrice,
-      readyAt: readyAt ?? this.readyAt,
+      unitPrice: clearUnitPrice ? null : (unitPrice ?? this.unitPrice),
+      readyAt: clearReadyAt ? null : (readyAt ?? this.readyAt),
+      customerRequestedAt: clearCustomerRequestedAt
+          ? null
+          : customerRequestedAt ?? this.customerRequestedAt,
+      status: status ?? this.status,
+      supplyMode: supplyMode ?? this.supplyMode,
+      supplyNote: clearSupplyNote ? null : (supplyNote ?? this.supplyNote),
     );
   }
 
@@ -134,18 +151,34 @@ class OrderItem {
         'quantity': quantity,
         'unitPrice': unitPrice,
         'readyAt': readyAt?.toIso8601String(),
+        'customerRequestedAt': customerRequestedAt?.toIso8601String(),
+        'status': status.name,
+        'supplyMode': supplyMode.name,
+        'supplyNote': supplyNote,
       };
 
-  factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
-        id: j['id'] as String? ?? '',
-        productId: j['productId'] as String? ?? '',
-        productName: j['productName'] as String? ?? '',
-        quantity: (j['quantity'] as num?)?.toInt() ?? 1,
-        unitPrice: (j['unitPrice'] as num?)?.toDouble(),
-        readyAt: j['readyAt'] != null
-            ? DateTime.tryParse(j['readyAt'] as String)?.toLocal()
-            : null,
-      );
+  factory OrderItem.fromJson(Map<String, dynamic> json) {
+    return OrderItem(
+      id: json['id'] as String,
+      productId: json['productId'] as String? ?? '',
+      productName: json['productName'] as String? ?? '',
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+      unitPrice: (json['unitPrice'] as num?)?.toDouble(),
+      readyAt: json['readyAt'] != null ? DateTime.tryParse(json['readyAt'] as String) : null,
+      customerRequestedAt: json['customerRequestedAt'] != null
+          ? DateTime.tryParse(json['customerRequestedAt'] as String)
+          : null,
+      status: OrderItemStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => OrderItemStatus.pending,
+      ),
+      supplyMode: ItemSupplyMode.values.firstWhere(
+        (e) => e.name == json['supplyMode'],
+        orElse: () => ItemSupplyMode.available,
+      ),
+      supplyNote: json['supplyNote'] as String?,
+    );
+  }
 }
 
 class Order {
@@ -153,13 +186,14 @@ class Order {
   final String orderNumber;
   final String customerId;
   final String? customerName;
+  final String? customerPhone;
+  final String? customerCompany;
   final String? sellerId;
   final OrderStatus status;
   final List<OrderItem> items;
   final double? estimatedTotal;
   final double? quotedTotal;
   final String? sellerNote;
-  final String? internalSellerNote;
   final DateTime? quotedAt;
   final DateTime? customerConfirmedAt;
   final String? customerNote;
@@ -172,13 +206,14 @@ class Order {
     required this.orderNumber,
     required this.customerId,
     this.customerName,
+    this.customerPhone,
+    this.customerCompany,
     this.sellerId,
     required this.status,
     required this.items,
     this.estimatedTotal,
     this.quotedTotal,
     this.sellerNote,
-    this.internalSellerNote,
     this.quotedAt,
     this.customerConfirmedAt,
     this.customerNote,
@@ -192,6 +227,7 @@ class Order {
   DateTime? get latestReadyAt {
     DateTime? latest;
     for (final item in items) {
+      if (item.supplyMode == ItemSupplyMode.unavailable) continue;
       if (item.readyAt == null) continue;
       if (latest == null || item.readyAt!.isAfter(latest)) {
         latest = item.readyAt;
@@ -204,9 +240,8 @@ class Order {
     OrderStatus? status,
     List<OrderItem>? items,
     double? quotedTotal,
+    bool clearEstimatedTotal = false,
     String? sellerNote,
-    String? internalSellerNote,
-    bool clearInternalSellerNote = false,
     DateTime? quotedAt,
     DateTime? customerConfirmedAt,
     String? customerNote,
@@ -219,15 +254,14 @@ class Order {
       orderNumber: orderNumber,
       customerId: customerId,
       customerName: customerName,
+      customerPhone: customerPhone,
+      customerCompany: customerCompany,
       sellerId: sellerId ?? this.sellerId,
       status: status ?? this.status,
       items: items ?? this.items,
-      estimatedTotal: estimatedTotal,
+      estimatedTotal: clearEstimatedTotal ? null : estimatedTotal ?? this.estimatedTotal,
       quotedTotal: quotedTotal ?? this.quotedTotal,
       sellerNote: sellerNote ?? this.sellerNote,
-      internalSellerNote: clearInternalSellerNote
-          ? null
-          : (internalSellerNote ?? this.internalSellerNote),
       quotedAt: quotedAt ?? this.quotedAt,
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
       customerNote: customerNote ?? this.customerNote,
@@ -242,13 +276,14 @@ class Order {
         'orderNumber': orderNumber,
         'customerId': customerId,
         'customerName': customerName,
+        'customerPhone': customerPhone,
+        'customerCompany': customerCompany,
         'sellerId': sellerId,
-        'status': status.code,
+        'status': status.name,
         'items': items.map((e) => e.toJson()).toList(),
         'estimatedTotal': estimatedTotal,
         'quotedTotal': quotedTotal,
         'sellerNote': sellerNote,
-        'internalSellerNote': internalSellerNote,
         'quotedAt': quotedAt?.toIso8601String(),
         'customerConfirmedAt': customerConfirmedAt?.toIso8601String(),
         'customerNote': customerNote,
@@ -257,33 +292,35 @@ class Order {
         'deliveryAddressText': deliveryAddressText,
       };
 
-  factory Order.fromJson(Map<String, dynamic> j) => Order(
-        id: j['id'] as String? ?? '',
-        orderNumber: j['orderNumber'] as String? ?? '',
-        customerId: j['customerId'] as String? ?? '',
-        customerName: j['customerName'] as String?,
-        sellerId: j['sellerId'] as String?,
-        status: orderStatusFromCode(j['status'] as String?),
-        items: ((j['items'] as List?) ?? [])
-            .map((e) => OrderItem.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-        estimatedTotal: (j['estimatedTotal'] as num?)?.toDouble(),
-        quotedTotal: (j['quotedTotal'] as num?)?.toDouble(),
-        sellerNote: j['sellerNote'] as String?,
-        internalSellerNote: j['internalSellerNote'] as String?,
-        quotedAt: j['quotedAt'] != null
-            ? DateTime.tryParse(j['quotedAt'] as String)?.toLocal()
-            : null,
-        customerConfirmedAt: j['customerConfirmedAt'] != null
-            ? DateTime.tryParse(j['customerConfirmedAt'] as String)?.toLocal()
-            : null,
-        customerNote: j['customerNote'] as String?,
-        createdAt:
-            DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ??
-                DateTime.now(),
-        deliveryType: deliveryTypeFromCode(j['deliveryType'] as String?),
-        deliveryAddressText: j['deliveryAddressText'] as String?,
-      );
+  factory Order.fromJson(Map<String, dynamic> json) {
+    return Order(
+      id: json['id'] as String,
+      orderNumber: json['orderNumber'] as String? ?? '',
+      customerId: json['customerId'] as String? ?? '',
+      customerName: json['customerName'] as String?,
+      customerPhone: json['customerPhone'] as String?,
+      customerCompany: json['customerCompany'] as String?,
+      sellerId: json['sellerId'] as String?,
+      status: OrderStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => OrderStatus.pendingPrice,
+      ),
+      items: (json['items'] as List? ?? [])
+          .map((e) => OrderItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      estimatedTotal: (json['estimatedTotal'] as num?)?.toDouble(),
+      quotedTotal: (json['quotedTotal'] as num?)?.toDouble(),
+      sellerNote: json['sellerNote'] as String?,
+      quotedAt: json['quotedAt'] != null ? DateTime.tryParse(json['quotedAt'] as String) : null,
+      customerConfirmedAt: json['customerConfirmedAt'] != null
+          ? DateTime.tryParse(json['customerConfirmedAt'] as String)
+          : null,
+      customerNote: json['customerNote'] as String?,
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      deliveryType: deliveryTypeFromCode(json['deliveryType'] as String?),
+      deliveryAddressText: json['deliveryAddressText'] as String?,
+    );
+  }
 }
 
 OrderItem orderItemFromProduct(Product product, {int quantity = 1}) {

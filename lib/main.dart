@@ -3,14 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
-import 'services/local_storage.dart';
 import 'services/notification_service.dart';
-import 'services/product_store.dart';
 import 'services/order_store.dart';
-import 'services/cart_store.dart';
+import 'services/local_storage.dart';
 import 'services/address_store.dart';
 import 'services/notification_inbox.dart';
-import 'services/session.dart';
 import 'navigation/app_nav.dart';
 
 Future<void> main() async {
@@ -20,13 +17,10 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
   await LocalStorage.instance.init();
-  await ProductStore.instance.load();
-  await OrderStore.instance.load();
-  await CartStore.instance.load();
   await AddressStore.instance.load();
   await NotificationInbox.instance.load();
-  await Session.instance.load();
   await NotificationService.instance.init();
+  await OrderStore.instance.loadLocal();
   runApp(const KnafApp());
 }
 
@@ -40,22 +34,17 @@ class KnafApp extends StatelessWidget {
       navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
-      supportedLocales: const [
-        Locale('fa', 'IR'),
-        Locale('en', 'US'),
-      ],
+      supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: AppTheme.lightTheme,
-      builder: (context, child) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const SplashScreen(),
     );
   }

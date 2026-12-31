@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import '../models/address.dart';
 import '../models/order.dart';
+import '../models/address.dart';
 import '../services/order_store.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
+import '../widgets/app_dialogs.dart';
+import 'seller/seller_pricing_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -17,12 +19,11 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _confirmNoteCtrl = TextEditingController();
-  final _internalNoteCtrl = TextEditingController();
+  final Map<String, OrderItemStatus> _pendingItemStatuses = {};
 
   @override
   void dispose() {
     _confirmNoteCtrl.dispose();
-    _internalNoteCtrl.dispose();
     super.dispose();
   }
 
@@ -35,6 +36,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       buffer.write(str[i]);
     }
     return '${buffer.toString()} تومان';
+  }
+
+  bool _sameDay(DateTime? a, DateTime? b) {
+    if (a == null || b == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  bool _itemDateChanged(OrderItem item) {
+    if (item.supplyMode == ItemSupplyMode.unavailable) return true;
+    if (item.supplyMode == ItemSupplyMode.delayed) return true;
+    if (item.customerRequestedAt != null &&
+        item.readyAt != null &&
+        !_sameDay(item.customerRequestedAt, item.readyAt)) {
+      return true;
+    }
+    return false;
+  }
+
+  int _changedItemCount(Order order) {
+    return order.items.where(_itemDateChanged).length;
   }
 
   @override
@@ -51,58 +72,289 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         }
 
         final isCustomer = !Session.instance.isSeller;
-        final isSeller = Session.instance.isSeller;
+        final changedCount = _changedItemCount(order);
 
-        if (isSeller &&
-            _internalNoteCtrl.text.isEmpty &&
-            (order.internalSellerNote ?? '').isNotEmpty) {
-          _internalNoteCtrl.text = order.internalSellerNote!;
+        final items = List<OrderItem>.from(order.items);
+        if (isCustomer && order.status != OrderStatus.pendingPrice) {
+          items.sort((a, b) {
+            final ca = _itemDateChanged(a) ? 0 : 1;
+            final cb = _itemDateChanged(b) ? 0 : 1;
+            return ca.compareTo(cb);
+          });
         }
+
+        final showConfirmBar = isCustomer && order.status == OrderStatus.priced;
 
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(title: Text(order.orderNumber)),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, showConfirmBar ? 120 : 16),
             children: [
               Card(
                 child: ListTile(
-                  title: Text(isSeller ? order.status.sellerLabel : order.status.label),
-                  subtitle: Text(
-                    'ثبت: ${formatJalaliDateTime(order.createdAt)}\n'
-                    '${order.deliveryType.label}'
-                    '${order.deliveryAddressText != null ? ' — ${order.deliveryAddressText}' : ''}',
-                  ),
-                  isThreeLine: true,
+                  title: Text(order.status.label),
+                  subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
                 ),
               ),
               const SizedBox(height: 8),
-              ...order.items.map((item) {
-                return Card(
-                  child: ListTile(
-                    title: Text(item.productName),
-                    subtitle: Text(
-                      'تعداد: ${item.quantity}'
-                      '${item.unitPrice != null ? '\nقیمت واحد: ${_formatPrice(item.unitPrice)}' : ''}'
-                      '${item.lineTotal != null ? '\nجمع قلم: ${_formatPrice(item.lineTotal)}' : ''}'
-                      '${item.readyAt != null ? '\nآماده‌سازی: ${formatJalaliDateTime(item.readyAt!)}' : ''}',
-                    ),
-                    isThreeLine: true,
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    order.deliveryType == DeliveryType.pickup
+                        ? Icons.storefront_outlined
+                        : Icons.location_on_outlined,
+                    color: AppColors.primary,
                   ),
-                );
-              }),
-              if (order.quotedTotal != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'جمع کل: ${_formatPrice(order.quotedTotal)}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: AppColors.primaryDark,
+                  title: Text(order.deliveryType.label),
+                  subtitle: order.deliveryType == DeliveryType.delivery &&
+                          (order.deliveryAddressText?.isNotEmpty ?? false)
+                      ? Text(order.deliveryAddressText!)
+                      : null,
+                ),
+              ),
+              if (!isCustomer &&
+                  (order.status == OrderStatus.confirmed ||
+                      order.status == OrderStatus.preparing ||
+                      order.status == OrderStatus.ready ||
+                      order.status == OrderStatus.delivered)) ...[
+                const SizedBox(height: 10),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: DropdownButtonFormField<OrderStatus>(
+                      value: order.status,
+                      decoration: const InputDecoration(
+                        labelText: 'وضعیت سفارش برای مشتری',
+                        prefixIcon: Icon(Icons.local_shipping_outlined),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: OrderStatus.confirmed,
+                          child: Text('تأیید شده توسط مشتری'),
+                        ),
+                        DropdownMenuItem(
+                          value: OrderStatus.preparing,
+                          child: Text('در حال آماده‌سازی'),
+                        ),
+                        DropdownMenuItem(
+                          value: OrderStatus.ready,
+                          child: Text('آماده تحویل'),
+                        ),
+                        DropdownMenuItem(
+                          value: OrderStatus.delivered,
+                          child: Text('تحویل شده'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value == null || value == order.status) return;
+                        final updated = OrderStore.instance.updateStatus(order.id, value);
+                        if (updated != null && mounted) {
+                          AppDialogs.success(
+                            context,
+                            'وضعیت سفارش برای مشتری به «${value.label}» تغییر کرد',
+                          );
+                        }
+                      },
                     ),
                   ),
                 ),
+              ],
+              if (!isCustomer && order.status == OrderStatus.pendingPrice) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.price_change_outlined),
+                    label: const Text('قیمت‌گذاری و ارسال به مشتری'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SellerPricingScreen(orderId: order.id),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              if (isCustomer &&
+                  order.status != OrderStatus.pendingPrice &&
+                  changedCount > 0) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3E0),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFF9800), width: 1.4),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: Color(0xFFE65100), size: 28),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          changedCount == 1
+                              ? 'فروشنده برای ۱ قلم وضعیت یا تاریخ آماده‌سازی اعلام کرده — قبل از تأیید بررسی کنید'
+                              : 'فروشنده برای $changedCount قلم وضعیت یا تاریخ آماده‌سازی اعلام کرده — قبل از تأیید بررسی کنید',
+                          style: const TextStyle(
+                            color: Color(0xFFE65100),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              ...items.map((item) {
+                final selectedStatus = _pendingItemStatuses[item.id] ?? item.status;
+                final statusLabel = switch (item.status) {
+                  OrderItemStatus.pending => 'در انتظار آماده‌سازی',
+                  OrderItemStatus.preparing => 'در حال آماده‌سازی',
+                  OrderItemStatus.ready => 'آماده شده',
+                  OrderItemStatus.completed => 'تحویل شده',
+                };
+                final changed = _itemDateChanged(item);
+                final modeColor = switch (item.supplyMode) {
+                  ItemSupplyMode.available => const Color(0xFF2E7D32),
+                  ItemSupplyMode.delayed => const Color(0xFFEF6C00),
+                  ItemSupplyMode.unavailable => const Color(0xFFC62828),
+                };
+
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  elevation: changed && isCustomer ? 3 : 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: changed && isCustomer ? modeColor : Colors.transparent,
+                      width: changed && isCustomer ? 1.5 : 0,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            item.productName,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 4),
+                              Text('تعداد: ${item.quantity} · وضعیت: $statusLabel'),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: modeColor.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'تأمین: ${item.supplyMode.customerLabel}',
+                                  style: TextStyle(
+                                    color: modeColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              if (item.customerRequestedAt != null) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  'درخواست شما: ${formatJalaliDate(item.customerRequestedAt!)}',
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF5A7A8C)),
+                                ),
+                              ],
+                              if (item.readyAt != null &&
+                                  item.supplyMode != ItemSupplyMode.unavailable) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.supplyMode == ItemSupplyMode.delayed
+                                      ? 'پاسخ فروشنده: ${formatJalaliDate(item.readyAt!)}'
+                                      : 'پاسخ فروشنده: ${formatJalaliDateTime(item.readyAt!)}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: changed ? modeColor : const Color(0xFF2E7D32),
+                                  ),
+                                ),
+                              ],
+                              if (item.supplyNote != null && item.supplyNote!.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(item.supplyNote!, style: const TextStyle(fontSize: 12)),
+                              ],
+                              if (item.unitPrice != null) ...[
+                                const SizedBox(height: 4),
+                                Text('قیمت واحد: ${_formatPrice(item.unitPrice)}'),
+                              ],
+                              if (item.lineTotal != null)
+                                Text('جمع قلم: ${_formatPrice(item.lineTotal)}'),
+                            ],
+                          ),
+                          isThreeLine: true,
+                        ),
+                        if (!isCustomer &&
+                            order.status != OrderStatus.pendingPrice &&
+                            order.status != OrderStatus.priced) ...[
+                          DropdownButtonFormField<OrderItemStatus>(
+                            value: selectedStatus,
+                            decoration: const InputDecoration(
+                              labelText: 'وضعیت این کالا',
+                              isDense: true,
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: OrderItemStatus.pending, child: Text('در انتظار آماده‌سازی')),
+                              DropdownMenuItem(value: OrderItemStatus.preparing, child: Text('در حال آماده‌سازی')),
+                              DropdownMenuItem(value: OrderItemStatus.ready, child: Text('آماده شده')),
+                              DropdownMenuItem(value: OrderItemStatus.completed, child: Text('تحویل شده')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) setState(() => _pendingItemStatuses[item.id] = value);
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton(
+                            onPressed: selectedStatus == item.status
+                                ? null
+                                : () {
+                                    final updated = OrderStore.instance.updateItemStatus(
+                                      orderId: order.id,
+                                      itemId: item.id,
+                                      status: selectedStatus,
+                                    );
+                                    if (updated != null && mounted) {
+                                      AppDialogs.success(context, 'وضعیت به‌روز شد');
+                                    }
+                                  },
+                            child: const Text('ذخیره وضعیت قلم'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              if (order.quotedTotal != null) ...[
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    title: const Text('جمع قابل پرداخت'),
+                    trailing: Text(
+                      _formatPrice(order.quotedTotal),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                    ),
+                  ),
+                ),
+              ],
               if (order.sellerNote != null && order.sellerNote!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Card(
@@ -124,117 +376,81 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               ],
-              if (isSeller) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _internalNoteCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'یادداشت داخلی (فقط فروشنده)',
-                    prefixIcon: Icon(Icons.lock_outline),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: () {
-                    OrderStore.instance.setInternalNote(
-                      order.id,
-                      _internalNoteCtrl.text,
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('یادداشت داخلی ذخیره شد')),
-                    );
-                  },
-                  child: const Text('ذخیره یادداشت داخلی'),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (order.status == OrderStatus.confirmed)
-                      ElevatedButton(
-                        onPressed: () => OrderStore.instance
-                            .updateStatus(order.id, OrderStatus.preparing),
-                        child: const Text('شروع آماده‌سازی'),
-                      ),
-                    if (order.status == OrderStatus.preparing)
-                      ElevatedButton(
-                        onPressed: () => OrderStore.instance
-                            .updateStatus(order.id, OrderStatus.ready),
-                        child: const Text('آماده تحویل'),
-                      ),
-                    if (order.status == OrderStatus.ready)
-                      ElevatedButton(
-                        onPressed: () => OrderStore.instance
-                            .updateStatus(order.id, OrderStatus.delivered),
-                        child: const Text('تحویل شد'),
-                      ),
-                    if (order.status != OrderStatus.cancelled &&
-                        order.status != OrderStatus.delivered)
-                      OutlinedButton(
-                        onPressed: () => OrderStore.instance
-                            .updateStatus(order.id, OrderStatus.cancelled),
-                        style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.error),
-                        child: const Text('لغو سفارش'),
-                      ),
-                  ],
-                ),
-              ],
-              if (isCustomer && order.status == OrderStatus.priced) ...[
+              if (showConfirmBar) ...[
                 const SizedBox(height: 16),
                 TextField(
                   controller: _confirmNoteCtrl,
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'یادداشت برای فروشنده (اختیاری)',
+                    hintText: 'توضیح بیشتر هنگام تأیید نهایی…',
                     prefixIcon: Icon(Icons.note_alt_outlined),
                   ),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () {
-                    final note = _confirmNoteCtrl.text.trim();
-                    OrderStore.instance.customerConfirm(
-                      orderId: order.id,
-                      customerNote: note.isEmpty ? null : note,
-                    );
-                  },
-                  child: const Text('تأیید نهایی سفارش'),
-                ),
-              ],
-              if (isCustomer && order.status.customerCanCancel) ...[
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  style:
-                      OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('لغو سفارش'),
-                        content: Text(
-                            'آیا از لغو سفارش ${order.orderNumber} مطمئن هستید؟'),
-                        actions: [
-                          TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('خیر')),
-                          ElevatedButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('بله، لغو شود')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) {
-                      OrderStore.instance.customerCancel(order.id);
-                    }
-                  },
-                  child: const Text('لغو سفارش'),
                 ),
               ],
             ],
           ),
+          bottomNavigationBar: showConfirmBar
+              ? SafeArea(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.12),
+                          blurRadius: 12,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (order.quotedTotal != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('جمع قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w700)),
+                                Text(
+                                  _formatPrice(order.quotedTotal),
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                                ),
+                              ],
+                            ),
+                          ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              final confirmed = await AppDialogs.confirm(
+                                context,
+                                title: 'تأیید نهایی سفارش',
+                                message: 'آیا قیمت‌ها و جزئیات سفارش را تأیید می‌کنید؟',
+                                confirmText: 'تأیید سفارش',
+                              );
+                              if (!confirmed || !mounted) return;
+                              final note = _confirmNoteCtrl.text.trim();
+                              final updated = OrderStore.instance.customerConfirm(
+                                orderId: order.id,
+                                customerNote: note.isEmpty ? null : note,
+                              );
+                              if (updated != null && mounted) {
+                                AppDialogs.success(context, 'سفارش تأیید شد');
+                              } else if (mounted) {
+                                AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
+                              }
+                            },
+                            child: const Text('تأیید نهایی سفارش'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
         );
       },
     );

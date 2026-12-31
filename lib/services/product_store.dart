@@ -1,23 +1,99 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
-import '../data/raw_catalog0.dart';
-import '../data/raw_catalog10.dart';
-import '../data/raw_catalog11.dart';
-import 'local_storage.dart';
+import '../data/raw_catalog_all.dart';
 
 class ProductStore extends ChangeNotifier {
-  ProductStore._();
+  ProductStore._() {
+    _initialize();
+  }
   static final ProductStore instance = ProductStore._();
 
-  static const _overridesKey = 'product_overrides_v1';
-
   List<Product> _products = [];
+  final List<String> _extraCategories = [];
+  final Map<String, List<String>> _extraSubCategories = {};
 
-  Future<void> load() async {
+  // v2: force replace after full catalog swap
+  static const String _storageKey = 'knaf_products_v2';
+  static const String _categoriesKey = 'knaf_product_categories_v2';
+  static const String _subCategoriesKey = 'knaf_product_subcategories_v2';
+
+  Future<void> _initialize() async {
+    _load();
+    await _loadLocal();
+    await _migrateLegacyCategories();
+  }
+
+  Future<void> _loadLocal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _extraCategories
+        ..clear()
+        ..addAll(prefs.getStringList(_categoriesKey) ?? const <String>[]);
+      _extraSubCategories
+        ..clear()
+        ..addAll({
+          for (final entry in (jsonDecode(prefs.getString(_subCategoriesKey) ?? '{}') as Map).entries)
+            entry.key.toString(): List<String>.from(entry.value as List),
+        });
+      final raw = prefs.getString(_storageKey);
+      if (raw == null || raw.isEmpty) {
+        notifyListeners();
+        return;
+      }
+      final rows = jsonDecode(raw) as List<dynamic>;
+      final saved = rows.map((row) {
+        final m = Map<String, dynamic>.from(row as Map);
+        final id = m['id'] as String;
+        final matches = _products.where((p) => p.id == id);
+        final Product? base = matches.isEmpty ? null : matches.first;
+        return Product(
+          id: id,
+          name: m['name'] as String? ?? base?.name ?? '',
+          description: m['description'] as String? ?? base?.description ?? '',
+          price: (m['price'] as num?)?.toDouble() ?? base?.price ?? 0,
+          imageUrl: m['imageUrl'] as String? ?? base?.imageUrl ?? '',
+          category: m['category'] as String? ?? base?.category ?? 'سایر',
+          subCategory: m['subCategory'] as String? ?? base?.subCategory ?? 'عمومی',
+          code: m['code'] as String? ?? base?.code ?? '',
+          isAvailable: m['isAvailable'] as bool? ?? true,
+          unit: m['unit'] as String? ?? base?.unit ?? 'عدد',
+        );
+      }).toList();
+      final byId = {for (final p in saved) p.id: p};
+      // only overlay fields onto seeded catalog (full replace of product set)
+      _products = [for (final p in _products) byId[p.id] ?? p];
+      notifyListeners();
+    } catch (e) {
+      debugPrint('ProductStore local load error: $e');
+    }
+  }
+
+  Future<void> _saveLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rows = _products
+        .map((p) => {
+              'id': p.id,
+              'name': p.name,
+              'description': p.description,
+              'price': p.price,
+              'imageUrl': p.imageUrl,
+              'category': p.category,
+              'subCategory': p.subCategory,
+              'code': p.code,
+              'isAvailable': p.isAvailable,
+              'unit': p.unit,
+            })
+        .toList();
+    await prefs.setString(_storageKey, jsonEncode(rows));
+    await prefs.setStringList(_categoriesKey, _extraCategories);
+    await prefs.setString(_subCategoriesKey, jsonEncode(_extraSubCategories));
+  }
+
+  void _load() {
     final rows = <List<String>>[
-      ...rawCatalog0(),
-      ...rawCatalog10(),
-      ...rawCatalog11(),
+      ...rawCatalogAll(),
     ];
     _products = [
       for (final r in rows)
@@ -29,63 +105,47 @@ class ProductStore extends ChangeNotifier {
           subCategory: r[4].isEmpty ? 'عمومی' : r[4],
           price: 0,
           description: '',
-          stock: 0,
           isAvailable: true,
         ),
     ];
-
-    final raw = LocalStorage.instance.getJson(_overridesKey);
-    if (raw is Map) {
-      final map = Map<String, dynamic>.from(raw);
-      for (var i = 0; i < _products.length; i++) {
-        final o = map[_products[i].id];
-        if (o is Map) {
-          final m = Map<String, dynamic>.from(o);
-          _products[i] = _products[i].copyWith(
-            name: m['name'] as String?,
-            code: m['code'] as String?,
-            category: m['category'] as String?,
-            subCategory: m['subCategory'] as String?,
-            unit: m['unit'] as String?,
-            description: m['description'] as String?,
-            price: (m['price'] as num?)?.toDouble(),
-            stock: (m['stock'] as num?)?.toInt(),
-            isAvailable: m['isAvailable'] as bool?,
-          );
-        }
-      }
-    }
-    notifyListeners();
   }
 
-  Future<void> _persistOverrides() async {
-    final map = <String, dynamic>{};
-    for (final p in _products) {
-      map[p.id] = {
-        'name': p.name,
-        'code': p.code,
-        'category': p.category,
-        'subCategory': p.subCategory,
-        'unit': p.unit,
-        'description': p.description,
-        'price': p.price,
-        'stock': p.stock,
-        'isAvailable': p.isAvailable,
-      };
+  Future<void> _migrateLegacyCategories() async {
+    var changed = false;
+
+    for (var i = 0; i < _products.length; i++) {
+      final product = _products[i];
+      if (product.name.trim() == 'قیچی نووا' &&
+          (product.category != 'ابزارآلات' ||
+              product.subCategory != 'متعلقات')) {
+        _products[i] = product.copyWith(
+          category: 'ابزارآلات',
+          subCategory: 'متعلقات',
+        );
+        changed = true;
+      }
     }
-    await LocalStorage.instance.setJson(_overridesKey, map);
+
+    changed = _extraCategories.remove('خدمات') || changed;
+    changed = (_extraSubCategories.remove('خدمات') != null) || changed;
+
+    if (!changed) return;
+    await _saveLocal();
+    notifyListeners();
+
   }
 
   List<Product> get products => List.unmodifiable(_products);
 
   List<String> get mainCategories {
-    final set = <String>{for (final p in _products) p.category};
+    final set = <String>{..._extraCategories, for (final p in _products) p.category};
     final list = set.toList()..sort();
     return list;
   }
 
   List<String> subCategoriesOf(String main) {
     final set = <String>{
+      ...?_extraSubCategories[main],
       for (final p in _products)
         if (p.category == main) p.subCategory,
     };
@@ -94,12 +154,15 @@ class ProductStore extends ChangeNotifier {
   }
 
   List<Product> filtered({String? main, String? sub, String query = ''}) {
-    final q = query.trim();
+    final q = query.trim().toLowerCase();
     return _products.where((p) {
-      if (main != null && main.isNotEmpty && p.category != main) return false;
-      if (sub != null && sub.isNotEmpty && p.subCategory != sub) return false;
+      if (main != null && p.category != main) return false;
+      if (sub != null && p.subCategory != sub) return false;
       if (q.isEmpty) return true;
-      return p.name.contains(q) || p.code.contains(q);
+      return p.name.toLowerCase().contains(q) ||
+          p.code.toLowerCase().contains(q) ||
+          p.category.toLowerCase().contains(q) ||
+          p.subCategory.toLowerCase().contains(q);
     }).toList();
   }
 
@@ -111,23 +174,146 @@ class ProductStore extends ChangeNotifier {
     }
   }
 
-  Future<void> updateProduct(Product updated) async {
-    final i = _products.indexWhere((p) => p.id == updated.id);
-    if (i < 0) return;
-    _products[i] = updated;
+  Future<void> upsertProduct(Product product) async {
+    final index = _products.indexWhere((p) => p.id == product.id);
+    if (index >= 0) {
+      _products[index] = product;
+    } else {
+      _products.add(product);
+    }
+    await _saveLocal();
     notifyListeners();
-    await _persistOverrides();
   }
 
-  Future<void> addProduct(Product product) async {
-    _products.add(product);
+  Future<void> deleteProduct(String id) async {
+    _products.removeWhere((p) => p.id == id);
+    await _saveLocal();
     notifyListeners();
-    await _persistOverrides();
   }
+
+  Future<void> addCategory(String name) async {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    if (!_extraCategories.contains(n) && !_products.any((p) => p.category == n)) {
+      _extraCategories.add(n);
+      await _saveLocal();
+      notifyListeners();
+    }
+  }
+
+  Future<void> addSubCategory(String main, String sub) async {
+    final m = main.trim();
+    final s = sub.trim();
+    if (m.isEmpty || s.isEmpty) return;
+    final list = _extraSubCategories.putIfAbsent(m, () => <String>[]);
+    if (!list.contains(s)) {
+      list.add(s);
+      await _saveLocal();
+      notifyListeners();
+    }
+  }
+
+  // Compatibility methods used by the seller product-management screen.
+  Future<void> addProduct(Product product) => upsertProduct(product);
+
+  Future<void> updateProduct(Product product) => upsertProduct(product);
 
   Future<void> removeProduct(String id) async {
-    _products.removeWhere((p) => p.id == id);
+    await deleteProduct(id);
+  }
+
+  Future<void> renameCategory(String oldName, String newName) async {
+    final oldValue = oldName.trim();
+    final newValue = newName.trim();
+    if (oldValue.isEmpty || newValue.isEmpty || oldValue == newValue) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == oldValue) {
+        _products[i] = _products[i].copyWith(category: newValue);
+      }
+    }
+
+    final oldSubs = _extraSubCategories.remove(oldValue);
+    if (oldSubs != null && oldSubs.isNotEmpty) {
+      final target = _extraSubCategories.putIfAbsent(newValue, () => <String>[]);
+      for (final sub in oldSubs) {
+        if (!target.contains(sub)) target.add(sub);
+      }
+    }
+    _extraCategories.remove(oldValue);
+    if (!_products.any((p) => p.category == newValue) &&
+        !_extraCategories.contains(newValue)) {
+      _extraCategories.add(newValue);
+    }
+
+    await _saveLocal();
     notifyListeners();
-    await _persistOverrides();
+  }
+
+  Future<void> removeCategory(String name) async {
+    final category = name.trim();
+    if (category.isEmpty) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i].category == category) {
+        _products[i] = _products[i].copyWith(
+          category: 'سایر',
+          subCategory: 'عمومی',
+        );
+      }
+    }
+    _extraCategories.remove(category);
+    _extraSubCategories.remove(category);
+
+    await _saveLocal();
+    notifyListeners();
+  }
+
+  Future<void> renameSubCategory(
+    String mainCategory,
+    String oldName,
+    String newName,
+  ) async {
+    final main = mainCategory.trim();
+    final oldValue = oldName.trim();
+    final newValue = newName.trim();
+    if (main.isEmpty || oldValue.isEmpty || newValue.isEmpty ||
+        oldValue == newValue) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      final product = _products[i];
+      if (product.category == main && product.subCategory == oldValue) {
+        _products[i] = product.copyWith(subCategory: newValue);
+      }
+    }
+
+    final subs = _extraSubCategories[main];
+    if (subs != null) {
+      final index = subs.indexOf(oldValue);
+      if (index >= 0) {
+        subs.removeAt(index);
+        if (!subs.contains(newValue)) subs.add(newValue);
+      }
+    }
+
+    await _saveLocal();
+    notifyListeners();
+  }
+
+  Future<void> removeSubCategory(String mainCategory, String subCategory) async {
+    final main = mainCategory.trim();
+    final sub = subCategory.trim();
+    if (main.isEmpty || sub.isEmpty) return;
+
+    for (var i = 0; i < _products.length; i++) {
+      final product = _products[i];
+      if (product.category == main && product.subCategory == sub) {
+        _products[i] = product.copyWith(subCategory: 'عمومی');
+      }
+    }
+    _extraSubCategories[main]?.remove(sub);
+
+    await _saveLocal();
+    notifyListeners();
   }
 }

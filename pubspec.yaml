@@ -1,7 +1,7 @@
 name: knaf
 description: اپلیکیشن مدیریت سفارش کناف - راست‌چین کامل
 publish_to: 'none'
-version: 0.6.0+8
+version: 0.6.3+67
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -16,13 +16,21 @@ dependencies:
   flutter_local_notifications: ^17.2.3
   timezone: ^0.9.4
   shamsi_date: ^1.0.4
-  persian_datetime_picker: ^2.7.0
-  shared_preferences: ^2.3.3
+  persian_datetime_picker: 2.7.0
+  shared_preferences: ^2.3.2
+  package_info_plus: ^8.1.2
+  local_auth: ^2.3.0
+  flutter_secure_storage: ^9.2.2
+
+dependency_overrides:
+  app_links: 6.4.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_native_splash: ^2.4.1
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -38,3 +46,21 @@ flutter:
           weight: 600
         - asset: assets/fonts/Vazirmatn-Bold.ttf
           weight: 700
+
+flutter_native_splash:
+  color: "#07172D"
+  color_dark: "#07172D"
+  android: true
+  ios: false
+  fullscreen: true
+  android_12:
+    color: "#07172D"
+    icon_background_color: "#07172D"
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/iransaghf_launcher.png"
+  adaptive_icon_background: "#07172D"
+  adaptive_icon_foreground: "assets/iransaghf_launcher_foreground.png"
+  min_sdk_android: 23

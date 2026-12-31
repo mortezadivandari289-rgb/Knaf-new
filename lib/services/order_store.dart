@@ -1,15 +1,14 @@
 import 'package:flutter/foundation.dart';
-import '../models/address.dart';
-import '../models/cart_item.dart';
 import '../models/order.dart';
-import 'local_storage.dart';
+import '../models/address.dart';
+import '../models/cart_line.dart';
 import 'notification_service.dart';
+import 'order_local_persist.dart';
+import 'notification_inbox.dart';
 
 class OrderStore extends ChangeNotifier {
   OrderStore._();
   static final OrderStore instance = OrderStore._();
-
-  static const _key = 'orders_v1';
 
   final List<Order> _orders = [];
   String? _bannerMessage;
@@ -21,40 +20,21 @@ class OrderStore extends ChangeNotifier {
       _orders.where((o) => o.customerId == customerId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  List<Order> ordersForSeller({String query = '', OrderStatus? status}) {
-    final q = query.trim();
-    var list = List<Order>.from(_orders);
-    if (status != null) {
-      list = list.where((o) => o.status == status).toList();
-    }
-    if (q.isNotEmpty) {
-      list = list.where((o) {
-        final hay =
-            '${o.orderNumber} ${o.customerName ?? ''} ${o.customerNote ?? ''} ${o.status.sellerLabel}'
-                .toLowerCase();
-        return hay.contains(q.toLowerCase());
-      }).toList();
-    }
-    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return list;
-  }
+  List<Order> ordersForSeller() =>
+      List<Order>.from(_orders)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  Future<void> load() async {
-    final raw = LocalStorage.instance.getJson(_key);
-    _orders.clear();
-    if (raw is List) {
-      for (final e in raw) {
-        _orders.add(Order.fromJson(Map<String, dynamic>.from(e as Map)));
-      }
+  Future<void> loadLocal() async {
+    final loaded = await OrderLocalPersist.load();
+    if (loaded.isEmpty) return;
+    final byId = {for (final o in _orders) o.id: o};
+    for (final o in loaded) {
+      byId.putIfAbsent(o.id, () => o);
     }
+    _orders
+      ..clear()
+      ..addAll(byId.values);
+    _orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     notifyListeners();
-  }
-
-  Future<void> _persist() async {
-    await LocalStorage.instance.setJson(
-      _key,
-      _orders.map((e) => e.toJson()).toList(),
-    );
   }
 
   void clearBanner() {
@@ -69,8 +49,20 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _notify(String title, String body, {String? orderId}) async {
     _showBanner(body);
-    await NotificationService.instance
-        .show(title: title, body: body, orderId: orderId);
+    await NotificationInbox.instance.add(title: title, body: body, orderId: orderId);
+    try {
+      await NotificationService.instance.show(
+        title: title,
+        body: body,
+        orderId: orderId,
+      );
+    } catch (e, st) {
+      debugPrint('Notification show failed: $e\n$st');
+    }
+  }
+
+  Future<void> _persist(Order order) async {
+    await OrderLocalPersist.save(_orders);
   }
 
   String _nextOrderNumber() {
@@ -81,20 +73,21 @@ class OrderStore extends ChangeNotifier {
   Order createOrderFromCart({
     required String customerId,
     required String customerName,
-    required List<CartItem> cartItems,
+    String? customerPhone,
+    String? customerCompany,
+    required List<CartLine> cartItems,
     String? customerNote,
     DeliveryType deliveryType = DeliveryType.delivery,
     String? deliveryAddressText,
   }) {
     final items = <OrderItem>[];
-    for (final c in cartItems) {
-      items.add(orderItemFromProduct(c.product, quantity: c.quantity));
+    for (final line in cartItems) {
+      final base = orderItemFromProduct(line.product, quantity: line.quantity);
+      items.add(base.copyWith(customerRequestedAt: line.customerRequestedAt));
     }
-
-    double estimated = 0;
-    for (final c in cartItems) {
-      estimated += c.product.price * c.quantity;
-    }
+    final estimated = cartItems.fold<double>(
+      0, (sum, line) => sum + line.product.price * line.quantity,
+    );
 
     final note = customerNote?.trim();
     final order = Order(
@@ -102,14 +95,15 @@ class OrderStore extends ChangeNotifier {
       orderNumber: _nextOrderNumber(),
       customerId: customerId,
       customerName: customerName,
+      customerPhone: customerPhone,
+      customerCompany: customerCompany,
       status: OrderStatus.pendingPrice,
       items: items,
-      estimatedTotal: estimated > 0 ? estimated : null,
+      estimatedTotal: estimated,
       customerNote: (note == null || note.isEmpty) ? null : note,
       createdAt: DateTime.now(),
       deliveryType: deliveryType,
-      deliveryAddressText:
-          deliveryType == DeliveryType.pickup ? null : deliveryAddressText,
+      deliveryAddressText: deliveryAddressText,
     );
     _orders.insert(0, order);
     _notify(
@@ -118,15 +112,31 @@ class OrderStore extends ChangeNotifier {
       orderId: order.id,
     );
     notifyListeners();
-    _persist();
+    _persist(order);
     return order;
+  }
+
+  Order? sellerEditPendingOrder({
+    required String orderId,
+    required List<OrderItem> items,
+  }) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0 || items.isEmpty) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.pendingPrice) return null;
+
+    final updated = current.copyWith(items: List<OrderItem>.unmodifiable(items), clearEstimatedTotal: true);
+    _orders[index] = updated;
+    _showBanner('جزئیات سفارش ${updated.orderNumber} ویرایش شد.');
+    _persist(updated);
+    notifyListeners();
+    return updated;
   }
 
   Order? sellerQuote({
     required String orderId,
     required List<OrderItem> pricedItems,
     String? sellerNote,
-    String? internalSellerNote,
     String? sellerId,
   }) {
     final index = _orders.indexWhere((o) => o.id == orderId);
@@ -136,6 +146,7 @@ class OrderStore extends ChangeNotifier {
 
     double total = 0;
     for (final item in pricedItems) {
+      if (item.supplyMode == ItemSupplyMode.unavailable) continue;
       total += (item.unitPrice ?? 0) * item.quantity;
     }
 
@@ -144,7 +155,6 @@ class OrderStore extends ChangeNotifier {
       items: pricedItems,
       quotedTotal: total,
       sellerNote: sellerNote,
-      internalSellerNote: internalSellerNote,
       quotedAt: DateTime.now(),
       sellerId: sellerId,
     );
@@ -155,24 +165,8 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
     );
     notifyListeners();
-    _persist();
+    _persist(updated);
     return updated;
-  }
-
-  Order? setInternalNote(String orderId, String? note) {
-    final index = _orders.indexWhere((o) => o.id == orderId);
-    if (index < 0) return null;
-    final n = note?.trim();
-    if (n == null || n.isEmpty) {
-      _orders[index] =
-          _orders[index].copyWith(clearInternalSellerNote: true);
-    } else {
-      _orders[index] =
-          _orders[index].copyWith(internalSellerNote: n);
-    }
-    notifyListeners();
-    _persist();
-    return _orders[index];
   }
 
   Order? customerConfirm({required String orderId, String? customerNote}) {
@@ -203,24 +197,36 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
     );
     notifyListeners();
-    _persist();
+    _persist(updated);
     return updated;
   }
 
-  Order? customerCancel(String orderId) {
+  Order? updateItemStatus({
+    required String orderId,
+    required String itemId,
+    required OrderItemStatus status,
+  }) {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
     final current = _orders[index];
-    if (!current.status.customerCanCancel) return null;
-    final updated = current.copyWith(status: OrderStatus.cancelled);
+    final itemIndex = current.items.indexWhere((item) => item.id == itemId);
+    if (itemIndex < 0) return null;
+    final updatedItems = List<OrderItem>.from(current.items);
+    updatedItems[itemIndex] = updatedItems[itemIndex].copyWith(status: status);
+    final allCompleted = updatedItems.isNotEmpty &&
+        updatedItems.every((item) => item.status == OrderItemStatus.completed);
+    final updated = current.copyWith(
+      items: updatedItems,
+      status: allCompleted ? OrderStatus.delivered : current.status,
+    );
     _orders[index] = updated;
     _notify(
-      'لغو سفارش',
-      'سفارش ${updated.orderNumber} توسط مشتری لغو شد.',
-      orderId: orderId,
+      'تغییر وضعیت سفارش',
+      '${updated.orderNumber}: وضعیت «${updatedItems[itemIndex].productName}» به‌روزرسانی شد — ${updated.status.sellerLabel}',
+      orderId: updated.id,
     );
     notifyListeners();
-    _persist();
+    _persist(updated);
     return updated;
   }
 
@@ -235,7 +241,7 @@ class OrderStore extends ChangeNotifier {
       orderId: orderId,
     );
     notifyListeners();
-    _persist();
+    _persist(updated);
     return updated;
   }
 

@@ -48,3 +48,7 @@ flutter run
 1. برو به تب **Actions** مخزن
 2. workflow به نام **Flutter CI** را انتخاب کن
 3. روی **Run workflow** کلیک کن
+
+## Development storage
+
+The current test build uses local device storage only. Supabase integration and its setup files have been removed from this branch. Address and notification data are also persisted locally for the current test phase.

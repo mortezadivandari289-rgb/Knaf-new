@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../services/order_store.dart';
-import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
-import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatelessWidget {
-  const OrdersScreen({super.key});
+  final String customerId;
+
+  const OrdersScreen({super.key, this.customerId = 'customer_demo'});
 
   String _formatPrice(double? price) {
     if (price == null) return '—';
-    final str = price.toStringAsFixed(0);
+    final value = price.toStringAsFixed(0);
     final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(str[i]);
+    for (var i = 0; i < value.length; i++) {
+      if (i > 0 && (value.length - i) % 3 == 0) buffer.write(',');
+      buffer.write(value[i]);
     }
     return '${buffer.toString()} تومان';
   }
@@ -39,113 +39,254 @@ class OrdersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final customerId = Session.instance.userId;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('سفارش‌های من')),
       body: AnimatedBuilder(
         animation: OrderStore.instance,
         builder: (context, _) {
-          final orders = OrderStore.instance.ordersForCustomer(customerId);
+          final orders = OrderStore.instance
+              .ordersForCustomer(customerId)
+              .where((order) =>
+                  order.status == OrderStatus.confirmed ||
+                  order.status == OrderStatus.preparing ||
+                  order.status == OrderStatus.ready ||
+                  order.status == OrderStatus.delivered)
+              .toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
           if (orders.isEmpty) {
             return const Center(child: Text('هنوز سفارشی ندارید'));
           }
+
           return ListView.builder(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
             itemCount: orders.length,
             itemBuilder: (context, index) {
               final order = orders[index];
+              final statusColor = _statusColor(order.status);
               return Card(
-                child: InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => OrderDetailScreen(orderId: order.id),
+                clipBehavior: Clip.antiAlias,
+                child: Theme(
+                  data: Theme.of(context).copyWith(
+                    dividerColor: Colors.transparent,
+                    splashColor: AppColors.primary.withOpacity(.08),
+                    highlightColor: AppColors.primary.withOpacity(.04),
+                  ),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                    leading: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(.12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary),
+                    ),
+                    title: Text(
+                      'فاکتور شماره ${order.orderNumber}',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        '${formatJalaliDate(order.createdAt)}  •  ${order.totalQuantity} عدد کالا',
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ),
+                    ),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(order.orderNumber,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 16)),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _statusColor(order.status).withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                order.status.label,
-                                style: TextStyle(
-                                  color: _statusColor(order.status),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        ...order.items.map((item) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Text(
-                              '${item.productName} × ${item.quantity}'
-                              '${item.unitPrice != null ? ' · ${_formatPrice(item.lineTotal)}' : ''}'
-                              '${item.readyAt != null ? '\n  آماده‌سازی: ${formatJalaliDateTime(item.readyAt!)}' : ''}',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          );
-                        }),
-                        if (order.customerNote != null &&
-                            order.customerNote!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            'یادداشت شما: ${order.customerNote}',
-                            style: TextStyle(fontSize: 12, color: AppColors.grey),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: statusColor.withOpacity(.14),
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                        ],
-                        const SizedBox(height: 6),
-                        Text(
-                          'جمع: ${_formatPrice(order.quotedTotal ?? order.estimatedTotal)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryDark,
+                          child: Text(
+                            order.status.label,
+                            style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.w700),
                           ),
                         ),
-                        if (order.status == OrderStatus.priced) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        OrderDetailScreen(orderId: order.id),
-                                  ),
-                                );
-                              },
-                              child: const Text('مشاهده و تأیید نهایی'),
-                            ),
-                          ),
-                        ],
+                        const SizedBox(height: 3),
+                        const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
                       ],
                     ),
+                    children: [
+                      _InvoiceView(
+                        order: order,
+                        formatPrice: _formatPrice,
+                      ),
+                    ],
                   ),
                 ),
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class _InvoiceView extends StatelessWidget {
+  final Order order;
+  final String Function(double?) formatPrice;
+
+  const _InvoiceView({required this.order, required this.formatPrice});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = order.quotedTotal ?? order.estimatedTotal;
+    const ink = Color(0xFF173047);
+    const muted = Color(0xFF63798A);
+    const line = Color(0xFFDCE5EA);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD8E5EC)),
+      ),
+      child: DefaultTextStyle(
+        style: const TextStyle(color: ink, fontSize: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryDark,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ایران‌سقف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: ink)),
+                      Text('صورتحساب سفارش', style: TextStyle(fontSize: 10, color: muted)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.verified_rounded, color: Color(0xFF159A83), size: 25),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(color: line, height: 1),
+            const SizedBox(height: 10),
+            _InvoiceInfoRow(label: 'شماره فاکتور', value: order.orderNumber),
+            _InvoiceInfoRow(label: 'تاریخ ثبت', value: formatJalaliDate(order.createdAt)),
+            if ((order.customerName ?? '').isNotEmpty)
+              _InvoiceInfoRow(label: 'نام مشتری', value: order.customerName!),
+            if ((order.customerPhone ?? '').isNotEmpty)
+              _InvoiceInfoRow(label: 'شماره تماس', value: order.customerPhone!),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF1F5),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: const Row(
+                children: [
+                  Expanded(flex: 5, child: Text('شرح کالا', style: TextStyle(fontWeight: FontWeight.w800, color: ink))),
+                  Expanded(flex: 2, child: Text('تعداد', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: ink))),
+                  Expanded(flex: 3, child: Text('مبلغ', textAlign: TextAlign.end, style: TextStyle(fontWeight: FontWeight.w800, color: ink))),
+                ],
+              ),
+            ),
+            ...order.items.map((item) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              child: Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 5, child: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w700, color: ink))),
+                      Expanded(flex: 2, child: Text(item.quantity.toString(), textAlign: TextAlign.center, style: const TextStyle(color: ink))),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          item.supplyMode == ItemSupplyMode.unavailable ? 'ناموجود' : formatPrice(item.lineTotal),
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: ink),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (item.readyAt != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('زمان آماده‌سازی: ${formatJalaliDateTime(item.readyAt!)}',
+                            style: const TextStyle(fontSize: 10, color: muted)),
+                      ),
+                    ),
+                  const Divider(color: line, height: 15),
+                ],
+              ),
+            )),
+            if ((order.sellerNote ?? '').isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text('توضیحات فروشنده: ${order.sellerNote}', style: const TextStyle(fontSize: 11, color: muted)),
+            ],
+            if ((order.customerNote ?? '').isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text('یادداشت مشتری: ${order.customerNote}', style: const TextStyle(fontSize: 11, color: muted)),
+            ],
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2F4F2),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: const Color(0xFFB8E3DD)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('مبلغ قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w900, color: ink)),
+                  Text(formatPrice(total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F73))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 9),
+            const Center(
+              child: Text('با سپاس از اعتماد شما', style: TextStyle(fontSize: 10, color: muted)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InvoiceInfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InvoiceInfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(width: 86, child: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF63798A)))),
+          Expanded(child: Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF173047)))),
+        ],
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../screens/home_screen.dart';
 import '../screens/seller/seller_home_screen.dart';
 import '../screens/seller/seller_pricing_screen.dart';
 import '../services/session.dart';
+import '../utils/phone_format.dart';
 import '../services/order_store.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -68,15 +69,19 @@ void _openForRole(String orderId) {
   }
 }
 
-Future<void> goHomeAfterLogin({
+void goHomeAfterLogin({
   required bool asSeller,
-  String? name,
-  String? phone,
-}) async {
-  await Session.instance.setLoggedIn(
+  String phone = '',
+  String displayName = '',
+  String companyName = '',
+}) {
+  // ignore: discarded_futures
+  final normalizedPhone = phone.trim().isEmpty ? phone : PhoneFormat.normalize(phone);
+  Session.instance.setLoggedIn(
     asSeller: asSeller,
-    name: name,
-    phoneNumber: phone,
+    phone: normalizedPhone,
+    displayName: displayName,
+    companyName: companyName,
   );
   final nav = appNavigatorKey.currentState;
   if (nav == null) return;

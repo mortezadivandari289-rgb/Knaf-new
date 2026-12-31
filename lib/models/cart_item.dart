@@ -7,12 +7,12 @@ class CartItem {
   const CartItem({required this.product, this.quantity = 1});
 
   CartItem copyWith({Product? product, int? quantity}) => CartItem(
-        product: product ?? this.product,
-        quantity: quantity ?? this.quantity,
-      );
+    product: product ?? this.product,
+    quantity: quantity ?? this.quantity,
+  );
 
   Map<String, dynamic> toJson() => {
-        'productId': product.id,
-        'quantity': quantity,
-      };
+    'productId': product.id,
+    'quantity': quantity,
+  };
 }
