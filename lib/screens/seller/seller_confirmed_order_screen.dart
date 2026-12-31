@@ -81,6 +81,11 @@ class _SellerConfirmedOrderScreenState extends State<SellerConfirmedOrderScreen>
   }
 
   Future<void> _saveOrderDetails(Order order) async {
+    final send = await AppDialogs.confirm(context,
+      title: 'اطلاع‌رسانی به مشتری',
+      message: 'تاریخ و یادداشت جدید برای مشتری ثبت می‌شود و اعلان دریافت می‌کند. ادامه می‌دهید؟',
+      confirmText: 'تأیید و ارسال');
+    if (!send || !mounted) return;
     final readyAt = DateTime(_orderDate.year, _orderDate.month, _orderDate.day, _orderTime.hour, _orderTime.minute);
     final updated = OrderStore.instance.sellerUpdateConfirmedOrder(
       orderId: order.id,
@@ -135,13 +140,18 @@ class _SellerConfirmedOrderScreenState extends State<SellerConfirmedOrderScreen>
                                   child: Text(candidate.sellerLabel),
                                 ))
                             .toList(),
-                        onChanged: (next) {
+                        onChanged: (next) async {
                           if (next == null || next == order.status) return;
+                          final send = await AppDialogs.confirm(context,
+                            title: 'ارسال تغییر وضعیت به مشتری',
+                            message: 'وضعیت سفارش به «${next.sellerLabel}» تغییر می‌کند و اعلان آن برای مشتری ثبت می‌شود. ادامه می‌دهید؟',
+                            confirmText: 'تأیید و اطلاع‌رسانی');
+                          if (!send || !mounted) return;
                           final updated = OrderStore.instance.updateStatus(order.id, next);
                           if (updated == null) {
                             AppDialogs.error(context, 'تغییر وضعیت مجاز نیست؛ مراحل سفارش باید به‌ترتیب طی شوند.');
                           } else {
-                            AppDialogs.success(context, 'وضعیت سفارش به «${next.sellerLabel}» تغییر کرد.');
+                            AppDialogs.success(context, 'وضعیت تغییر کرد و اعلان مشتری ثبت شد.');
                           }
                         },
                       ),
@@ -270,6 +280,11 @@ class _SellerOrderItemEditorState extends State<_SellerOrderItemEditor> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تاریخ تأمین این قلم را مشخص کنید.')));
       return;
     }
+    final send = await AppDialogs.confirm(context,
+      title: 'ارسال تغییرات این کالا',
+      message: 'قیمت، وضعیت تأمین، زمان‌بندی یا وضعیت این قلم برای مشتری به‌روزرسانی می‌شود و اعلان ثبت خواهد شد. ادامه می‌دهید؟',
+      confirmText: 'تأیید و ارسال');
+    if (!send || !mounted) return;
     setState(() => _saving = true);
     final updated = widget.item.copyWith(
       unitPrice: price,
