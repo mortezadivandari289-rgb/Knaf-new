@@ -1,4 +1,5 @@
 import 'product.dart';
+import 'address.dart';
 
 enum OrderItemStatus { pending, preparing, ready, completed }
 
@@ -197,6 +198,8 @@ class Order {
   final DateTime? customerConfirmedAt;
   final String? customerNote;
   final DateTime createdAt;
+  final DeliveryType deliveryType;
+  final String? deliveryAddressText;
 
   const Order({
     required this.id,
@@ -215,6 +218,8 @@ class Order {
     this.customerConfirmedAt,
     this.customerNote,
     required this.createdAt,
+    this.deliveryType = DeliveryType.delivery,
+    this.deliveryAddressText,
   });
 
   int get totalQuantity => items.fold(0, (sum, item) => sum + item.quantity);
@@ -241,6 +246,8 @@ class Order {
     DateTime? customerConfirmedAt,
     String? customerNote,
     String? sellerId,
+    DeliveryType? deliveryType,
+    String? deliveryAddressText,
   }) {
     return Order(
       id: id,
@@ -259,6 +266,8 @@ class Order {
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
       customerNote: customerNote ?? this.customerNote,
       createdAt: createdAt,
+      deliveryType: deliveryType ?? this.deliveryType,
+      deliveryAddressText: deliveryAddressText ?? this.deliveryAddressText,
     );
   }
 
@@ -279,6 +288,8 @@ class Order {
         'customerConfirmedAt': customerConfirmedAt?.toIso8601String(),
         'customerNote': customerNote,
         'createdAt': createdAt.toIso8601String(),
+        'deliveryType': deliveryType.code,
+        'deliveryAddressText': deliveryAddressText,
       };
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -306,6 +317,8 @@ class Order {
           : null,
       customerNote: json['customerNote'] as String?,
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      deliveryType: deliveryTypeFromCode(json['deliveryType'] as String?),
+      deliveryAddressText: json['deliveryAddressText'] as String?,
     );
   }
 }
