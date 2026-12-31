@@ -151,7 +151,7 @@ class _InvoiceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = order.quotedTotal ?? order.estimatedTotal;
+    final total = order.quotedTotal;
     const ink = Color(0xFF173047);
     const muted = Color(0xFF63798A);
     const line = Color(0xFFDCE5EA);
@@ -257,22 +257,24 @@ class _InvoiceView extends StatelessWidget {
               Text('یادداشت مشتری: ${order.customerNote}', style: const TextStyle(fontSize: 11, color: muted)),
             ],
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2F4F2),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: const Color(0xFFB8E3DD)),
+            if (total != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2F4F2),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: const Color(0xFFB8E3DD)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('مبلغ قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w900, color: ink)),
+                    Text(formatPrice(total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F73))),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('مبلغ قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w900, color: ink)),
-                  Text(formatPrice(total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F73))),
-                ],
-              ),
-            ),
-            const SizedBox(height: 9),
+              const SizedBox(height: 9),
+            ],
             const Center(
               child: Text('با سپاس از اعتماد شما', style: TextStyle(fontSize: 10, color: muted)),
             ),
