@@ -23,7 +23,13 @@ class AddressesScreen extends StatelessWidget {
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+          ElevatedButton(onPressed: () {
+            if (title.text.trim().isEmpty || addr.text.trim().isEmpty) {
+              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('عنوان و آدرس کامل الزامی است.')));
+              return;
+            }
+            Navigator.pop(ctx, true);
+          }, child: const Text('ذخیره')),
         ],
       )),
     );
