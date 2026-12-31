@@ -5,6 +5,7 @@ import '../models/cart_line.dart';
 import '../models/order.dart';
 import '../services/product_store.dart';
 import '../services/order_store.dart';
+import '../services/notification_inbox.dart';
 import '../services/session.dart';
 import '../utils/jalali_format.dart';
 import 'cart_screen.dart';
@@ -146,7 +147,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return ExitConfirmationScope(
       child: Scaffold(
         body: pages[_currentIndex],
-        bottomNavigationBar: _buildCustomerNavBar(),
+        bottomNavigationBar: AnimatedBuilder(
+          animation: NotificationInbox.instance,
+          builder: (context, _) => _buildCustomerNavBar(),
+        ),
       ),
     );
   }
@@ -170,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           textDirection: TextDirection.rtl,
           children: [
-            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش'),
+            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش', badge: NotificationInbox.instance.unreadCount),
             _navItem(1, Icons.shopping_cart_rounded, 'سبد خرید', badge: quantity),
             Expanded(
               child: GestureDetector(
@@ -210,7 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            _navItem(3, Icons.receipt_long_rounded, 'سفارش‌های من'),
+            _navItem(3, Icons.receipt_long_rounded, 'سفارش‌های من', badge: NotificationInbox.instance.unreadCount),
             _navItem(4, Icons.account_circle_rounded, 'پروفایل'),
           ],
         ),
