@@ -3,6 +3,34 @@ import 'address.dart';
 
 enum OrderItemStatus { pending, preparing, ready, completed }
 
+extension OrderItemStatusWorkflowX on OrderItemStatus {
+  String get label {
+    switch (this) {
+      case OrderItemStatus.pending:
+        return 'در انتظار آماده‌سازی';
+      case OrderItemStatus.preparing:
+        return 'در حال آماده‌سازی';
+      case OrderItemStatus.ready:
+        return 'آماده شده';
+      case OrderItemStatus.completed:
+        return 'تحویل شده';
+    }
+  }
+
+  bool canAdvanceTo(OrderItemStatus next) {
+    switch (this) {
+      case OrderItemStatus.pending:
+        return next == OrderItemStatus.preparing;
+      case OrderItemStatus.preparing:
+        return next == OrderItemStatus.ready;
+      case OrderItemStatus.ready:
+        return next == OrderItemStatus.completed;
+      case OrderItemStatus.completed:
+        return false;
+    }
+  }
+}
+
 /// وضعیت تأمین قلم از نظر فروشنده هنگام قیمت‌گذاری
 enum ItemSupplyMode {
   available,
@@ -45,6 +73,23 @@ enum OrderStatus {
 }
 
 extension OrderStatusX on OrderStatus {
+  /// Only the seller's next sequential fulfillment step is allowed.
+  bool canAdvanceTo(OrderStatus next) {
+    switch (this) {
+      case OrderStatus.confirmed:
+        return next == OrderStatus.preparing;
+      case OrderStatus.preparing:
+        return next == OrderStatus.ready;
+      case OrderStatus.ready:
+        return next == OrderStatus.delivered;
+      case OrderStatus.pendingPrice:
+      case OrderStatus.priced:
+      case OrderStatus.delivered:
+      case OrderStatus.cancelled:
+        return false;
+    }
+  }
+
   String get label {
     switch (this) {
       case OrderStatus.pendingPrice:
