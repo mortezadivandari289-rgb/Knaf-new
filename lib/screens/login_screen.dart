@@ -170,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      labelStyle: const TextStyle(color: Color(0xFF607887), fontSize: 13),
+      labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF607887), fontSize: 13),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
         borderSide: const BorderSide(color: Color(0xFF172B3A)),
