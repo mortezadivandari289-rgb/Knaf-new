@@ -470,8 +470,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: const Color(0xFFFFFFFF),
-          labelStyle: const TextStyle(color: Color(0xFF788794)),
-          hintStyle: const TextStyle(color: Color(0xFF788794)),
+          labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF788794)),
+          hintStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF788794)),
           prefixIconColor: const Color(0xFF159B68),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -489,7 +489,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
         chipTheme: Theme.of(context).chipTheme.copyWith(
           backgroundColor: const Color(0xFFFFFFFF),
           selectedColor: const Color(0xFFE5F5F0),
-          labelStyle: const TextStyle(color: Color(0xFF172B3A)),
+          labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF172B3A)),
           side: const BorderSide(color: Color(0xFFE7EBEF)),
         ),
       ),
