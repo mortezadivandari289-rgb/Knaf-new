@@ -132,7 +132,7 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
         chipTheme: Theme.of(context).chipTheme.copyWith(
           backgroundColor: const Color(0xFFFFFFFF),
           selectedColor: const Color(0xFFE5F5F0),
-          labelStyle: const TextStyle(color: Color(0xFF172B3A)),
+          labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF172B3A)),
           side: const BorderSide(color: Color(0xFFE7EBEF)),
         ),
       ),
