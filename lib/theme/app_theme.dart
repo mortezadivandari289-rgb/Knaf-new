@@ -37,26 +37,27 @@ class AppTheme {
       error: AppColors.error,
       onError: Colors.white,
     );
-    final textTheme = base.textTheme.apply(
+    final appliedTextTheme = base.textTheme.apply(
       fontFamily: fontFamily,
       bodyColor: AppColors.textPrimary,
       displayColor: AppColors.textPrimary,
-    ).copyWith(
-      displayLarge: textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.35, height: 1.25),
-      displayMedium: textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.3, height: 1.3),
-      displaySmall: textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.2, height: 1.35),
-      headlineLarge: textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
-      headlineMedium: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
-      headlineSmall: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
-      titleLarge: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
-      titleMedium: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.45),
-      titleSmall: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.45),
-      bodyLarge: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400, height: 1.7),
-      bodyMedium: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w400, height: 1.65),
-      bodySmall: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w400, height: 1.55),
-      labelLarge: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-      labelMedium: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500),
-      labelSmall: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500),
+    );
+    final textTheme = appliedTextTheme.copyWith(
+      displayLarge: appliedTextTheme.displayLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.35, height: 1.25),
+      displayMedium: appliedTextTheme.displayMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.3, height: 1.3),
+      displaySmall: appliedTextTheme.displaySmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.2, height: 1.35),
+      headlineLarge: appliedTextTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
+      headlineMedium: appliedTextTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+      headlineSmall: appliedTextTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+      titleLarge: appliedTextTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+      titleMedium: appliedTextTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.45),
+      titleSmall: appliedTextTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.45),
+      bodyLarge: appliedTextTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400, height: 1.7),
+      bodyMedium: appliedTextTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w400, height: 1.65),
+      bodySmall: appliedTextTheme.bodySmall?.copyWith(fontWeight: FontWeight.w400, height: 1.55),
+      labelLarge: appliedTextTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      labelMedium: appliedTextTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500),
+      labelSmall: appliedTextTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500),
     );
 
     return base.copyWith(
