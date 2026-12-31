@@ -60,7 +60,6 @@ class AppTheme {
     );
 
     return base.copyWith(
-      fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       canvasColor: AppColors.surface,
