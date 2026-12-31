@@ -315,7 +315,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(19),
                             onTap: () {
-                              if (order.status == OrderStatus.pendingPrice) {
+                              if (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced) {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(builder: (_) => SellerPricingScreen(orderId: order.id)),
                                 );
