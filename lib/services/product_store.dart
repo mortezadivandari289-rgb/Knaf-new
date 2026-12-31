@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
 import '../data/raw_catalog_all.dart';
-import 'product_repository.dart';
 
 class ProductStore extends ChangeNotifier {
   ProductStore._() {
@@ -24,7 +23,6 @@ class ProductStore extends ChangeNotifier {
     _load();
     await _loadLocal();
     await _migrateLegacyCategories();
-    await _loadCloud();
     await _migrateLegacyCategories();
   }
 
@@ -113,32 +111,6 @@ class ProductStore extends ChangeNotifier {
     ];
   }
 
-  Future<void> _loadCloud() async {
-    final remote = await ProductRepository.instance.fetchAll();
-    if (remote.isEmpty) return;
-    final byId = {for (final p in remote) p.id: p};
-    _products = [
-      for (final local in _products)
-        if (byId.containsKey(local.id))
-          local.copyWith(
-            name: byId[local.id]!.name,
-            code: byId[local.id]!.code,
-            category: byId[local.id]!.category,
-            subCategory: byId[local.id]!.subCategory,
-            unit: byId[local.id]!.unit,
-            isAvailable: byId[local.id]!.isAvailable,
-            imageUrl: byId[local.id]!.imageUrl,
-            price: byId[local.id]!.price,
-          )
-        else
-          local,
-      for (final p in remote)
-        if (!_products.any((local) => local.id == p.id)) p,
-    ];
-    await _saveLocal();
-    notifyListeners();
-  }
-
   Future<void> _migrateLegacyCategories() async {
     var changed = false;
 
@@ -162,17 +134,9 @@ class ProductStore extends ChangeNotifier {
     await _saveLocal();
     notifyListeners();
 
-    if (ProductRepository.instance.enabled) {
-      for (final product in _products.where(
-        (p) => p.name.trim() == 'قیچی نووا',
-      )) {
-        await ProductRepository.instance.upsert(product);
-      }
-    }
   }
 
   List<Product> get products => List.unmodifiable(_products);
-  bool get isCloudEnabled => ProductRepository.instance.enabled;
 
   List<String> get mainCategories {
     final set = <String>{..._extraCategories, for (final p in _products) p.category};
@@ -220,9 +184,6 @@ class ProductStore extends ChangeNotifier {
     }
     await _saveLocal();
     notifyListeners();
-    if (ProductRepository.instance.enabled) {
-      await ProductRepository.instance.upsert(product);
-    }
   }
 
   Future<void> deleteProduct(String id) async {
@@ -260,9 +221,6 @@ class ProductStore extends ChangeNotifier {
 
   Future<void> removeProduct(String id) async {
     await deleteProduct(id);
-    if (ProductRepository.instance.enabled) {
-      await ProductRepository.instance.delete(id);
-    }
   }
 
   Future<void> renameCategory(String oldName, String newName) async {
@@ -291,11 +249,6 @@ class ProductStore extends ChangeNotifier {
 
     await _saveLocal();
     notifyListeners();
-    if (ProductRepository.instance.enabled) {
-      for (final product in _products.where((p) => p.category == newValue)) {
-        await ProductRepository.instance.upsert(product);
-      }
-    }
   }
 
   Future<void> removeCategory(String name) async {
@@ -315,11 +268,6 @@ class ProductStore extends ChangeNotifier {
 
     await _saveLocal();
     notifyListeners();
-    if (ProductRepository.instance.enabled) {
-      for (final product in _products.where((p) => p.category == 'سایر')) {
-        await ProductRepository.instance.upsert(product);
-      }
-    }
   }
 
   Future<void> renameSubCategory(
@@ -351,13 +299,6 @@ class ProductStore extends ChangeNotifier {
 
     await _saveLocal();
     notifyListeners();
-    if (ProductRepository.instance.enabled) {
-      for (final product in _products.where(
-        (p) => p.category == main && p.subCategory == newValue,
-      )) {
-        await ProductRepository.instance.upsert(product);
-      }
-    }
   }
 
   Future<void> removeSubCategory(String mainCategory, String subCategory) async {
@@ -375,12 +316,5 @@ class ProductStore extends ChangeNotifier {
 
     await _saveLocal();
     notifyListeners();
-    if (ProductRepository.instance.enabled) {
-      for (final product in _products.where(
-        (p) => p.category == main && p.subCategory == 'عمومی',
-      )) {
-        await ProductRepository.instance.upsert(product);
-      }
-    }
   }
 }

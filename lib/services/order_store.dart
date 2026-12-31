@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import '../models/order.dart';
 import '../models/cart_line.dart';
 import 'notification_service.dart';
-import 'order_repository.dart';
 import 'order_local_persist.dart';
 
 class OrderStore extends ChangeNotifier {
@@ -14,7 +13,6 @@ class OrderStore extends ChangeNotifier {
 
   List<Order> get orders => List.unmodifiable(_orders);
   String? get bannerMessage => _bannerMessage;
-  bool get isCloudEnabled => OrderRepository.instance.enabled;
 
   List<Order> ordersForCustomer(String customerId) =>
       _orders.where((o) => o.customerId == customerId).toList()
@@ -62,8 +60,6 @@ class OrderStore extends ChangeNotifier {
 
   Future<void> _persist(Order order) async {
     await OrderLocalPersist.save(_orders);
-    if (!OrderRepository.instance.enabled) return;
-    await OrderRepository.instance.upsertOrder(order);
   }
 
   String _nextOrderNumber() {
