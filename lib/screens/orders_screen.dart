@@ -155,7 +155,7 @@ class _InvoiceView extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFD8E5EC)),
       ),
-      child: DefaultTextStyle(
+      child: DefaultTextStyle.merge(
         style: const TextStyle(color: ink, fontSize: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
