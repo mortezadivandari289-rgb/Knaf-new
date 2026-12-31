@@ -243,10 +243,11 @@ class OrderStore extends ChangeNotifier {
         current.status != OrderStatus.preparing &&
         current.status != OrderStatus.ready) return null;
     final itemIndex = current.items.indexWhere((item) => item.id == updatedItem.id);
-    if (itemIndex < 0 || updatedItem.quantity < 1) return null;
+    if (itemIndex < 0) return null;
 
     final updatedItems = List<OrderItem>.from(current.items);
-    updatedItems[itemIndex] = updatedItem;
+    // Quantity is customer-owned: never accept a seller-side quantity change.
+    updatedItems[itemIndex] = updatedItem.copyWith(quantity: current.items[itemIndex].quantity);
     final total = updatedItems.fold<double>(0, (sum, item) {
       if (item.supplyMode == ItemSupplyMode.unavailable) return sum;
       return sum + (item.unitPrice ?? 0) * item.quantity;
@@ -264,6 +265,40 @@ class OrderStore extends ChangeNotifier {
     _persist(updated);
     return updated;
   }
+
+
+  /// Updates seller-level scheduling and note without changing customer quantities.
+  Order? sellerUpdateConfirmedOrder({
+    required String orderId,
+    required String sellerNote,
+    required DateTime defaultReadyAt,
+  }) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.confirmed &&
+        current.status != OrderStatus.preparing &&
+        current.status != OrderStatus.ready) return null;
+
+    final items = current.items.map((item) {
+      if (item.supplyMode != ItemSupplyMode.available) return item;
+      // Respect an individually selected delayed date; apply the order date
+      // to the standard available items, retaining any customer quantity/date.
+      return item.copyWith(readyAt: defaultReadyAt);
+    }).toList(growable: false);
+    final note = sellerNote.trim();
+    final updated = current.copyWith(
+      items: items,
+      sellerNote: note.isEmpty ? null : note,
+      clearSellerNote: note.isEmpty,
+    );
+    _orders[index] = updated;
+    _showBanner('زمان‌بندی و یادداشت سفارش ${updated.orderNumber} ذخیره شد.');
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
 
   Order? updateStatus(String orderId, OrderStatus status) {
     final index = _orders.indexWhere((o) => o.id == orderId);
