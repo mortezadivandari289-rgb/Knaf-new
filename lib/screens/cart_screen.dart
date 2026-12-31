@@ -3,6 +3,9 @@ import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../theme/app_theme.dart';
 import '../models/cart_line.dart';
 import '../models/order.dart';
+import '../models/address.dart';
+import '../services/address_store.dart';
+import 'addresses_screen.dart';
 import '../services/order_store.dart';
 import '../services/session.dart';
 import '../utils/jalali_format.dart';
@@ -51,6 +54,8 @@ Widget _cartProductFallback(String category) {
 }
 
 class _CartScreenState extends State<CartScreen> {
+  DeliveryType _deliveryType = DeliveryType.delivery;
+  String? _selectedAddressId;
   final _noteCtrl = TextEditingController();
 
   @override
@@ -90,6 +95,15 @@ class _CartScreenState extends State<CartScreen> {
 
   void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
+    final addresses = AddressStore.instance.addresses;
+    final selectedAddress = addresses.where((a) => a.id ==
+      (_selectedAddressId ?? AddressStore.instance.defaultAddress?.id)).firstOrNull;
+    if (_deliveryType == DeliveryType.delivery && selectedAddress == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('برای ارسال سفارش، ابتدا آدرس تحویل را انتخاب کنید.')),
+      );
+      return;
+    }
     final note = _noteCtrl.text.trim();
     final session = Session.instance;
     final order = OrderStore.instance.createOrderFromCart(
@@ -99,6 +113,8 @@ class _CartScreenState extends State<CartScreen> {
       customerCompany: session.companyName.isEmpty ? null : session.companyName,
       cartItems: List<CartLine>.from(widget.cartItems),
       customerNote: note.isEmpty ? null : note,
+      deliveryType: _deliveryType,
+      deliveryAddressText: selectedAddress?.fullAddress,
     );
     _noteCtrl.clear();
     widget.onOrderPlaced?.call();
@@ -316,6 +332,49 @@ class _CartScreenState extends State<CartScreen> {
                           top: false,
                           child: Column(
                             children: [
+                              DropdownButtonFormField<DeliveryType>(
+                                value: _deliveryType,
+                                decoration: const InputDecoration(
+                                  labelText: 'روش دریافت سفارش',
+                                  prefixIcon: Icon(Icons.local_shipping_outlined),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(value: DeliveryType.delivery, child: Text('ارسال به آدرس')),
+                                  DropdownMenuItem(value: DeliveryType.pickup, child: Text('تحویل حضوری')),
+                                ],
+                                onChanged: (value) => setState(() {
+                                  _deliveryType = value ?? DeliveryType.delivery;
+                                }),
+                              ),
+                              if (_deliveryType == DeliveryType.delivery) ...[
+                                const SizedBox(height: 8),
+                                if (AddressStore.instance.addresses.isEmpty)
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute(builder: (_) => const AddressesScreen()),
+                                      );
+                                      if (mounted) setState(() {});
+                                    },
+                                    icon: const Icon(Icons.add_location_alt_outlined),
+                                    label: const Text('افزودن آدرس تحویل'),
+                                  )
+                                else
+                                  DropdownButtonFormField<String>(
+                                    value: _selectedAddressId ?? AddressStore.instance.defaultAddress?.id,
+                                    decoration: const InputDecoration(
+                                      labelText: 'آدرس تحویل',
+                                      prefixIcon: Icon(Icons.location_on_outlined),
+                                    ),
+                                    items: AddressStore.instance.addresses.map((a) =>
+                                      DropdownMenuItem(value: a.id, child: Text(
+                                        '${a.title} — ${a.fullAddress}',
+                                        overflow: TextOverflow.ellipsis,
+                                      ))).toList(),
+                                    onChanged: (value) => setState(() => _selectedAddressId = value),
+                                  ),
+                              ],
+                              const SizedBox(height: 8),
                               TextField(
                                 controller: _noteCtrl,
                                 maxLines: 2,
