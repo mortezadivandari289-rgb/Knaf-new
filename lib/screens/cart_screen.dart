@@ -93,6 +93,44 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  Future<void> _addAddressInline() async {
+    final title = TextEditingController();
+    final fullAddress = TextEditingController();
+    final phone = TextEditingController();
+    var makeDefault = AddressStore.instance.addresses.isEmpty;
+    final created = await showDialog<DeliveryAddress>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setLocal) => AlertDialog(
+        title: const Text('افزودن آدرس جدید'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان آدرس *', hintText: 'مثلاً منزل یا محل کار')),
+          TextField(controller: fullAddress, maxLines: 3, decoration: const InputDecoration(labelText: 'آدرس کامل *')),
+          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تلفن (اختیاری)')),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('ثبت به‌عنوان آدرس پیش‌فرض'), value: makeDefault, onChanged: (v) => setLocal(() => makeDefault = v ?? false)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          ElevatedButton(onPressed: () {
+            if (title.text.trim().isEmpty || fullAddress.text.trim().isEmpty) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('عنوان و آدرس کامل الزامی است.')));
+              return;
+            }
+            Navigator.pop(dialogContext, DeliveryAddress(
+              id: 'addr_${DateTime.now().microsecondsSinceEpoch}', title: title.text.trim(),
+              fullAddress: fullAddress.text.trim(), phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
+              isDefault: makeDefault,
+            ));
+          }, child: const Text('ذخیره آدرس')),
+        ],
+      )),
+    );
+    title.dispose(); fullAddress.dispose(); phone.dispose();
+    if (created == null || !mounted) return;
+    await AddressStore.instance.add(created);
+    if (!mounted) return;
+    setState(() => _selectedAddressId = created.id);
+  }
+
   void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
     final addresses = AddressStore.instance.addresses;
@@ -121,6 +159,7 @@ class _CartScreenState extends State<CartScreen> {
       customerNote: note.isEmpty ? null : note,
       deliveryType: _deliveryType,
       deliveryAddressText: selectedAddress?.fullAddress,
+      deliveryAddressTitle: selectedAddress?.title,
     );
     _noteCtrl.clear();
     widget.onOrderPlaced?.call();
@@ -373,12 +412,14 @@ class _CartScreenState extends State<CartScreen> {
                                       prefixIcon: Icon(Icons.location_on_outlined),
                                     ),
                                     items: AddressStore.instance.addresses.map((a) =>
-                                      DropdownMenuItem(value: a.id, child: Text(
-                                        '${a.title} — ${a.fullAddress}',
-                                        overflow: TextOverflow.ellipsis,
-                                      ))).toList(),
+                                      DropdownMenuItem(value: a.id, child: Text(a.title, overflow: TextOverflow.ellipsis))).toList(),
                                     onChanged: (value) => setState(() => _selectedAddressId = value),
                                   ),
+                                TextButton.icon(
+                                  onPressed: _addAddressInline,
+                                  icon: const Icon(Icons.add_location_alt_outlined),
+                                  label: const Text('افزودن آدرس جدید'),
+                                ),
                               ],
                               const SizedBox(height: 8),
                               TextField(
