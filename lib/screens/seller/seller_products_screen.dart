@@ -427,9 +427,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
           if (mounted) {
             AppDialogs.success(
               context,
-              ProductStore.instance.isCloudEnabled
-                  ? 'اطلاعات و گروه‌بندی کالا ذخیره و همگام‌سازی شد.'
-                  : 'اطلاعات و گروه‌بندی کالا روی همین دستگاه ذخیره شد.',
+              'اطلاعات و گروه‌بندی کالا روی همین دستگاه ذخیره شد.',
             );
           }
         } catch (_) {
