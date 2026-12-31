@@ -9,6 +9,7 @@ class NotificationInbox extends ChangeNotifier {
   final List<AppNotification> _items = [];
   List<AppNotification> get items => List.unmodifiable(_items);
   int get unreadCount => _items.where((e) => !e.isRead).length;
+  List<AppNotification> itemsForRole(String role) => _items.where((e) => e.recipientRole == role || e.recipientRole == 'all').toList(growable: false);
   Future<void> load() async {
     final raw = LocalStorage.instance.getJson(_key);
     _items.clear();
@@ -22,10 +23,10 @@ class NotificationInbox extends ChangeNotifier {
   }
   Future<void> _persist() async => LocalStorage.instance.setJson(
     _key, _items.map((e) => e.toJson()).toList());
-  Future<void> add({required String title, required String body, String? orderId}) async {
+  Future<void> add({required String title, required String body, String? orderId, String recipientRole = 'all'}) async {
     _items.insert(0, AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}', title: title, body: body,
-      orderId: orderId, createdAt: DateTime.now()));
+      orderId: orderId, recipientRole: recipientRole, createdAt: DateTime.now()));
     if (_items.length > 100) _items.removeRange(100, _items.length);
     notifyListeners(); await _persist();
   }
@@ -34,8 +35,12 @@ class NotificationInbox extends ChangeNotifier {
     if (i < 0) return;
     _items[i] = _items[i].copyWith(isRead: true); notifyListeners(); await _persist();
   }
-  Future<void> markAllRead() async {
-    for (var i = 0; i < _items.length; i++) _items[i] = _items[i].copyWith(isRead: true);
+  Future<void> markAllRead({String? recipientRole}) async {
+    for (var i = 0; i < _items.length; i++) {
+      if (recipientRole == null || _items[i].recipientRole == recipientRole || _items[i].recipientRole == 'all') {
+        _items[i] = _items[i].copyWith(isRead: true);
+      }
+    }
     notifyListeners(); await _persist();
   }
 }
