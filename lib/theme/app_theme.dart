@@ -60,6 +60,7 @@ class AppTheme {
     );
 
     return base.copyWith(
+      fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       canvasColor: AppColors.surface,
@@ -205,7 +206,20 @@ class AppTheme {
         selectedItemColor: AppColors.primary,
         unselectedItemColor: AppColors.grey,
         type: BottomNavigationBarType.fixed,
+        selectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 11, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 10, fontWeight: FontWeight.w500),
         elevation: 8,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+        )),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelStyle: TextStyle(fontFamily: fontFamily, fontSize: 13, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w500),
       ),
       dividerColor: const Color(0xFFE8EDF1),
       visualDensity: VisualDensity.adaptivePlatformDensity,
