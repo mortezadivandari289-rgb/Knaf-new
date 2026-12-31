@@ -122,8 +122,8 @@ class _SplashContent extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text('I', style: TextStyle(fontSize: 86, height: .98, fontWeight: FontWeight.w900, color: Color(0xFF5AD6E8), letterSpacing: -3)),
-                                Text('S', style: TextStyle(fontSize: 86, height: .98, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -3)),
+                                Text('I', style: TextStyle(fontSize: 78, height: .98, fontWeight: FontWeight.w900, color: Color(0xFF5AD6E8), letterSpacing: -3)),
+                                Text('S', style: TextStyle(fontSize: 78, height: .98, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -3)),
                               ],
                             ),
                           ),
