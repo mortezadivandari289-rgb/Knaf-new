@@ -107,8 +107,8 @@ class OrderStore extends ChangeNotifier {
     );
     _orders.insert(0, order);
     _notify(
-      'سفارش جدید',
-      'سفارش ${order.orderNumber} ثبت شد. منتظر قیمت‌گذاری فروشنده.',
+      'سفارش جدید برای فروشنده',
+      'سفارش ${order.orderNumber} توسط مشتری ثبت شد و منتظر بررسی شماست.',
       orderId: order.id,
     );
     notifyListeners();
@@ -127,7 +127,7 @@ class OrderStore extends ChangeNotifier {
 
     final updated = current.copyWith(items: List<OrderItem>.unmodifiable(items), clearEstimatedTotal: true);
     _orders[index] = updated;
-    _showBanner('جزئیات سفارش ${updated.orderNumber} ویرایش شد.');
+    _notify('ویرایش سفارش', 'جزئیات سفارش ${updated.orderNumber} توسط فروشنده ویرایش شد.', orderId: updated.id);
     _persist(updated);
     notifyListeners();
     return updated;
@@ -192,8 +192,8 @@ class OrderStore extends ChangeNotifier {
     );
     _orders[index] = updated;
     _notify(
-      'تأیید نهایی',
-      'سفارش ${updated.orderNumber} توسط مشتری تأیید شد.',
+      'تأیید مشتری',
+      'مشتری سفارش ${updated.orderNumber} را تأیید کرد.',
       orderId: updated.id,
     );
     notifyListeners();
@@ -209,20 +209,23 @@ class OrderStore extends ChangeNotifier {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
     final current = _orders[index];
+    if (current.status != OrderStatus.confirmed &&
+        current.status != OrderStatus.preparing &&
+        current.status != OrderStatus.ready) return null;
     final itemIndex = current.items.indexWhere((item) => item.id == itemId);
     if (itemIndex < 0) return null;
+    final currentItem = current.items[itemIndex];
+    if (currentItem.status == status) return current;
+    if (!currentItem.status.canAdvanceTo(status)) return null;
     final updatedItems = List<OrderItem>.from(current.items);
-    updatedItems[itemIndex] = updatedItems[itemIndex].copyWith(status: status);
-    final allCompleted = updatedItems.isNotEmpty &&
-        updatedItems.every((item) => item.status == OrderItemStatus.completed);
-    final updated = current.copyWith(
-      items: updatedItems,
-      status: allCompleted ? OrderStatus.delivered : current.status,
-    );
+    updatedItems[itemIndex] = currentItem.copyWith(status: status);
+    // Item completion never silently completes the whole order. The seller
+    // must advance the order itself through the final "delivered" step.
+    final updated = current.copyWith(items: updatedItems);
     _orders[index] = updated;
     _notify(
       'تغییر وضعیت سفارش',
-      '${updated.orderNumber}: وضعیت «${updatedItems[itemIndex].productName}» به‌روزرسانی شد — ${updated.status.sellerLabel}',
+      '${updated.orderNumber}: وضعیت «${updatedItems[itemIndex].productName}» به «${status.label}» تغییر کرد.',
       orderId: updated.id,
     );
     notifyListeners();
@@ -244,6 +247,9 @@ class OrderStore extends ChangeNotifier {
         current.status != OrderStatus.ready) return null;
     final itemIndex = current.items.indexWhere((item) => item.id == updatedItem.id);
     if (itemIndex < 0) return null;
+    final existingItem = current.items[itemIndex];
+    if (existingItem.status != updatedItem.status &&
+        !existingItem.status.canAdvanceTo(updatedItem.status)) return null;
 
     final updatedItems = List<OrderItem>.from(current.items);
     // Quantity is customer-owned: never accept a seller-side quantity change.
@@ -252,15 +258,12 @@ class OrderStore extends ChangeNotifier {
       if (item.supplyMode == ItemSupplyMode.unavailable) return sum;
       return sum + (item.unitPrice ?? 0) * item.quantity;
     });
-    final allCompleted = updatedItems.isNotEmpty &&
-        updatedItems.every((item) => item.status == OrderItemStatus.completed);
     final updated = current.copyWith(
       items: updatedItems,
       quotedTotal: total,
-      status: allCompleted ? OrderStatus.delivered : current.status,
     );
     _orders[index] = updated;
-    _showBanner('جزئیات قلم «${updatedItem.productName}» در سفارش ${updated.orderNumber} ذخیره شد.');
+    _notify('به‌روزرسانی سفارش', 'جزئیات «${updatedItem.productName}» در سفارش ${updated.orderNumber} تغییر کرد.', orderId: updated.id);
     notifyListeners();
     _persist(updated);
     return updated;
@@ -298,7 +301,7 @@ class OrderStore extends ChangeNotifier {
       clearSellerNote: note.isEmpty,
     );
     _orders[index] = updated;
-    _showBanner('زمان‌بندی و یادداشت سفارش ${updated.orderNumber} ذخیره شد.');
+    _notify('به‌روزرسانی سفارش', 'زمان‌بندی یا یادداشت سفارش ${updated.orderNumber} تغییر کرد.', orderId: updated.id);
     notifyListeners();
     _persist(updated);
     return updated;
@@ -308,7 +311,9 @@ class OrderStore extends ChangeNotifier {
   Order? updateStatus(String orderId, OrderStatus status) {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
-    final updated = _orders[index].copyWith(status: status);
+    final current = _orders[index];
+    if (!current.status.canAdvanceTo(status)) return null;
+    final updated = current.copyWith(status: status);
     _orders[index] = updated;
     _notify(
       'وضعیت سفارش',
