@@ -576,7 +576,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(
-                'استعلام قیمت',
+                product.price > 0 ? _formatPrice(product.price) : 'استعلام قیمت',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

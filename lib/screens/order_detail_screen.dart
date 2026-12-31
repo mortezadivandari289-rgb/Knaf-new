@@ -292,7 +292,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 const SizedBox(height: 4),
                                 Text(item.supplyNote!, style: const TextStyle(fontSize: 12)),
                               ],
-                              if (item.unitPrice != null && (!isCustomer || order.status != OrderStatus.pendingPrice)) ...[
+                              if (item.unitPrice != null) ...[
                                 const SizedBox(height: 4),
                                 Text('قیمت واحد: ${_formatPrice(item.unitPrice)}'),
                               ],
