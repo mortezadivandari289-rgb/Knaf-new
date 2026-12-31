@@ -5,6 +5,6 @@ void main() {
   testWidgets('App loads smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const KnafApp());
     // صفحه splash باید نمایش داده شود
-    expect(find.text('کناف'), findsOneWidget);
+    expect(find.text('ایران سقف'), findsOneWidget);
   });
 }
