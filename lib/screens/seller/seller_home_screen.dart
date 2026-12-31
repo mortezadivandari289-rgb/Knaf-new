@@ -57,11 +57,11 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
   Widget build(BuildContext context) {
     return ExitConfirmationScope(
       child: Scaffold(
-        backgroundColor: const Color(0xFF061426),
+        backgroundColor: const Color(0xFFF6F7FB),
         appBar: AppBar(
           toolbarHeight: 68,
-          backgroundColor: const Color(0xFF07172D),
-          foregroundColor: Colors.white,
+          backgroundColor: const Color(0xFFFFFFFF),
+          foregroundColor: AppColors.textPrimary,
           title: Row(
             children: [
               Container(
@@ -69,8 +69,8 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 height: 39,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF5AD6E8), width: 1.4),
-                  color: const Color(0xFF0A2B4B),
+                  border: Border.all(color: const Color(0xFF159B68), width: 1.4),
+                  color: const Color(0xFFE5F5F0),
                 ),
                 alignment: Alignment.center,
                 child: const _IranSaghfMark(compact: true),
@@ -80,10 +80,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('ایران سقف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                  const Text('ایران سقف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                   Text(
                     ['پنل فروشنده · سفارش‌ها', 'پنل فروشنده · کالاها', 'پنل فروشنده · مشتریان', 'پنل فروشنده · گزارش‌ها'][_selectedPage],
-                    style: const TextStyle(fontSize: 10, color: Color(0xFFB7DCE8), fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 10, color: Color(0xFF788794), fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -117,9 +117,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             _selectedPage = index;
           }),
           type: BottomNavigationBarType.fixed,
-          backgroundColor: const Color(0xFF0A2038),
-          selectedItemColor: const Color(0xFF62D9E8),
-          unselectedItemColor: const Color(0xFF8DA8BC),
+          backgroundColor: const Color(0xFFFFFFFF),
+          selectedItemColor: const Color(0xFF159B68),
+          unselectedItemColor: const Color(0xFF8996A1),
           elevation: 12,
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), activeIcon: Icon(Icons.receipt_long), label: 'سفارش‌ها'),
@@ -173,7 +173,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0xFF103B5B), Color(0xFF0A2038)],
+                  colors: [Color(0xFFEAF7F2), Color(0xFFFFFFFF)],
                 ),
               ),
               child: Row(
@@ -182,11 +182,11 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('مدیریت سفارش‌ها', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                        const Text('مدیریت سفارش‌ها', style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 5),
-                        const Text('مدیریت هوشمند سفارش و فروش', style: TextStyle(color: Color(0xFFB7DCE8), fontSize: 11)),
+                        const Text('مدیریت هوشمند سفارش و فروش', style: TextStyle(color: Color(0xFF788794), fontSize: 11)),
                         const SizedBox(height: 9),
-                        Text('مجموع ${all.length} سفارش', style: const TextStyle(color: Color(0xFFB7F5F8), fontSize: 11, fontWeight: FontWeight.w700)),
+                        Text('مجموع ${all.length} سفارش', style: const TextStyle(color: Color(0xFF159B68), fontSize: 11, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -194,7 +194,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                     width: 62,
                     height: 62,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF5AD6E8).withOpacity(.12),
+                      color: const Color(0xFF159B68).withOpacity(.12),
                       borderRadius: BorderRadius.circular(17),
                     ),
                     child: const _IranSaghfMark(compact: true),
@@ -207,10 +207,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               child: TextField(
                 decoration: InputDecoration(
                   hintText: 'جستجوی مشتری، شماره سفارش یا تاریخ شمسی',
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF65DCEB)),
+                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF159B68)),
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFF102B45),
+                  fillColor: const Color(0xFFFFFFFF),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -239,9 +239,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
-                          color: selected ? const Color(0xFF174866) : const Color(0xFF102B45),
+                          color: selected ? const Color(0xFFE5F5F0) : const Color(0xFFFFFFFF),
                           border: Border.all(
-                            color: selected ? const Color(0xFF62D9E8) : const Color(0xFF37617A),
+                            color: selected ? const Color(0xFF159B68) : const Color(0xFFE7EBEF),
                             width: selected ? 1.5 : 1,
                           ),
                         ),
@@ -254,10 +254,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 width: 48,
                                 height: 48,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF5AD6E8).withOpacity(0.14),
+                                  color: const Color(0xFF159B68).withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                child: Icon(icons[index], color: const Color(0xFF70E1EC), size: 34),
+                                child: Icon(icons[index], color: const Color(0xFF159B68), size: 34),
                               ),
                             ),
                             if (index != 3 && lists[index].isNotEmpty)
@@ -279,7 +279,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFFEAF7FC)),
+                                style: const TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFF172B3A)),
                               ),
                             ),
                           ],
@@ -292,7 +292,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             ),
             Expanded(
               child: lists[_statusTab].isEmpty
-                  ? const Center(child: Text('موردی نیست', style: TextStyle(color: Colors.white70)))
+                  ? const Center(child: Text('موردی نیست', style: TextStyle(color: AppColors.textSecondary)))
                   : ListView.builder(
                       padding: const EdgeInsets.all(12),
                       itemCount: lists[_statusTab].length,
@@ -302,9 +302,9 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         return Container(
                           margin: const EdgeInsets.symmetric(vertical: 7),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF102B45),
+                            color: const Color(0xFFFFFFFF),
                             borderRadius: BorderRadius.circular(19),
-                            border: Border.all(color: const Color(0xFF28516B)),
+                            border: Border.all(color: const Color(0xFFE8EDF1)),
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(19),
@@ -327,10 +327,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                     width: 48,
                                     height: 48,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF5AD6E8).withOpacity(.13),
+                                      color: const Color(0xFF159B68).withOpacity(.13),
                                       borderRadius: BorderRadius.circular(15),
                                     ),
-                                    child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF70E1EC), size: 26),
+                                    child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF159B68), size: 26),
                                   ),
                                   const SizedBox(width: 13),
                                   Expanded(
@@ -339,13 +339,13 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                       children: [
                                         Row(
                                           children: [
-                                            Text(order.orderNumber, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                                            Text(order.orderNumber, style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
                                             if (order.items.any((e) => e.customerRequestedAt != null)) ...[
                                               const SizedBox(width: 8),
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                                 decoration: BoxDecoration(color: const Color(0xFFFF9800), borderRadius: BorderRadius.circular(8)),
-                                                child: const Text('تاریخ خاص', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                                                child: const Text('تاریخ خاص', style: TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.w900)),
                                               ),
                                             ],
                                           ],
@@ -353,19 +353,19 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                         const SizedBox(height: 5),
                                         Text(
                                           '${order.customerName ?? 'مشتری'}${(order.customerPhone != null && order.customerPhone!.isNotEmpty) ? ' · ${order.customerPhone}' : ''} · ${order.totalQuantity} قلم',
-                                          style: const TextStyle(color: Color(0xFFD0E4EF), fontSize: 13, fontWeight: FontWeight.w600),
+                                          style: const TextStyle(color: Color(0xFF526574), fontSize: 13, fontWeight: FontWeight.w600),
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
                                           '${order.status.sellerLabel}'
                                           '${order.quotedTotal != null ? ' · ${_formatPrice(order.quotedTotal)}' : ''}'
                                           '${latest != null ? ' · آماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
-                                          style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11, height: 1.5),
+                                          style: const TextStyle(color: Color(0xFF788794), fontSize: 11, height: 1.5),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF62D9E8), size: 17),
+                                  const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF159B68), size: 17),
                                 ],
                               ),
                             ),
@@ -398,8 +398,8 @@ class _IranSaghfMark extends StatelessWidget {
               textDirection: TextDirection.ltr,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('I', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: const Color(0xFF5AD6E8), letterSpacing: -3)),
-                Text('S', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -3)),
+                Text('I', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: const Color(0xFF159B68), letterSpacing: -3)),
+                Text('S', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: AppColors.textPrimary, letterSpacing: -3)),
               ],
             ),
           ),
