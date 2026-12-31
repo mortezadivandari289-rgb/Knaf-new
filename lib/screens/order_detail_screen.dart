@@ -302,12 +302,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               labelText: 'وضعیت این کالا',
                               isDense: true,
                             ),
-                            items: const [
-                              DropdownMenuItem(value: OrderItemStatus.pending, child: Text('در انتظار آماده‌سازی')),
-                              DropdownMenuItem(value: OrderItemStatus.preparing, child: Text('در حال آماده‌سازی')),
-                              DropdownMenuItem(value: OrderItemStatus.ready, child: Text('آماده شده')),
-                              DropdownMenuItem(value: OrderItemStatus.completed, child: Text('تحویل شده')),
-                            ],
+                            items: OrderItemStatus.values
+                                .where((candidate) =>
+                                    candidate == item.status ||
+                                    item.status.canAdvanceTo(candidate))
+                                .map((candidate) => DropdownMenuItem(
+                                      value: candidate,
+                                      child: Text(candidate.label),
+                                    ))
+                                .toList(),
                             onChanged: (value) {
                               if (value != null) setState(() => _pendingItemStatuses[item.id] = value);
                             },
