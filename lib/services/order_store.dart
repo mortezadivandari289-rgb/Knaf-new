@@ -130,7 +130,7 @@ class OrderStore extends ChangeNotifier {
 
     final updated = current.copyWith(items: List<OrderItem>.unmodifiable(items), clearEstimatedTotal: true);
     _orders[index] = updated;
-    _notify('ویرایش سفارش', 'جزئیات سفارش ${updated.orderNumber} توسط فروشنده ویرایش شد.', orderId: updated.id);
+    _notify('ویرایش سفارش', 'جزئیات سفارش ${updated.orderNumber} توسط فروشنده ویرایش شد.', orderId: updated.id, recipientRole: 'customer');
     _persist(updated);
     notifyListeners();
     return updated;
