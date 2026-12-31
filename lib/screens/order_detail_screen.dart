@@ -96,6 +96,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
                 ),
               ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    order.deliveryType == DeliveryType.pickup
+                        ? Icons.storefront_outlined
+                        : Icons.location_on_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(order.deliveryType.label),
+                  subtitle: order.deliveryType == DeliveryType.delivery &&
+                          (order.deliveryAddressText?.isNotEmpty ?? false)
+                      ? Text(order.deliveryAddressText!)
+                      : null,
+                ),
+              ),
               if (!isCustomer &&
                   (order.status == OrderStatus.confirmed ||
                       order.status == OrderStatus.preparing ||
