@@ -23,7 +23,6 @@ class ProductStore extends ChangeNotifier {
     _load();
     await _loadLocal();
     await _migrateLegacyCategories();
-    await _migrateLegacyCategories();
   }
 
   Future<void> _loadLocal() async {

@@ -220,7 +220,11 @@ class OrderStore extends ChangeNotifier {
       status: allCompleted ? OrderStatus.delivered : current.status,
     );
     _orders[index] = updated;
-    _showBanner('وضعیت «${updatedItems[itemIndex].productName}» ثبت شد.');
+    _notify(
+      'تغییر وضعیت سفارش',
+      '${updated.orderNumber}: وضعیت «${updatedItems[itemIndex].productName}» به‌روزرسانی شد — ${updated.status.sellerLabel}',
+      orderId: updated.id,
+    );
     notifyListeners();
     _persist(updated);
     return updated;
