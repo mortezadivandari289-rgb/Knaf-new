@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_dialogs.dart';
 import '../services/session.dart';
+import '../services/notification_inbox.dart';
+import 'addresses_screen.dart';
+import 'notifications_screen.dart';
 import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'profile_features_screen.dart';
@@ -37,11 +40,21 @@ class ProfileScreen extends StatelessWidget {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen()));
           }),
           _ProfileTile(icon: Icons.location_on_outlined, title: 'آدرس‌ها', onTap: () {
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerAddressScreen()));
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddressesScreen()));
           }),
-          _ProfileTile(icon: Icons.notifications_outlined, title: 'اعلان‌ها', onTap: () {
-            AppDialogs.success(context, 'این بخش پس از راه‌اندازی سرور فعال می‌شود');
-          }),
+          AnimatedBuilder(
+            animation: NotificationInbox.instance,
+            builder: (context, _) {
+              final unread = NotificationInbox.instance.unreadCount;
+              return _ProfileTile(
+                icon: Icons.notifications_outlined,
+                title: unread > 0 ? 'اعلان‌ها ($unread)' : 'اعلان‌ها',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                ),
+              );
+            },
+          ),
           _ProfileTile(icon: Icons.fingerprint_rounded, title: 'ورود با اثر انگشت', onTap: () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BiometricSettingsScreen()));
           }),
