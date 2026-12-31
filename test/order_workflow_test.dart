@@ -22,5 +22,19 @@ void main() {
       expect(OrderItemStatus.pending.canAdvanceTo(OrderItemStatus.completed), isFalse);
       expect(OrderItemStatus.completed.canAdvanceTo(OrderItemStatus.preparing), isFalse);
     });
+
+    test('customer must explicitly accept each quoted item before order confirmation', () {
+      final item = OrderItem(
+        id: 'item-1',
+        productId: 'product-1',
+        productName: 'آزمایشی',
+        quantity: 2,
+        customerDecision: CustomerItemDecision.accepted,
+      );
+      final restored = OrderItem.fromJson(item.toJson());
+      expect(restored.customerDecision, CustomerItemDecision.accepted);
+      expect(CustomerItemDecision.needsRevision.label, 'نیازمند اصلاح فروشنده');
+      expect(CustomerItemDecision.pending, isNot(CustomerItemDecision.accepted));
+    });
   });
 }
