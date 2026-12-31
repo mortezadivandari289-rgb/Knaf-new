@@ -49,7 +49,7 @@ class OrdersScreen extends StatelessWidget {
           final orders = OrderStore.instance
               .ordersForCustomer(customerId)
               .where((order) => trackingOnly
-                  ? (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced)
+                  ? (order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled)
                   : (order.status == OrderStatus.confirmed ||
                       order.status == OrderStatus.preparing ||
                       order.status == OrderStatus.ready ||
@@ -58,7 +58,7 @@ class OrdersScreen extends StatelessWidget {
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
           if (orders.isEmpty) {
-            return Center(child: Text(trackingOnly ? 'سفارشی در انتظار پیگیری ندارید' : 'هنوز سفارشی ندارید'));
+            return Center(child: Text(trackingOnly ? 'سفارش فعالی برای پیگیری ندارید' : 'هنوز سفارشی ندارید'));
           }
 
           return ListView.builder(
