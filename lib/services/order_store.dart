@@ -230,6 +230,41 @@ class OrderStore extends ChangeNotifier {
     return updated;
   }
 
+
+  /// ویرایش مستقل یک قلم در سفارش تأییدشده؛ وضعیت کلی سفارش حفظ می‌شود.
+  Order? sellerUpdateConfirmedItem({
+    required String orderId,
+    required OrderItem updatedItem,
+  }) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.confirmed &&
+        current.status != OrderStatus.preparing &&
+        current.status != OrderStatus.ready) return null;
+    final itemIndex = current.items.indexWhere((item) => item.id == updatedItem.id);
+    if (itemIndex < 0 || updatedItem.quantity < 1) return null;
+
+    final updatedItems = List<OrderItem>.from(current.items);
+    updatedItems[itemIndex] = updatedItem;
+    final total = updatedItems.fold<double>(0, (sum, item) {
+      if (item.supplyMode == ItemSupplyMode.unavailable) return sum;
+      return sum + (item.unitPrice ?? 0) * item.quantity;
+    });
+    final allCompleted = updatedItems.isNotEmpty &&
+        updatedItems.every((item) => item.status == OrderItemStatus.completed);
+    final updated = current.copyWith(
+      items: updatedItems,
+      quotedTotal: total,
+      status: allCompleted ? OrderStatus.delivered : current.status,
+    );
+    _orders[index] = updated;
+    _showBanner('جزئیات قلم «${updatedItem.productName}» در سفارش ${updated.orderNumber} ذخیره شد.');
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
   Order? updateStatus(String orderId, OrderStatus status) {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
