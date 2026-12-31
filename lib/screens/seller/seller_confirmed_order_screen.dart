@@ -109,7 +109,7 @@ class _SellerOrderItemEditorState extends State<_SellerOrderItemEditor> {
   Future<void> _save() async {
     final quantity = int.tryParse(_quantity.text.trim());
     final price = double.tryParse(_price.text.replaceAll(',', '').trim());
-    if (quantity == null || quantity < 1 || price == null || price < 0) {
+    if (quantity == null || quantity < 1 || (widget.item.supplyMode != ItemSupplyMode.unavailable && (price == null || price < 0))) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعداد و قیمت معتبر وارد کنید.')));
       return;
     }
@@ -117,6 +117,7 @@ class _SellerOrderItemEditorState extends State<_SellerOrderItemEditor> {
     final updated = widget.item.copyWith(
       quantity: quantity,
       unitPrice: price,
+      clearUnitPrice: widget.item.supplyMode == ItemSupplyMode.unavailable,
       status: _status,
       supplyNote: _note.text.trim(),
       clearSupplyNote: _note.text.trim().isEmpty,
