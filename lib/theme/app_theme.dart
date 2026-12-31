@@ -211,13 +211,13 @@ class AppTheme {
         elevation: 8,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+        labelTextStyle: MaterialStateProperty.resolveWith((states) => TextStyle(
           fontFamily: fontFamily,
           fontSize: 11,
-          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: states.contains(MaterialState.selected) ? FontWeight.w700 : FontWeight.w500,
         )),
       ),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: const TabBarTheme(
         labelStyle: TextStyle(fontFamily: fontFamily, fontSize: 13, fontWeight: FontWeight.w700),
         unselectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w500),
       ),
