@@ -10,6 +10,7 @@ class NotificationInbox extends ChangeNotifier {
   List<AppNotification> get items => List.unmodifiable(_items);
   int get unreadCount => _items.where((e) => !e.isRead).length;
   List<AppNotification> itemsForRole(String role) => _items.where((e) => e.recipientRole == role || e.recipientRole == 'all').toList(growable: false);
+  int unreadCountForRole(String role) => _items.where((e) => !e.isRead && (e.recipientRole == role || e.recipientRole == 'all')).length;
   Future<void> load() async {
     final raw = LocalStorage.instance.getJson(_key);
     _items.clear();
