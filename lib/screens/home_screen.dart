@@ -272,10 +272,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDashboard() {
-    final customerId = Session.instance.localUserKey.isEmpty
-        ? 'customer_demo'
-        : Session.instance.localUserKey;
-
     return AnimatedBuilder(
       animation: Listenable.merge([OrderStore.instance, ProductStore.instance]),
       builder: (context, _) {
@@ -475,7 +471,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _homeCategoryTile(String title, String? category) {
-    final icon = _categoryIcon(category ?? title);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
@@ -510,14 +505,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  IconData _categoryIcon(String category) {
-    final value = category.toLowerCase();
-    if (value.contains('پروفیل')) return Icons.view_in_ar_rounded;
-    if (value.contains('پنل') || value.contains('کناف')) return Icons.dashboard_rounded;
-    if (value.contains('نور')) return Icons.lightbulb_outline_rounded;
-    if (value.contains('ابزار')) return Icons.handyman_outlined;
-    return Icons.category_outlined;
-  }
 
   Widget _dashboardProductCard(Product product) {
     return SizedBox(
@@ -688,16 +675,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-String? _categoryAsset(String? category) {
-  switch (category) {
-    case 'سقف': return 'assets/category_roof.webp';
-    case 'ابزارآلات': return 'assets/category_tools.webp';
-    case 'پیچ': return 'assets/category_screws.webp';
-    case 'میخ': return 'assets/category_nails.webp';
-    case 'دیوارپوش': return 'assets/category_wallcover.webp';
-    default: return null;
-  }
-}
 
 class _ShopCatalogPage extends StatefulWidget {
   final String? initialCategory;
@@ -974,16 +951,6 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
   }
 }
 
-class _ProductImagePlaceholder extends StatelessWidget {
-  const _ProductImagePlaceholder();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    color: const Color(0xFF17364F),
-    alignment: Alignment.center,
-    child: const Icon(Icons.image_outlined, color: Color(0xFF78B8C5), size: 38),
-  );
-}
 
 class _AllCategoriesCollage extends StatelessWidget {
   const _AllCategoriesCollage();
