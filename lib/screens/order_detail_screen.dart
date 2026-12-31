@@ -232,17 +232,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       width: changed && isCustomer ? 1.5 : 0,
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    title: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text('تعداد: ${item.quantity}  ·  $statusLabel  ·  ${item.customerDecision.label}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            item.productName,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                          title: const Text('جزئیات کالا', style: TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -304,7 +307,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           DropdownButtonFormField<CustomerItemDecision>(
                             value: item.customerDecision,
                             decoration: const InputDecoration(labelText: 'نظر شما درباره این قلم', prefixIcon: Icon(Icons.fact_check_outlined), isDense: true),
-                            items: CustomerItemDecision.values.map((decision) => DropdownMenuItem(value: decision, child: Text(decision.label))).toList(),
+                            items: (item.supplyMode == ItemSupplyMode.unavailable
+                                ? const [CustomerItemDecision.pending, CustomerItemDecision.needsRevision]
+                                : CustomerItemDecision.values).map((decision) => DropdownMenuItem(value: decision, child: Text(decision.label))).toList(),
                             onChanged: (decision) {
                               if (decision == null) return;
                               final updated = OrderStore.instance.customerSetItemDecision(orderId: order.id, itemId: item.id, decision: decision);
@@ -360,8 +365,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             child: const Text('ذخیره وضعیت قلم'),
                           ),
                         ],
-                      ],
-                    ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }),
