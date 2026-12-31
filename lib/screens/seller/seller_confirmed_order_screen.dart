@@ -351,7 +351,15 @@ class _SellerOrderItemEditorState extends State<_SellerOrderItemEditor> {
           DropdownButtonFormField<OrderItemStatus>(
             value: _status,
             decoration: const InputDecoration(labelText: 'وضعیت انجام این قلم', prefixIcon: Icon(Icons.local_shipping_outlined), isDense: true),
-            items: OrderItemStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(_statusLabel(s)))).toList(),
+            items: OrderItemStatus.values
+                .where((candidate) =>
+                    candidate == _status ||
+                    _status.canAdvanceTo(candidate))
+                .map((candidate) => DropdownMenuItem(
+                      value: candidate,
+                      child: Text(_statusLabel(candidate)),
+                    ))
+                .toList(),
             onChanged: (v) { if (v != null) setState(() => _status = v); },
           ),
           const SizedBox(height: 10),
