@@ -116,6 +116,35 @@ class _SellerConfirmedOrderScreenState extends State<SellerConfirmedOrderScreen>
                     if ((order.customerPhone ?? '').isNotEmpty) Text(order.customerPhone!),
                     const SizedBox(height: 8),
                     Text('وضعیت: ${order.status.sellerLabel}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF159B68))),
+                    if (order.status.canAdvanceTo(OrderStatus.preparing) ||
+                        order.status.canAdvanceTo(OrderStatus.ready) ||
+                        order.status.canAdvanceTo(OrderStatus.delivered))
+                      DropdownButtonFormField<OrderStatus>(
+                        value: order.status,
+                        decoration: const InputDecoration(
+                          labelText: 'مرحله بعدی سفارش',
+                          prefixIcon: Icon(Icons.local_shipping_outlined),
+                          isDense: true,
+                        ),
+                        items: OrderStatus.values
+                            .where((candidate) =>
+                                candidate == order.status ||
+                                order.status.canAdvanceTo(candidate))
+                            .map((candidate) => DropdownMenuItem(
+                                  value: candidate,
+                                  child: Text(candidate.sellerLabel),
+                                ))
+                            .toList(),
+                        onChanged: (next) {
+                          if (next == null || next == order.status) return;
+                          final updated = OrderStore.instance.updateStatus(order.id, next);
+                          if (updated == null) {
+                            AppDialogs.error(context, 'تغییر وضعیت مجاز نیست؛ مراحل سفارش باید به‌ترتیب طی شوند.');
+                          } else {
+                            AppDialogs.success(context, 'وضعیت سفارش به «${next.sellerLabel}» تغییر کرد.');
+                          }
+                        },
+                      ),
                     Text('مبلغ سفارش: ${_price(order.quotedTotal)}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     const Text('تعداد هر قلم توسط مشتری تعیین شده و فقط برای فروشنده قابل مشاهده است.', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                   ]),
