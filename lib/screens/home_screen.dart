@@ -488,10 +488,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return SizedBox(
       width: 158,
       child: Card(
+        color: Colors.white,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE9EDF1)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -605,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: Text(
                       order.orderNumber,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                      style: const TextStyle(color: Color(0xFF243542), fontWeight: FontWeight.w900, fontSize: 15),
                     ),
                   ),
                   Text(
