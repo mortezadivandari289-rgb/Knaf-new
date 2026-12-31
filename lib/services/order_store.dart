@@ -284,7 +284,12 @@ class OrderStore extends ChangeNotifier {
       if (item.supplyMode != ItemSupplyMode.available) return item;
       // Respect an individually selected delayed date; apply the order date
       // to the standard available items, retaining any customer quantity/date.
-      return item.copyWith(readyAt: defaultReadyAt);
+      final requested = item.customerRequestedAt;
+      final readyAt = requested == null
+          ? defaultReadyAt
+          : DateTime(requested.year, requested.month, requested.day,
+              defaultReadyAt.hour, defaultReadyAt.minute);
+      return item.copyWith(readyAt: readyAt);
     }).toList(growable: false);
     final note = sellerNote.trim();
     final updated = current.copyWith(
