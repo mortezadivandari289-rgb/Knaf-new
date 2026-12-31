@@ -129,24 +129,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         prefixIcon: Icon(Icons.local_shipping_outlined),
                         isDense: true,
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: OrderStatus.confirmed,
-                          child: Text('تأیید شده توسط مشتری'),
-                        ),
-                        DropdownMenuItem(
-                          value: OrderStatus.preparing,
-                          child: Text('در حال آماده‌سازی'),
-                        ),
-                        DropdownMenuItem(
-                          value: OrderStatus.ready,
-                          child: Text('آماده تحویل'),
-                        ),
-                        DropdownMenuItem(
-                          value: OrderStatus.delivered,
-                          child: Text('تحویل شده'),
-                        ),
-                      ],
+                      items: OrderStatus.values
+                          .where((candidate) =>
+                              candidate == order.status ||
+                              order.status.canAdvanceTo(candidate))
+                          .map((candidate) => DropdownMenuItem(
+                                value: candidate,
+                                child: Text(candidate.sellerLabel),
+                              ))
+                          .toList(),
                       onChanged: (value) {
                         if (value == null || value == order.status) return;
                         final updated = OrderStore.instance.updateStatus(order.id, value);
