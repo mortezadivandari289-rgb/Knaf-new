@@ -3,6 +3,7 @@ import '../utils/phone_format.dart';
 import '../navigation/app_nav.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/session.dart';
+import '../theme/app_theme.dart';
 import '../widgets/exit_confirmation_scope.dart';
 
 const _navy = Color(0xFFFFFFFF);
