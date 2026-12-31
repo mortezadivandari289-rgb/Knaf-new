@@ -5,7 +5,6 @@ import '../models/cart_line.dart';
 import '../models/order.dart';
 import '../services/product_store.dart';
 import '../services/order_store.dart';
-import '../services/notification_inbox.dart';
 import '../services/session.dart';
 import '../utils/jalali_format.dart';
 import 'cart_screen.dart';
@@ -148,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         body: pages[_currentIndex],
         bottomNavigationBar: AnimatedBuilder(
-          animation: NotificationInbox.instance,
+          animation: OrderStore.instance,
           builder: (context, _) => _buildCustomerNavBar(),
         ),
       ),
@@ -157,6 +156,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildCustomerNavBar() {
     final quantity = _cart.fold<int>(0, (sum, line) => sum + line.quantity);
+    final customerId = Session.instance.localUserKey.isEmpty ? 'customer_demo' : Session.instance.localUserKey;
+    final customerOrders = OrderStore.instance.ordersForCustomer(customerId);
+    final activeOrderCount = customerOrders.where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled).length;
+    final deliveredInvoiceCount = customerOrders.where((o) => o.status == OrderStatus.delivered).length;
     return SafeArea(
       top: false,
       child: Container(
@@ -174,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           textDirection: TextDirection.rtl,
           children: [
-            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش', badge: NotificationInbox.instance.unreadCount),
+            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش', badge: activeOrderCount),
             _navItem(1, Icons.shopping_cart_rounded, 'سبد خرید', badge: quantity),
             Expanded(
               child: GestureDetector(
@@ -214,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            _navItem(3, Icons.receipt_long_rounded, 'سفارش‌های من', badge: NotificationInbox.instance.unreadCount),
+            _navItem(3, Icons.receipt_long_rounded, 'سفارش‌های من', badge: deliveredInvoiceCount),
             _navItem(4, Icons.account_circle_rounded, 'پروفایل'),
           ],
         ),
