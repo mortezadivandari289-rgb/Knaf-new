@@ -6,5 +6,6 @@ void main() {
     await tester.pumpWidget(const KnafApp());
     // صفحه splash باید نمایش داده شود
     expect(find.text('ایران سقف'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
