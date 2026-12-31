@@ -158,8 +158,8 @@ class _CartScreenState extends State<CartScreen> {
       cartItems: List<CartLine>.from(widget.cartItems),
       customerNote: note.isEmpty ? null : note,
       deliveryType: _deliveryType,
-      deliveryAddressText: selectedAddress?.fullAddress,
-      deliveryAddressTitle: selectedAddress?.title,
+      deliveryAddressText: _deliveryType == DeliveryType.delivery ? selectedAddress?.fullAddress : null,
+      deliveryAddressTitle: _deliveryType == DeliveryType.delivery ? selectedAddress?.title : null,
     );
     _noteCtrl.clear();
     widget.onOrderPlaced?.call();
