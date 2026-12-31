@@ -14,6 +14,7 @@ import 'seller_customers_screen.dart';
 import '../order_detail_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
+import '../../widgets/three_d_icon.dart';
 
 class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
@@ -122,10 +123,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           unselectedItemColor: const Color(0xFF8996A1),
           elevation: 12,
           items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), activeIcon: Icon(Icons.receipt_long), label: 'سفارش‌ها'),
-            BottomNavigationBarItem(icon: Icon(Icons.category_outlined), activeIcon: Icon(Icons.category), label: 'کالاها'),
-            BottomNavigationBarItem(icon: Icon(Icons.people_outline), activeIcon: Icon(Icons.people), label: 'مشتریان'),
-            BottomNavigationBarItem(icon: Icon(Icons.analytics_outlined), activeIcon: Icon(Icons.analytics), label: 'گزارش‌ها'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'سفارش‌ها'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'کالاها'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'مشتریان'),
+            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 22, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 24, color: Color(0xFF159B68), emphasized: true), label: 'گزارش‌ها'),
           ],
         ),
       ),
@@ -233,7 +234,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                     color: Colors.transparent,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
-                      onTap: () => setState(() => _statusTab = index),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _SellerOrderStatusScreen(title: titles[index], orders: lists[index], formatPrice: _formatPrice))),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
                         padding: const EdgeInsets.all(12),
@@ -405,6 +406,102 @@ class _IranSaghfMark extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+ 
+class _SellerOrderStatusScreen extends StatelessWidget {
+  final String title;
+  final List<Order> orders;
+  final String Function(double?) formatPrice;
+
+  const _SellerOrderStatusScreen({
+    required this.title,
+    required this.orders,
+    required this.formatPrice,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+      appBar: AppBar(
+        title: Text(title),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.textPrimary,
+      ),
+      body: orders.isEmpty
+          ? const Center(child: Text('موردی در این بخش نیست', style: TextStyle(color: AppColors.textSecondary)))
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: orders.length,
+              itemBuilder: (context, index) {
+                final order = orders[index];
+                final latest = order.latestReadyAt;
+                return Container(
+                  margin: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: const Color(0xFFE8EDF1)),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(19),
+                    onTap: () {
+                      if (order.status == OrderStatus.pendingPrice) {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => SellerPricingScreen(orderId: order.id),
+                        ));
+                      } else {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => OrderDetailScreen(orderId: order.id),
+                        ));
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF159B68).withOpacity(.13),
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: const ThreeDIcon(
+                              icon: Icons.receipt_long_rounded,
+                              color: Color(0xFF159B68),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(order.orderNumber, style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${order.customerName ?? 'مشتری'}${(order.customerPhone != null && order.customerPhone!.isNotEmpty) ? ' · ${order.customerPhone}' : ''} · ${order.totalQuantity} قلم',
+                                  style: const TextStyle(color: Color(0xFF526574), fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${order.status.sellerLabel}${order.quotedTotal != null ? ' · ${formatPrice(order.quotedTotal)}' : ''}${latest != null ? ' · آماده‌سازی: ${formatJalaliDateTime(latest)}' : ''}',
+                                  style: const TextStyle(color: Color(0xFF788794), fontSize: 11, height: 1.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF159B68), size: 17),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
