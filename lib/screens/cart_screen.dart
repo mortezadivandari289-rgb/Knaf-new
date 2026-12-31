@@ -96,8 +96,14 @@ class _CartScreenState extends State<CartScreen> {
   void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
     final addresses = AddressStore.instance.addresses;
-    final selectedAddress = addresses.where((a) => a.id ==
-      (_selectedAddressId ?? AddressStore.instance.defaultAddress?.id)).firstOrNull;
+    DeliveryAddress? selectedAddress;
+    final targetAddressId = _selectedAddressId ?? AddressStore.instance.defaultAddress?.id;
+    for (final address in addresses) {
+      if (address.id == targetAddressId) {
+        selectedAddress = address;
+        break;
+      }
+    }
     if (_deliveryType == DeliveryType.delivery && selectedAddress == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('برای ارسال سفارش، ابتدا آدرس تحویل را انتخاب کنید.')),
