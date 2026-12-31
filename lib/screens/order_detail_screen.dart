@@ -93,7 +93,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Card(
                 child: ListTile(
-                  title: Text(order.status.label),
+                  title: Text(isCustomer ? order.status.label : order.status.sellerLabel),
                   subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
                 ),
               ),
@@ -106,7 +106,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         : Icons.location_on_outlined,
                     color: AppColors.primary,
                   ),
-                  title: Text(order.deliveryType.label),
+                  title: Text(order.deliveryAddressTitle?.isNotEmpty == true ? order.deliveryAddressTitle! : order.deliveryType.label),
                   subtitle: order.deliveryType == DeliveryType.delivery &&
                           (order.deliveryAddressText?.isNotEmpty ?? false)
                       ? Text(order.deliveryAddressText!)
@@ -138,14 +138,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 child: Text(candidate.sellerLabel),
                               ))
                           .toList(),
-                      onChanged: (value) {
+                      onChanged: (value) async {
                         if (value == null || value == order.status) return;
+                        final send = await AppDialogs.confirm(
+                          context,
+                          title: 'ارسال تغییر وضعیت به مشتری',
+                          message: 'وضعیت سفارش به «${value.sellerLabel}» تغییر می‌کند و اعلان آن برای مشتری ثبت می‌شود. ادامه می‌دهید؟',
+                          confirmText: 'تأیید و اطلاع‌رسانی',
+                        );
+                        if (!send || !mounted) return;
                         final updated = OrderStore.instance.updateStatus(order.id, value);
                         if (updated != null && mounted) {
-                          AppDialogs.success(
-                            context,
-                            'وضعیت سفارش برای مشتری به «${value.label}» تغییر کرد',
-                          );
+                          AppDialogs.success(context, 'وضعیت تغییر کرد و اعلان مشتری ثبت شد.');
+                        } else if (mounted) {
+                          AppDialogs.error(context, 'تغییر وضعیت انجام نشد.');
                         }
                       },
                     ),
@@ -293,6 +299,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           isThreeLine: true,
                         ),
+                        if (isCustomer && order.status == OrderStatus.priced) ...[
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<CustomerItemDecision>(
+                            value: item.customerDecision,
+                            decoration: const InputDecoration(labelText: 'نظر شما درباره این قلم', prefixIcon: Icon(Icons.fact_check_outlined), isDense: true),
+                            items: CustomerItemDecision.values.map((decision) => DropdownMenuItem(value: decision, child: Text(decision.label))).toList(),
+                            onChanged: (decision) {
+                              if (decision == null) return;
+                              final updated = OrderStore.instance.customerSetItemDecision(orderId: order.id, itemId: item.id, decision: decision);
+                              if (updated == null && mounted) AppDialogs.error(context, 'ثبت نظر انجام نشد.');
+                            },
+                          ),
+                        ],
                         if (!isCustomer &&
                             order.status != OrderStatus.pendingPrice &&
                             order.status != OrderStatus.priced) ...[
@@ -319,14 +338,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ElevatedButton(
                             onPressed: selectedStatus == item.status
                                 ? null
-                                : () {
+                                : () async {
+                                    final send = await AppDialogs.confirm(
+                                      context,
+                                      title: 'ارسال وضعیت کالا به مشتری',
+                                      message: 'وضعیت این قلم تغییر می‌کند و اعلان برای مشتری ثبت می‌شود. ادامه می‌دهید؟',
+                                      confirmText: 'تأیید و ارسال',
+                                    );
+                                    if (!send || !mounted) return;
                                     final updated = OrderStore.instance.updateItemStatus(
                                       orderId: order.id,
                                       itemId: item.id,
                                       status: selectedStatus,
                                     );
                                     if (updated != null && mounted) {
-                                      AppDialogs.success(context, 'وضعیت به‌روز شد');
+                                      AppDialogs.success(context, 'وضعیت به‌روز شد و اعلان مشتری ثبت شد.');
+                                    } else if (mounted) {
+                                      AppDialogs.error(context, 'تغییر وضعیت انجام نشد.');
                                     }
                                   },
                             child: const Text('ذخیره وضعیت قلم'),
@@ -432,9 +460,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 customerNote: note.isEmpty ? null : note,
                               );
                               if (updated != null && mounted) {
-                                AppDialogs.success(context, 'سفارش تأیید شد');
+                                AppDialogs.success(context, 'سفارش تأیید شد و فروشنده مطلع شد.');
                               } else if (mounted) {
-                                AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
+                                AppDialogs.error(context, 'برای تأیید سفارش، نظر همه اقلام را روی «مورد تأیید مشتری» قرار دهید.');
                               }
                             },
                             child: const Text('تأیید نهایی سفارش'),
