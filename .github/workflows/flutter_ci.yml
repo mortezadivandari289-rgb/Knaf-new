@@ -46,6 +46,7 @@ jobs:
           done
           ls -la assets/fonts
       - run: flutter pub get
+      - run: flutter test
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
   build_android:
