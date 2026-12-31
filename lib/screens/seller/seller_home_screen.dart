@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/order.dart';
 import '../../services/order_store.dart';
+import '../../services/notification_inbox.dart';
 import '../../services/session.dart';
 import '../../services/biometric_auth_service.dart';
 import '../../theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'seller_products_screen.dart';
 import 'seller_reports_screen.dart';
 import 'seller_customers_screen.dart';
 import '../order_detail_screen.dart';
+import '../notifications_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/three_d_icon.dart';
@@ -92,6 +94,24 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
             ],
           ),
           actions: [
+            AnimatedBuilder(
+              animation: NotificationInbox.instance,
+              builder: (context, _) {
+                final unread = NotificationInbox.instance.unreadCountForRole('seller');
+                return IconButton(
+                  tooltip: 'اعلان‌های مشتریان',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                  icon: Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.notifications_outlined),
+                    if (unread > 0) Positioned(right: -6, top: -5, child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: const BoxDecoration(color: Color(0xFFE84949), shape: BoxShape.circle),
+                      child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
+                    )),
+                  ]),
+                );
+              },
+            ),
             IconButton(
               tooltip: 'ورود با اثر انگشت',
               icon: const Icon(Icons.fingerprint_rounded),
