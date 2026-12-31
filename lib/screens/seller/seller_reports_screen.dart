@@ -84,9 +84,9 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        color: const Color(0xFF102B45),
+        color: const Color(0xFFFFFFFF),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFF28516B)),
+        border: Border.all(color: const Color(0xFFE8EDF1)),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(.14), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Padding(
@@ -95,18 +95,18 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
           children: [
             Container(
               width: 48, height: 48,
-              decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.13), borderRadius: BorderRadius.circular(15)),
-              child: Icon(icon, color: const Color(0xFF70E1EC), size: 26),
+              decoration: BoxDecoration(color: const Color(0xFF159B68).withOpacity(.13), borderRadius: BorderRadius.circular(15)),
+              child: Icon(icon, color: const Color(0xFF159B68), size: 26),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: Color(0xFFB7DCE8), fontSize: 12)),
+                  Text(title, style: const TextStyle(color: Color(0xFF788794), fontSize: 12)),
                   const SizedBox(height: 4),
-                  Text(value, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-                  if (detail != null) Text(detail, style: const TextStyle(color: Color(0xFF8FB6C9), fontSize: 11)),
+                  Text(value, style: const TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w800)),
+                  if (detail != null) Text(detail, style: const TextStyle(color: Color(0xFF788794), fontSize: 11)),
                 ],
               ),
             ),
@@ -119,25 +119,25 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final reportScheme = Theme.of(context).colorScheme.copyWith(
-      primary: const Color(0xFF62D9E8),
-      secondary: const Color(0xFF62D9E8),
-      surface: const Color(0xFF102B45),
-      onSurface: const Color(0xFFEAF7FC),
+      primary: const Color(0xFF159B68),
+      secondary: const Color(0xFF159B68),
+      surface: const Color(0xFFFFFFFF),
+      onSurface: const Color(0xFF172B3A),
     );
     return Theme(
       data: Theme.of(context).copyWith(
         colorScheme: reportScheme,
-        scaffoldBackgroundColor: const Color(0xFF061426),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF07172D), foregroundColor: Colors.white, elevation: 0),
+        scaffoldBackgroundColor: const Color(0xFFF6F7FB),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFFFFFFF), foregroundColor: AppColors.textPrimary, elevation: 0),
         chipTheme: Theme.of(context).chipTheme.copyWith(
-          backgroundColor: const Color(0xFF102B45),
-          selectedColor: const Color(0xFF174866),
-          labelStyle: const TextStyle(color: Color(0xFFEAF7FC)),
-          side: const BorderSide(color: Color(0xFF37617A)),
+          backgroundColor: const Color(0xFFFFFFFF),
+          selectedColor: const Color(0xFFE5F5F0),
+          labelStyle: const TextStyle(color: Color(0xFF172B3A)),
+          side: const BorderSide(color: Color(0xFFE7EBEF)),
         ),
       ),
       child: Scaffold(
-      backgroundColor: const Color(0xFF061426),
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: widget.embedded ? null : AppBar(title: const Text('گزارش فروش و سفارش‌ها')),
       body: AnimatedBuilder(
         animation: OrderStore.instance,
@@ -179,15 +179,15 @@ class _SellerReportsScreenState extends State<SellerReportsScreen> {
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF103B5B),
+                  color: const Color(0xFFEAF7F2),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF37617A)),
+                  border: Border.all(color: const Color(0xFFE7EBEF)),
                 ),
                 child: ListTile(
-                  leading: const Icon(Icons.calendar_month_rounded, color: Color(0xFF70E1EC), size: 28),
-                  title: const Text('بازه گزارش', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  leading: const Icon(Icons.calendar_month_rounded, color: Color(0xFF159B68), size: 28),
+                  title: const Text('بازه گزارش', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
                   subtitle: Text('${formatJalaliDate(_start)} تا ${formatJalaliDate(_end)}',
-                    style: const TextStyle(color: Color(0xFFB7DCE8))),
+                    style: const TextStyle(color: Color(0xFF788794))),
                 ),
               ),
               const SizedBox(height: 8),
