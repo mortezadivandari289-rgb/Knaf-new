@@ -6,8 +6,9 @@ import '../utils/jalali_format.dart';
 
 class OrdersScreen extends StatelessWidget {
   final String customerId;
+  final bool trackingOnly;
 
-  const OrdersScreen({super.key, this.customerId = 'customer_demo'});
+  const OrdersScreen({super.key, this.customerId = 'customer_demo', this.trackingOnly = false});
 
   String _formatPrice(double? price) {
     if (price == null) return '—';
@@ -41,22 +42,23 @@ class OrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('سفارش‌های من')),
+      appBar: AppBar(title: Text(trackingOnly ? 'پیگیری سفارش' : 'سفارش‌های من')),
       body: AnimatedBuilder(
         animation: OrderStore.instance,
         builder: (context, _) {
           final orders = OrderStore.instance
               .ordersForCustomer(customerId)
-              .where((order) =>
-                  order.status == OrderStatus.confirmed ||
-                  order.status == OrderStatus.preparing ||
-                  order.status == OrderStatus.ready ||
-                  order.status == OrderStatus.delivered)
+              .where((order) => trackingOnly
+                  ? (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced)
+                  : (order.status == OrderStatus.confirmed ||
+                      order.status == OrderStatus.preparing ||
+                      order.status == OrderStatus.ready ||
+                      order.status == OrderStatus.delivered))
               .toList()
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
           if (orders.isEmpty) {
-            return const Center(child: Text('هنوز سفارشی ندارید'));
+            return Center(child: Text(trackingOnly ? 'سفارشی در انتظار پیگیری ندارید' : 'هنوز سفارشی ندارید'));
           }
 
           return ListView.builder(
