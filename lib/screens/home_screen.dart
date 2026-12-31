@@ -16,6 +16,7 @@ import '../widgets/app_dialogs.dart';
 import 'login_screen.dart';
 import 'biometric_settings_screen.dart';
 import '../widgets/product_photo.dart';
+import '../widgets/three_d_icon.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,7 +26,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+  int _currentIndex = 2;
   final List<CartLine> _cart = [];
   String? _main;
   String? _sub;
@@ -114,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 'customer_demo'
         : Session.instance.localUserKey;
     final pages = [
-      _buildDashboard(),
+      OrdersScreen(customerId: customerId, trackingOnly: true),
       CartScreen(
         customerId: customerId,
         cartItems: _cart,
@@ -134,9 +135,10 @@ class _HomeScreenState extends State<HomeScreen> {
         }),
         onOrderPlaced: () => setState(() {
           _cart.clear();
-          _currentIndex = 2;
+          _currentIndex = 0;
         }),
       ),
+      _buildDashboard(),
       OrdersScreen(customerId: customerId),
       const ProfileScreen(),
     ];
@@ -144,57 +146,129 @@ class _HomeScreenState extends State<HomeScreen> {
     return ExitConfirmationScope(
       child: Scaffold(
         body: pages[_currentIndex],
-        bottomNavigationBar: BottomNavigationBar(
-          backgroundColor: Colors.white,
-          elevation: 10,
-          selectedItemColor: const Color(0xFF159B68),
-          unselectedItemColor: const Color(0xFF8996A1),
-          selectedFontSize: 11,
-          unselectedFontSize: 10,
-          showUnselectedLabels: true,
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() {
-            if (index != _currentIndex) {
-              _main = null;
-              _sub = null;
-              _search.clear();
-            }
-            _currentIndex = index;
-          }),
-          type: BottomNavigationBarType.fixed,
-          items: [
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home_rounded),
-              label: 'خانه',
-            ),
-            BottomNavigationBarItem(
-              icon: Badge(
-                isLabelVisible: _cart.isNotEmpty,
-                label: Text('${_cart.fold<int>(0, (sum, line) => sum + line.quantity)}'),
-                child: const Icon(Icons.shopping_cart_outlined),
+        bottomNavigationBar: _buildCustomerNavBar(),
+      ),
+    );
+  }
+
+  Widget _buildCustomerNavBar() {
+    final quantity = _cart.fold<int>(0, (sum, line) => sum + line.quantity);
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: const Color(0xFFE6ECF1)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x1A31516A), blurRadius: 22, offset: Offset(0, 7)),
+            BoxShadow(color: Colors.white, blurRadius: 4, offset: Offset(0, -2)),
+          ],
+        ),
+        child: Row(
+          textDirection: TextDirection.rtl,
+          children: [
+            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش'),
+            _navItem(1, Icons.shopping_cart_rounded, 'سبد خرید', badge: quantity),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _selectTab(2),
+                child: Transform.translate(
+                  offset: const Offset(0, -13),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF36D5C0), Color(0xFF079B88), Color(0xFF087D75)],
+                          ),
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x5530B9AA), blurRadius: 18, offset: Offset(0, 7)),
+                            BoxShadow(color: Color(0xFF08786F), blurRadius: 2, offset: Offset(0, 4)),
+                          ],
+                        ),
+                        child: const Icon(Icons.home_rounded, color: Colors.white, size: 34, shadows: [
+                          Shadow(color: Color(0x66004F49), blurRadius: 5, offset: Offset(0, 3)),
+                        ]),
+                      ),
+                      const SizedBox(height: 2),
+                      Text('خانه', style: TextStyle(
+                        color: _currentIndex == 2 ? const Color(0xFF078B7C) : const Color(0xFF738391),
+                        fontSize: 11, fontWeight: FontWeight.w900,
+                      )),
+                    ],
+                  ),
+                ),
               ),
-              activeIcon: Badge(
-                isLabelVisible: _cart.isNotEmpty,
-                label: Text('${_cart.fold<int>(0, (sum, line) => sum + line.quantity)}'),
-                child: const Icon(Icons.shopping_cart_rounded),
-              ),
-              label: 'سبد خرید',
             ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long_outlined),
-              activeIcon: Icon(Icons.receipt_long_rounded),
-              label: 'سفارش‌های من',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline_rounded),
-              activeIcon: Icon(Icons.person_rounded),
-              label: 'پروفایل',
-            ),
+            _navItem(3, Icons.receipt_long_rounded, 'سفارش‌های من'),
+            _navItem(4, Icons.account_circle_rounded, 'پروفایل'),
           ],
         ),
       ),
     );
+  }
+
+  Widget _navItem(int index, IconData icon, String label, {int badge = 0}) {
+    final selected = _currentIndex == index;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _selectTab(index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ThreeDIcon(
+                    icon: icon,
+                    size: 29,
+                    color: selected ? const Color(0xFF168F9B) : const Color(0xFF557CA5),
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      top: -5, right: -8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFFE84949), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white, width: 1.5)),
+                        child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
+                color: selected ? const Color(0xFF078B7C) : const Color(0xFF536579),
+                fontSize: 9, fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _selectTab(int index) {
+    setState(() {
+      if (index != _currentIndex) {
+        _main = null;
+        _sub = null;
+        _search.clear();
+      }
+      _currentIndex = index;
+    });
   }
 
   Widget _buildDashboard() {
@@ -205,12 +279,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return AnimatedBuilder(
       animation: Listenable.merge([OrderStore.instance, ProductStore.instance]),
       builder: (context, _) {
-        final orders = OrderStore.instance.ordersForCustomer(customerId);
-        final unfinishedOrders = orders
-            .where((order) =>
-                order.status == OrderStatus.pendingPrice ||
-                order.status == OrderStatus.priced)
-            .toList();
         final products = ProductStore.instance.products
             .where((product) => product.isAvailable)
             .toList();
@@ -361,15 +429,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 9),
-                SizedBox(
-                  height: 142,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _homeCategoryTile('همه کالاها', null, width: 112),
-                      ...categories.map((category) => _homeCategoryTile(category, category, width: 112)),
-                    ],
-                  ),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: .86,
+                  children: categories.take(5).map((category) => _homeCategoryTile(category, category)).toList(),
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -399,33 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    const Expanded(child: Text('پیگیری سفارش‌ها', style: TextStyle(color: Color(0xFF1F303D), fontSize: 16, fontWeight: FontWeight.w900))),
-                    TextButton(onPressed: () => setState(() => _currentIndex = 2), child: const Text('همه سفارش‌ها', style: TextStyle(color: Color(0xFF159B68), fontSize: 11))),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (unfinishedOrders.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(17),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEBEEF2))),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.receipt_long_outlined, color: Color(0xFF159B68), size: 28),
-                        SizedBox(width: 12),
-                        Expanded(child: Text('در حال حاضر سفارشی در انتظار تأیید نهایی ندارید.', style: TextStyle(color: Color(0xFF536471), fontSize: 12, height: 1.7))),
-                      ],
-                    ),
-                  )
-                else
-                  ...unfinishedOrders.take(3).map((order) => _orderCard(
-                    order: order,
-                    highlight: order.status == OrderStatus.priced,
-                    badge: order.status == OrderStatus.priced ? 'منتظر تأیید نهایی شما' : 'منتظر قیمت‌گذاری فروشنده',
-                    badgeColor: const Color(0xFF159B68),
-                  )),
+
               ],
             ),
           ),
@@ -433,33 +474,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _homeCategoryTile(String title, String? category, {required double width}) {
-    final asset = _categoryAsset(category);
-    return Padding(
-      padding: const EdgeInsets.only(left: 10),
-      child: SizedBox(
-        width: width,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(17),
-          onTap: () => _openShop(category: category),
+  Widget _homeCategoryTile(String title, String? category) {
+    final icon = _categoryIcon(category ?? title);
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _openShop(category: category),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE5EBF0)),
+            boxShadow: const [BoxShadow(color: Color(0x0D29445A), blurRadius: 12, offset: Offset(0, 4))],
+          ),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(17),
-                    border: Border.all(color: const Color(0xFFE9EDF1)),
-                  ),
-                  child: asset == null
-                      ? const Icon(Icons.grid_view_rounded, color: Color(0xFF159B68), size: 43)
-                      : Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.category_outlined, color: Color(0xFF159B68), size: 40)),
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF344451), fontSize: 11, fontWeight: FontWeight.w700)),
+              Expanded(child: Center(child: ProductPhoto(category: category, name: title))),
+              const SizedBox(height: 5),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFF344451), fontSize: 11, fontWeight: FontWeight.w800)),
             ],
           ),
         ),
@@ -484,7 +520,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _dashboardProductCard(Product product) {
-    final hasImage = product.imageUrl.trim().isNotEmpty;
     return SizedBox(
       width: 158,
       child: Card(
@@ -499,21 +534,10 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: hasImage
-                  ? Image.network(
-                      product.imageUrl,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: const Color(0xFFEAF2F5),
-                        child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
-                      ),
-                    )
-                  : Container(
-                      color: const Color(0xFFEAF2F5),
-                      child: const Icon(Icons.inventory_2_outlined, size: 42, color: AppColors.primary),
-                    ),
-            ),
+            Expanded(child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: ProductPhoto(category: product.category, name: product.name, subCategory: product.subCategory),
+            )),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 9, 10, 4),
               child: Text(
@@ -713,22 +737,11 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
     super.dispose();
   }
 
-  Widget _productPhoto(Product product) {
-    final fallback = ProductPhoto(
-      category: product.category,
-      name: product.name,
-      subCategory: product.subCategory,
-    );
-    if (product.imageUrl.isNotEmpty) {
-      return Image.network(
-        product.imageUrl,
-        fit: BoxFit.contain,
-        width: double.infinity,
-        errorBuilder: (_, __, ___) => fallback,
-      );
-    }
-    return fallback;
-  }
+  Widget _productPhoto(Product product) => ProductPhoto(
+    category: product.category,
+    name: product.name,
+    subCategory: product.subCategory,
+  );
 
   Widget _quantityControl(Product product) {
     final index = widget.cart.indexWhere((line) => line.product.id == product.id);
@@ -785,7 +798,6 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
     final products = store.filtered(main: _main, sub: _sub, query: _search.text)
         .where((p) => p.isAvailable).toList();
     final qty = widget.cart.fold<int>(0, (s, l) => s + l.quantity);
-    final image = _categoryAsset(_main);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -822,10 +834,8 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
               children: [
                 if (_main == null)
                   const _AllCategoriesCollage()
-                else if (image != null)
-                  Image.asset(image, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
                 else
-                  const _ProductImagePlaceholder(),
+                  Center(child: ProductPhoto(category: _main, name: _main)),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -979,41 +989,7 @@ class _AllCategoriesCollage extends StatelessWidget {
   const _AllCategoriesCollage();
 
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  Expanded(child: Image.asset('assets/category_roof.webp', fit: BoxFit.contain, width: double.infinity)),
-                  Expanded(child: Image.asset('assets/category_tools.webp', fit: BoxFit.contain, width: double.infinity)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  Expanded(child: Image.asset('assets/category_screws.webp', fit: BoxFit.contain, width: double.infinity)),
-                  Expanded(child: Image.asset('assets/category_nails.webp', fit: BoxFit.contain, width: double.infinity)),
-                  Expanded(child: Image.asset('assets/category_wallcover.webp', fit: BoxFit.contain, width: double.infinity)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x22061726), Color(0xA6061726)],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const Center(
+    child: ThreeDIcon(icon: Icons.widgets_rounded, size: 54, color: Color(0xFF8FD9D0), emphasized: true),
+  );
 }
