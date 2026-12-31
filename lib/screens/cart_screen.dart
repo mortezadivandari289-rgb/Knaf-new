@@ -201,8 +201,8 @@ class _CartScreenState extends State<CartScreen> {
         final pendingOrders = OrderStore.instance
             .ordersForCustomer(widget.customerId)
             .where((order) =>
-                order.status == OrderStatus.pendingPrice ||
-                order.status == OrderStatus.priced)
+                order.status != OrderStatus.delivered &&
+                order.status != OrderStatus.cancelled)
             .toList();
         final cartItems = widget.cartItems;
         final count = cartItems.fold<int>(0, (s, l) => s + l.quantity);
@@ -220,7 +220,7 @@ class _CartScreenState extends State<CartScreen> {
                       const Padding(
                         padding: EdgeInsets.only(bottom: 10),
                         child: Text(
-                          'سفارش‌های در انتظار تأیید نهایی',
+                          'سفارش‌های فعال (تا زمان تحویل)',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
                         ),
                       ),
