@@ -74,6 +74,8 @@ class OrderStore extends ChangeNotifier {
     String? customerCompany,
     required List<CartLine> cartItems,
     String? customerNote,
+    DeliveryType deliveryType = DeliveryType.delivery,
+    String? deliveryAddressText,
   }) {
     final items = <OrderItem>[];
     for (final line in cartItems) {
@@ -97,6 +99,8 @@ class OrderStore extends ChangeNotifier {
       estimatedTotal: estimated,
       customerNote: (note == null || note.isEmpty) ? null : note,
       createdAt: DateTime.now(),
+      deliveryType: deliveryType,
+      deliveryAddressText: deliveryAddressText,
     );
     _orders.insert(0, order);
     _notify(
