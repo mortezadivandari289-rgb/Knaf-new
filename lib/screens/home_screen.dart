@@ -410,13 +410,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 17),
                 Material(
-                  color: const Color(0xFF07518B),
+                  color: const Color(0xFF176FA8),
                   borderRadius: BorderRadius.circular(22),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: _openShop,
                     child: SizedBox(
-                      height: 164,
+                      height: 174,
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -447,21 +447,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     const Text('کیفیت بالا',
                                       style: TextStyle(color: Colors.white,
-                                        fontSize: 20, fontWeight: FontWeight.w900)),
+                                        fontSize: 22, height: 1.35, fontWeight: FontWeight.w900)),
                                     const SizedBox(height: 2),
                                     const Text('قیمت مناسب',
                                       style: TextStyle(color: Color(0xFFFFD23F),
-                                        fontSize: 23, fontWeight: FontWeight.w900)),
+                                        fontSize: 26, height: 1.25, fontWeight: FontWeight.w900)),
                                     const SizedBox(height: 12),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 15, vertical: 9),
+                                        horizontal: 17, vertical: 9),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFFFC928),
                                         borderRadius: BorderRadius.circular(24)),
-                                      child: const Text('خرید مطمئن  ❯',
+                                      child: const Text('مشاهده محصولات  ❯',
                                         style: TextStyle(color: Color(0xFF123C64),
-                                          fontSize: 12, fontWeight: FontWeight.w900)),
+                                          fontSize: 13, fontWeight: FontWeight.w900)),
                                     ),
                                   ],
                                 ),
@@ -478,15 +478,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: _openShop),
                 const SizedBox(height: 10),
                 SizedBox(
-                  height: 132,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    itemCount: categories.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 9),
-                    itemBuilder: (context, index) =>
-                      SizedBox(width: 112,
-                        child: _homeCategoryTile(categories[index], categories[index])),
+                  height: 142,
+                  child: Row(
+                    textDirection: TextDirection.rtl,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var index = 0; index < categories.length; index++) ...[
+                        Expanded(
+                          child: _homeCategoryTile(categories[index], categories[index]),
+                        ),
+                        if (index != categories.length - 1)
+                          const SizedBox(width: 5),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: 21),
@@ -600,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(20),
         onTap: () => _openShop(category: category),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 9),
+          padding: const EdgeInsets.fromLTRB(3, 8, 3, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: const Color(0xFFD9E8FB)),
@@ -609,10 +613,18 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(child: Center(child: ProductPhoto(category: category, name: title, size: 104))),
-              const SizedBox(height: 5),
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFF344451), fontSize: 11, fontWeight: FontWeight.w800)),
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: ProductPhoto(category: category, name: title, size: 62),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(title, maxLines: 2, textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFF344451), fontSize: 12, height: 1.25, fontWeight: FontWeight.w900)),
             ],
           ),
         ),
