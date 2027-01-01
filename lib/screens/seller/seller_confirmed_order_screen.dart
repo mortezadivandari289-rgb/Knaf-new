@@ -322,6 +322,13 @@ class _SellerOrderItemEditorState extends State<_SellerOrderItemEditor> {
         title: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         subtitle: Text('تعداد مشتری: ${item.quantity}  ·  ${widget.priceFormatter(item.lineTotal)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         children: [
+          if ((item.customerItemNote ?? '').trim().isNotEmpty) Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10)),
+            child: Text('یادداشت مشتری: ${item.customerItemNote}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF8A5200))),
+          ),
           const Divider(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
