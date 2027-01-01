@@ -34,16 +34,16 @@ class _Painter extends CustomPainter {
   @override void paint(Canvas c,Size size) {
     c.save(); c.scale(size.width/100,size.height/100);
     switch(kind) {
-      case IranSaghfIconKind.tracking: tracking(c);
-      case IranSaghfIconKind.cart: cart(c);
-      case IranSaghfIconKind.home: home(c);
-      case IranSaghfIconKind.invoice: invoice(c);
-      case IranSaghfIconKind.profile: profile(c);
-      case IranSaghfIconKind.tools: tools(c);
-      case IranSaghfIconKind.boards: boards(c);
-      case IranSaghfIconKind.profiles: profiles(c);
-      case IranSaghfIconKind.paint: paintCan(c);
-      case IranSaghfIconKind.wood: wood(c);
+      case IranSaghfIconKind.tracking: tracking(c); break;
+      case IranSaghfIconKind.cart: cart(c); break;
+      case IranSaghfIconKind.home: home(c); break;
+      case IranSaghfIconKind.invoice: invoice(c); break;
+      case IranSaghfIconKind.profile: profile(c); break;
+      case IranSaghfIconKind.tools: tools(c); break;
+      case IranSaghfIconKind.boards: boards(c); break;
+      case IranSaghfIconKind.profiles: profiles(c); break;
+      case IranSaghfIconKind.paint: paintCan(c); break;
+      case IranSaghfIconKind.wood: wood(c); break;
     }
     c.restore();
   }
