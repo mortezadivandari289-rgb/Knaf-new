@@ -149,6 +149,7 @@ class OrderItem {
   final DateTime? customerRequestedAt;
   final OrderItemStatus status;
   final CustomerItemDecision customerDecision;
+  final String? customerItemNote;
   final ItemSupplyMode supplyMode;
   final String? supplyNote;
 
@@ -162,6 +163,7 @@ class OrderItem {
     this.customerRequestedAt,
     this.status = OrderItemStatus.pending,
     this.customerDecision = CustomerItemDecision.pending,
+    this.customerItemNote,
     this.supplyMode = ItemSupplyMode.available,
     this.supplyNote,
   });
@@ -182,6 +184,8 @@ class OrderItem {
     bool clearCustomerRequestedAt = false,
     OrderItemStatus? status,
     CustomerItemDecision? customerDecision,
+    String? customerItemNote,
+    bool clearCustomerItemNote = false,
     ItemSupplyMode? supplyMode,
     String? supplyNote,
     bool clearSupplyNote = false,
@@ -198,6 +202,7 @@ class OrderItem {
           : customerRequestedAt ?? this.customerRequestedAt,
       status: status ?? this.status,
       customerDecision: customerDecision ?? this.customerDecision,
+      customerItemNote: clearCustomerItemNote ? null : (customerItemNote ?? this.customerItemNote),
       supplyMode: supplyMode ?? this.supplyMode,
       supplyNote: clearSupplyNote ? null : (supplyNote ?? this.supplyNote),
     );
@@ -213,6 +218,7 @@ class OrderItem {
         'customerRequestedAt': customerRequestedAt?.toIso8601String(),
         'status': status.name,
         'customerDecision': customerDecision.name,
+        'customerItemNote': customerItemNote,
         'supplyMode': supplyMode.name,
         'supplyNote': supplyNote,
       };
@@ -236,6 +242,7 @@ class OrderItem {
         (e) => e.name == json['customerDecision'],
         orElse: () => CustomerItemDecision.pending,
       ),
+      customerItemNote: json['customerItemNote'] as String?,
       supplyMode: ItemSupplyMode.values.firstWhere(
         (e) => e.name == json['supplyMode'],
         orElse: () => ItemSupplyMode.available,
