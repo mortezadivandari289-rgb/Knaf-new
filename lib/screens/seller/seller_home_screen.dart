@@ -18,6 +18,7 @@ import '../notifications_screen.dart';
 import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/three_d_icon.dart';
+import '../../widgets/iransaghf_3d_icons.dart';
 
 class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
@@ -148,10 +149,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800, height: 1.35),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, height: 1.35),
           items: const [
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.assignment_turned_in_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'سفارش‌ها'),
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.shopping_cart_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'کالاها'),
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.account_circle_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'مشتریان'),
-            BottomNavigationBarItem(icon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 26, color: Color(0xFF159B68)), activeIcon: ThreeDIcon(icon: Icons.receipt_long_rounded, size: 29, color: Color(0xFF159B68), emphasized: true), label: 'گزارش‌ها'),
+            BottomNavigationBarItem(icon: IranSaghf3DIcon(kind: IranSaghfIconKind.tracking, size: 34), activeIcon: IranSaghf3DIcon(kind: IranSaghfIconKind.tracking, size: 38), label: 'سفارش‌ها'),
+            BottomNavigationBarItem(icon: IranSaghf3DIcon(kind: IranSaghfIconKind.cart, size: 34), activeIcon: IranSaghf3DIcon(kind: IranSaghfIconKind.cart, size: 38), label: 'کالاها'),
+            BottomNavigationBarItem(icon: IranSaghf3DIcon(kind: IranSaghfIconKind.profile, size: 34), activeIcon: IranSaghf3DIcon(kind: IranSaghfIconKind.profile, size: 38), label: 'مشتریان'),
+            BottomNavigationBarItem(icon: IranSaghf3DIcon(kind: IranSaghfIconKind.invoice, size: 34), activeIcon: IranSaghf3DIcon(kind: IranSaghfIconKind.invoice, size: 38), label: 'گزارش‌ها'),
           ],
         ),
       ),
@@ -181,12 +182,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
         final delivered = all.where((o) => o.status == OrderStatus.delivered).toList();
         final lists = [pending, waiting, active, delivered];
         final titles = ['سفارش‌های جدید', 'منتظر تأیید مشتری', 'سفارش‌های تأییدشده', 'سفارش‌های تحویل‌شده'];
-        final icons = [
-          Icons.mark_email_unread_rounded,
-          Icons.price_check_rounded,
-          Icons.handyman_rounded,
-          Icons.verified_rounded,
-        ];
+        final icons = [IranSaghfIconKind.tracking, IranSaghfIconKind.invoice, IranSaghfIconKind.tools, IranSaghfIconKind.invoice];
 
         return Column(
           children: [
@@ -283,7 +279,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                   color: const Color(0xFF159B68).withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                child: ThreeDIcon(icon: icons[index], color: const Color(0xFF159B68), size: 39, emphasized: selected),
+                                child: IranSaghf3DIcon(kind: icons[index], size: selected ? 62 : 56),
                               ),
                             ),
                             if (index != 3 && lists[index].isNotEmpty)
