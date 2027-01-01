@@ -45,7 +45,7 @@ jobs:
             test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
           ls -la assets/fonts
-      - run: flutter pub get
+      - name: Generate shared launcher logo asset for widget tests\n        run: |\n          python3 -m pip install --disable-pip-version-check Pillow\n          python3 scripts/generate_android_branding.py\n      - run: flutter pub get
       - run: flutter test
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
