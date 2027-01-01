@@ -74,7 +74,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                 height: 39,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF159B68), width: 1.4),
+                  border: Border.all(color: const AppColors.primary, width: 1.4),
                   color: const Color(0xFFE5F5F0),
                 ),
                 alignment: Alignment.center,
@@ -141,7 +141,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           }),
           type: BottomNavigationBarType.fixed,
           backgroundColor: const Color(0xFFFFFFFF),
-          selectedItemColor: const Color(0xFF159B68),
+          selectedItemColor: const AppColors.primary,
           unselectedItemColor: const Color(0xFF8996A1),
           elevation: 12,
           selectedFontSize: 13,
@@ -208,7 +208,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                         const SizedBox(height: 5),
                         const Text('مدیریت هوشمند سفارش و فروش', style: TextStyle(color: Color(0xFF788794), fontSize: 11)),
                         const SizedBox(height: 9),
-                        Text('مجموع ${all.length} سفارش', style: const TextStyle(color: Color(0xFF159B68), fontSize: 11, fontWeight: FontWeight.w700)),
+                        Text('مجموع ${all.length} سفارش', style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -216,7 +216,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                     width: 62,
                     height: 62,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF159B68).withOpacity(.12),
+                      color: const AppColors.primary.withOpacity(.12),
                       borderRadius: BorderRadius.circular(17),
                     ),
                     child: const _IranSaghfMark(compact: true),
@@ -229,7 +229,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
               child: TextField(
                 decoration: InputDecoration(
                   hintText: 'جستجوی مشتری، شماره سفارش یا تاریخ شمسی',
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF159B68)),
+                  prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
                   isDense: true,
                   filled: true,
                   fillColor: const Color(0xFFFFFFFF),
@@ -263,7 +263,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                           borderRadius: BorderRadius.circular(18),
                           color: selected ? const Color(0xFFE5F5F0) : const Color(0xFFFFFFFF),
                           border: Border.all(
-                            color: selected ? const Color(0xFF159B68) : const Color(0xFFE7EBEF),
+                            color: selected ? const AppColors.primary : const Color(0xFFE7EBEF),
                             width: selected ? 1.5 : 1,
                           ),
                         ),
@@ -276,7 +276,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                 width: 56,
                                 height: 56,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF159B68).withOpacity(0.14),
+                                  color: const AppColors.primary.withOpacity(0.14),
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                                 child: IranSaghf3DIcon(kind: icons[index], size: selected ? 62 : 56),
@@ -349,10 +349,10 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                     width: 48,
                                     height: 48,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF159B68).withOpacity(.13),
+                                      color: const AppColors.primary.withOpacity(.13),
                                       borderRadius: BorderRadius.circular(15),
                                     ),
-                                    child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF159B68), size: 26),
+                                    child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 26),
                                   ),
                                   const SizedBox(width: 13),
                                   Expanded(
@@ -387,7 +387,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                                       ],
                                     ),
                                   ),
-                                  const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF159B68), size: 17),
+                                  const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primary, size: 17),
                                 ],
                               ),
                             ),
@@ -420,7 +420,7 @@ class _IranSaghfMark extends StatelessWidget {
               textDirection: TextDirection.ltr,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('I', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: const Color(0xFF159B68), letterSpacing: -3)),
+                Text('I', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: const AppColors.primary, letterSpacing: -3)),
                 Text('S', style: TextStyle(fontSize: compact ? 19 : 86, height: .98, fontWeight: FontWeight.w900, color: AppColors.textPrimary, letterSpacing: -3)),
               ],
             ),
@@ -489,12 +489,12 @@ class _SellerOrderStatusScreen extends StatelessWidget {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF159B68).withOpacity(.13),
+                              color: const AppColors.primary.withOpacity(.13),
                               borderRadius: BorderRadius.circular(15),
                             ),
                             child: const ThreeDIcon(
                               icon: Icons.receipt_long_rounded,
-                              color: Color(0xFF159B68),
+                              color: AppColors.primary,
                               size: 24,
                             ),
                           ),
@@ -517,7 +517,7 @@ class _SellerOrderStatusScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF159B68), size: 17),
+                          const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primary, size: 17),
                         ],
                       ),
                     ),
