@@ -18,6 +18,7 @@ import 'login_screen.dart';
 import 'biometric_settings_screen.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/three_d_icon.dart';
+import '../widgets/iransaghf_3d_icons.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -181,8 +182,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           textDirection: TextDirection.rtl,
           children: [
-            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش', badge: trackingUnreadCount),
-            _navItem(1, Icons.shopping_cart_rounded, 'سبد خرید', badge: cartOrderCount),
+            _navItem(0, IranSaghfIconKind.tracking, 'پیگیری سفارش', badge: trackingUnreadCount),
+            _navItem(1, IranSaghfIconKind.cart, 'سبد خرید', badge: cartOrderCount),
             Expanded(
               child: GestureDetector(
                 onTap: () => _selectTab(2),
@@ -191,26 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 66,
-                        height: 66,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF36D5C0), Color(0xFF079B88), Color(0xFF087D75)],
-                          ),
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [
-                            BoxShadow(color: Color(0x5530B9AA), blurRadius: 18, offset: Offset(0, 7)),
-                            BoxShadow(color: Color(0xFF08786F), blurRadius: 2, offset: Offset(0, 4)),
-                          ],
-                        ),
-                        child: const Icon(Icons.home_rounded, color: Colors.white, size: 34, shadows: [
-                          Shadow(color: Color(0x66004F49), blurRadius: 5, offset: Offset(0, 3)),
-                        ]),
-                      ),
+                      IranSaghf3DIcon(kind: IranSaghfIconKind.home, size: 66),
                       const SizedBox(height: 2),
                       Text('خانه', style: TextStyle(
                         color: _currentIndex == 2 ? const Color(0xFF078B7C) : const Color(0xFF738391),
@@ -221,15 +203,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            _navItem(3, Icons.receipt_long_rounded, 'سفارش‌های من', badge: deliveredInvoiceCount),
-            _navItem(4, Icons.account_circle_rounded, 'پروفایل'),
+            _navItem(3, IranSaghfIconKind.invoice, 'سفارش‌های من', badge: deliveredInvoiceCount),
+            _navItem(4, IranSaghfIconKind.profile, 'پروفایل'),
           ],
         ),
       ),
     );
   }
 
-  Widget _navItem(int index, IconData icon, String label, {int badge = 0}) {
+  Widget _navItem(int index, IranSaghfIconKind kind, String label, {int badge = 0}) {
     final selected = _currentIndex == index;
     return Expanded(
       child: GestureDetector(
@@ -243,11 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  ThreeDIcon(
-                    icon: icon,
-                    size: 29,
-                    color: selected ? const Color(0xFF168F9B) : const Color(0xFF557CA5),
-                  ),
+                  IranSaghf3DIcon(kind: kind, size: 39),
                   if (badge > 0)
                     Positioned(
                       top: -5, right: -8,
