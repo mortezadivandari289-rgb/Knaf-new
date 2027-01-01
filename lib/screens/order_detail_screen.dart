@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../models/order.dart';
 import '../models/address.dart';
 import '../services/order_store.dart';
@@ -25,6 +26,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   TextEditingController _itemNoteController(OrderItem item) => _customerItemNotes.putIfAbsent(
     item.id, () => TextEditingController(text: item.customerItemNote ?? ''),
   );
+
+  Future<void> _pickCustomerItemDate(Order order, OrderItem item) async {
+    final now = Jalali.now();
+    final picked = await showPersianDatePicker(
+      context: context,
+      initialDate: item.customerRequestedAt == null ? now : Jalali.fromDateTime(item.customerRequestedAt!),
+      firstDate: now,
+      lastDate: Jalali.fromDateTime(DateTime.now().add(const Duration(days: 365))),
+    );
+    if (picked == null || !mounted) return;
+    final date = picked.toDateTime();
+    final updated = OrderStore.instance.customerEditPendingItem(
+      orderId: order.id, itemId: item.id, quantity: item.quantity,
+      requestedAt: DateTime(date.year, date.month, date.day),
+    );
+    if (updated != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تاریخ درخواستی برای فروشنده ارسال شد.')));
+  }
+
+  void _changeCustomerItemQuantity(Order order, OrderItem item, int quantity) {
+    final updated = OrderStore.instance.customerEditPendingItem(
+      orderId: order.id, itemId: item.id, quantity: quantity,
+      requestedAt: item.customerRequestedAt,
+      clearRequestedAt: item.customerRequestedAt == null,
+    );
+    if (updated != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعداد جدید برای فروشنده ارسال شد.')));
+  }
 
   @override
   void dispose() {
@@ -308,6 +335,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           isThreeLine: true,
                         ),
+                        if (isCustomer && order.status == OrderStatus.pendingPrice) ...[
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            const Text('ویرایش تعداد:'),
+                            IconButton(onPressed: item.quantity > 1 ? () => _changeCustomerItemQuantity(order, item, item.quantity - 1) : null, icon: const Icon(Icons.remove_circle_outline)),
+                            Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                            IconButton(onPressed: () => _changeCustomerItemQuantity(order, item, item.quantity + 1), icon: const Icon(Icons.add_circle_outline)),
+                          ]),
+                          OutlinedButton.icon(
+                            onPressed: () => _pickCustomerItemDate(order, item),
+                            icon: const Icon(Icons.event_available_outlined),
+                            label: Text(item.customerRequestedAt == null ? 'تعیین تاریخ موردنیاز' : 'تغییر تاریخ: ${formatJalaliDate(item.customerRequestedAt!)}'),
+                          ),
+                        ],
                         if (isCustomer && (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced)) ...[
                           const SizedBox(height: 8),
                           TextField(
