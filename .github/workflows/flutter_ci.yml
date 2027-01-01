@@ -48,7 +48,8 @@ jobs:
       - name: Generate shared launcher logo asset for widget tests
         run: |
           python3 -m pip install --disable-pip-version-check Pillow
-          python3 scripts/generate_android_branding.py\n      - run: flutter pub get
+          python3 scripts/generate_android_branding.py
+      - run: flutter pub get
       - run: flutter test
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
