@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, fix/iransaghf-version-history-from-270, integration/reconcile-main-features]
+    branches: [main, fix/iransaghf-version-history-from-270, integration/reconcile-main-features, feature/app-wide-visual-refresh]
   pull_request:
     branches: [main]
   workflow_dispatch:
