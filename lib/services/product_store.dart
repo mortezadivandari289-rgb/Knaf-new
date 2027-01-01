@@ -153,16 +153,26 @@ class ProductStore extends ChangeNotifier {
     return list;
   }
 
+  String _normalizeSearchText(String value) {
+    return value
+        .toLowerCase()
+        .replaceAll('ي', 'ی')
+        .replaceAll('ى', 'ی')
+        .replaceAll('ك', 'ک')
+        .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670]'), '')
+        .replaceAll(RegExp(r'[\\s\\u200c\\u200f\\u200e]+'), '');
+  }
+
   List<Product> filtered({String? main, String? sub, String query = ''}) {
-    final q = query.trim().toLowerCase();
+    final q = _normalizeSearchText(query);
     return _products.where((p) {
       if (main != null && p.category != main) return false;
       if (sub != null && p.subCategory != sub) return false;
       if (q.isEmpty) return true;
-      return p.name.toLowerCase().contains(q) ||
-          p.code.toLowerCase().contains(q) ||
-          p.category.toLowerCase().contains(q) ||
-          p.subCategory.toLowerCase().contains(q);
+      return _normalizeSearchText(p.name).contains(q) ||
+          _normalizeSearchText(p.code).contains(q) ||
+          _normalizeSearchText(p.category).contains(q) ||
+          _normalizeSearchText(p.subCategory).contains(q);
     }).toList();
   }
 
