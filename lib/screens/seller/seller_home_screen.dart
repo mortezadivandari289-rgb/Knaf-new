@@ -148,7 +148,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
           unselectedFontSize: 12,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800, height: 1.35),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, height: 1.35),
-          items: const [
+          items: [
             BottomNavigationBarItem(icon: Image.asset('assets/icons/order_tracking.png', width: 34, height: 34, fit: BoxFit.contain), activeIcon: Image.asset('assets/icons/order_tracking.png', width: 38, height: 38, fit: BoxFit.contain), label: 'سفارش‌ها'),
             BottomNavigationBarItem(icon: Image.asset('assets/icons/cart.png', width: 34, height: 34, fit: BoxFit.contain), activeIcon: Image.asset('assets/icons/cart.png', width: 38, height: 38, fit: BoxFit.contain), label: 'کالاها'),
             BottomNavigationBarItem(icon: Image.asset('assets/icons/profile.png', width: 34, height: 34, fit: BoxFit.contain), activeIcon: Image.asset('assets/icons/profile.png', width: 38, height: 38, fit: BoxFit.contain), label: 'مشتریان'),
