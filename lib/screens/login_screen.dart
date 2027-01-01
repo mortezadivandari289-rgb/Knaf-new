@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/iransaghf_logo.dart';
 import '../utils/phone_format.dart';
 import '../navigation/app_nav.dart';
 import '../services/biometric_auth_service.dart';
@@ -248,24 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(23),
                                 border: Border.all(color: _cyanLight.withOpacity(.55)),
                               ),
-                              child: const Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Positioned(top: 7, child: Icon(Icons.roofing_rounded, color: _cyan, size: 22)),
-                                  Padding(
-                                    padding: EdgeInsets.only(top: 12),
-                                    child: Row(
-                                      textDirection: TextDirection.ltr,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text('I', style: TextStyle(fontSize: 53, height: 1, fontWeight: FontWeight.w900, color: _cyan, letterSpacing: -2)),
-                                        Text('S', style: TextStyle(fontSize: 53, height: 1, fontWeight: FontWeight.w900, color: Color(0xFF172B3A), letterSpacing: -2)),
-                                      ],
-                                    ),
-                                  ),
-                                  Positioned(bottom: 6, child: Text('IRAN SAGHF', style: TextStyle(color: _cyanLight, fontSize: 7, fontWeight: FontWeight.w700, letterSpacing: 1.8))),
-                                ],
-                              ),
+    const IranSaghfLogo(size: 92),
                             ),
                           ),
                         ),
@@ -353,27 +337,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(25),
                                 border: Border.all(color: _cyanLight.withOpacity(.55)),
                               ),
-                              child: const Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Positioned(top: 8, child: Icon(Icons.roofing_rounded, color: _cyan, size: 23)),
-                                  Padding(
-                                    padding: EdgeInsets.only(top: 13),
-                                    child: Row(
-                                      textDirection: TextDirection.ltr,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text('I', style: TextStyle(fontSize: 57, height: 1, fontWeight: FontWeight.w900, color: _cyan, letterSpacing: -2)),
-                                        Text('S', style: TextStyle(fontSize: 57, height: 1, fontWeight: FontWeight.w900, color: Color(0xFF172B3A), letterSpacing: -2)),
-                                      ],
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 7,
-                                    child: Text('IRAN SAGHF', style: TextStyle(color: _cyanLight, fontSize: 7, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
-                                  ),
-                                ],
-                              ),
+const IranSaghfLogo(size: 96),
                             ),
                           ),
                         ),
