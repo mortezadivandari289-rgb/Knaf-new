@@ -16,7 +16,7 @@ class AppColors {
   static const Color textSecondary = Color(0xFF6C7B87);
   static const Color textOnPrimary = Color(0xFFFFFFFF);
   static const Color success = Color(0xFF20A56D);
-  static const Color warning = Color(0xFFE89A32);
+  static const Color warning = Color(0xFFFFC928);
   static const Color error = Color(0xFFD94B58);
   static const Color info = Color(0xFF397FC1);
 }
@@ -31,7 +31,7 @@ class AppTheme {
       brightness: Brightness.light,
       primary: AppColors.primary,
       onPrimary: AppColors.textOnPrimary,
-      secondary: const Color(0xFF27A9A0),
+      secondary: AppColors.primaryDark,
       onSecondary: Colors.white,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
@@ -115,7 +115,7 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF263B4B),
+        backgroundColor: AppColors.primaryDark,
         contentTextStyle: const TextStyle(
           fontFamily: fontFamily,
           color: Colors.white,
