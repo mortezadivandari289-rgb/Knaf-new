@@ -316,8 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return Scaffold(
           backgroundColor: const Color(0xFFF8FBFF),
           body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
               children: [
                 Row(
                   textDirection: TextDirection.rtl,
@@ -373,10 +372,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             MaterialPageRoute(builder: (_) => const NotificationsScreen()),
                           ),
                           icon: Stack(clipBehavior: Clip.none, children: [
-                            const ThreeDIcon(
-                              icon: Icons.notifications_rounded,
+                            const Icon(
+                              Icons.notifications_rounded,
                               color: Color(0xFFFFC928),
-                              size: 25,
+                              size: 28,
+                              shadows: [
+                                Shadow(color: Color(0x995C4300), blurRadius: 3, offset: Offset(0, 3)),
+                                Shadow(color: Color(0x88FFFFFF), blurRadius: 2, offset: Offset(-1, -1)),
+                              ],
                             ),
                             if (unread > 0)
                               Positioned(
@@ -399,6 +402,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
                 const SizedBox(height: 15),
                 Material(
                   color: const Color(0xFFEAF2FC),
@@ -598,6 +605,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -892,9 +902,9 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
     return Container(
       height: 40,
       decoration: BoxDecoration(
-        color: const Color(0xFF102B45),
+        color: const Color(0xFFEAF2FC),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFF31566E)),
+        border: Border.all(color: const Color(0xFFD5E5FA)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -911,7 +921,7 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
             icon: const Icon(Icons.remove_circle_outline_rounded, size: 21),
             color: AppColors.primary,
           ),
-          Text('$quantity', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+          Text('$quantity', style: const TextStyle(color: Color(0xFF174C7E), fontWeight: FontWeight.w900, fontSize: 14)),
           IconButton(
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
