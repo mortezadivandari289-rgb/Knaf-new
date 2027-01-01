@@ -30,8 +30,10 @@ class ProductPhoto extends StatelessWidget {
   }
 
   String? _assetFor(String value) {
-    // No dedicated fastener image was supplied, so keep the approved artwork.
-    if (value.contains('میخ') || value.contains('پیچ') || value.contains('رولپلاک') || value.contains('واشر') || value.contains('مهره')) return null;
+    // Use the supplied original images for nails and screws; keep the approved artwork for other fasteners.
+    if (value.contains('میخ')) return 'assets/icons/nails.png';
+    if (value.contains('پیچ')) return 'assets/icons/screws.png';
+    if (value.contains('رولپلاک') || value.contains('واشر') || value.contains('مهره')) return null;
     if (value.contains('رنگ') || value.contains('بتونه') || value.contains('غلطک') || value.contains('قلم مو')) return 'assets/icons/paint.png';
     if (value.contains('پروفیل') || value.contains('سازه') || value.contains('رانر') || value.contains('استاد') || value.contains('سپری') || value.contains('نبشی')) return 'assets/icons/metal_profile.png';
     if (value.contains('دیوارپوش') || value.contains('چوب') || value.contains('دکور') || value.contains('ام دی اف') || value.contains('لمینت') || value.contains('پارکت')) return 'assets/icons/wall_panel.png';
