@@ -207,6 +207,24 @@ class OrderStore extends ChangeNotifier {
     return updated;
   }
 
+  Order? customerEditPendingItem({required String orderId, required String itemId, required int quantity, DateTime? requestedAt, bool clearRequestedAt = false}) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0 || quantity < 1) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.pendingPrice) return null;
+    final itemIndex = current.items.indexWhere((item) => item.id == itemId);
+    if (itemIndex < 0) return null;
+    final old = current.items[itemIndex];
+    final items = List<OrderItem>.from(current.items);
+    items[itemIndex] = old.copyWith(quantity: quantity, customerRequestedAt: requestedAt, clearCustomerRequestedAt: clearRequestedAt);
+    final updated = current.copyWith(items: items, clearEstimatedTotal: true);
+    _orders[index] = updated;
+    _notify('ویرایش سفارش توسط مشتری', 'مشتری تعداد یا تاریخ موردنیاز «${old.productName}» را در سفارش ${updated.orderNumber} تغییر داده است.', orderId: updated.id, recipientRole: 'seller');
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
   Order? customerSetItemNote({required String orderId, required String itemId, required String? note}) {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0) return null;
