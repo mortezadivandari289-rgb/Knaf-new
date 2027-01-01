@@ -72,11 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openShop({String? category}) {
+  void _openShop({String? category, String initialQuery = ''}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _ShopCatalogPage(
           initialCategory: category,
+          initialQuery: initialQuery,
           cart: _cart,
           onAdd: (p) {
             _addToCart(p);
@@ -357,12 +358,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     controller: _search,
                     textInputAction: TextInputAction.search,
                     onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _openShop(),
+                    onSubmitted: (value) => _openShop(initialQuery: value),
                     style: const TextStyle(color: Color(0xFF253746), fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'جستجوی کالا، کد یا دسته‌بندی',
                       hintStyle: const TextStyle(color: Color(0xFF9AA6B1), fontSize: 13),
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF159B68), size: 25),
+                      prefixIcon: IconButton(
+                        tooltip: 'جستجو',
+                        onPressed: () => _openShop(initialQuery: _search.text),
+                        icon: const Icon(Icons.search_rounded, color: Color(0xFF159B68), size: 25),
+                      ),
                       suffixIcon: _search.text.isEmpty ? null : IconButton(
                         onPressed: () { _search.clear(); setState(() {}); },
                         icon: const Icon(Icons.close_rounded, color: Color(0xFF8A98A4)),
@@ -685,6 +690,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _ShopCatalogPage extends StatefulWidget {
   final String? initialCategory;
+  final String initialQuery;
   final List<CartLine> cart;
   final void Function(Product) onAdd;
   final void Function(Product, int) onQuantityChanged;
@@ -693,6 +699,7 @@ class _ShopCatalogPage extends StatefulWidget {
 
   const _ShopCatalogPage({
     this.initialCategory,
+    this.initialQuery = '',
     required this.cart,
     required this.onAdd,
     required this.onQuantityChanged,
@@ -713,6 +720,7 @@ class _ShopCatalogPageState extends State<_ShopCatalogPage> {
   void initState() {
     super.initState();
     _main = widget.initialCategory;
+    _search.text = widget.initialQuery;
   }
 
   @override
