@@ -5,6 +5,7 @@ import '../models/cart_line.dart';
 import '../models/order.dart';
 import '../services/product_store.dart';
 import '../services/order_store.dart';
+import '../services/notification_inbox.dart';
 import '../services/session.dart';
 import '../utils/jalali_format.dart';
 import 'cart_screen.dart';
@@ -118,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
       OrdersScreen(customerId: customerId, trackingOnly: true),
       CartScreen(
         customerId: customerId,
+        onAddMoreProducts: () => _openShop(),
         cartItems: _cart,
         onRemove: (index) => setState(() => _cart.removeAt(index)),
         onQuantityChanged: (index, quantity) => setState(() {
@@ -147,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         body: pages[_currentIndex],
         bottomNavigationBar: AnimatedBuilder(
-          animation: OrderStore.instance,
+          animation: Listenable.merge([OrderStore.instance, NotificationInbox.instance]),
           builder: (context, _) => _buildCustomerNavBar(),
         ),
       ),
@@ -155,10 +157,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildCustomerNavBar() {
-    final quantity = _cart.fold<int>(0, (sum, line) => sum + line.quantity);
+    final cartLineCount = _cart.length;
     final customerId = Session.instance.localUserKey.isEmpty ? 'customer_demo' : Session.instance.localUserKey;
     final customerOrders = OrderStore.instance.ordersForCustomer(customerId);
-    final activeOrderCount = customerOrders.where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled).length;
+    final activeOrders = customerOrders.where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled).toList();
+    final trackingUnreadCount = NotificationInbox.instance.unreadCountForOrders(activeOrders.map((o) => o.id), role: 'customer');
+    final cartOrderCount = activeOrders.length + cartLineCount;
     final deliveredInvoiceCount = customerOrders.where((o) => o.status == OrderStatus.delivered).length;
     return SafeArea(
       top: false,
@@ -177,8 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           textDirection: TextDirection.rtl,
           children: [
-            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش', badge: activeOrderCount),
-            _navItem(1, Icons.shopping_cart_rounded, 'سبد خرید', badge: quantity),
+            _navItem(0, Icons.assignment_turned_in_rounded, 'پیگیری سفارش', badge: trackingUnreadCount),
+            _navItem(1, Icons.shopping_cart_rounded, 'سبد خرید', badge: cartOrderCount),
             Expanded(
               child: GestureDetector(
                 onTap: () => _selectTab(2),
@@ -268,6 +272,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _selectTab(int index) {
+    if (index == 0) {
+      final customerId = Session.instance.localUserKey.isEmpty ? 'customer_demo' : Session.instance.localUserKey;
+      final activeIds = OrderStore.instance.ordersForCustomer(customerId)
+          .where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled)
+          .map((o) => o.id);
+      NotificationInbox.instance.markOrdersRead(activeIds, role: 'customer');
+    }
     setState(() {
       if (index != _currentIndex) {
         _main = null;
