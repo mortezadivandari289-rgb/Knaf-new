@@ -20,10 +20,16 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _confirmNoteCtrl = TextEditingController();
   final Map<String, OrderItemStatus> _pendingItemStatuses = {};
+  final Map<String, TextEditingController> _customerItemNotes = {};
+
+  TextEditingController _itemNoteController(OrderItem item) => _customerItemNotes.putIfAbsent(
+    item.id, () => TextEditingController(text: item.customerItemNote ?? ''),
+  );
 
   @override
   void dispose() {
     _confirmNoteCtrl.dispose();
+    for (final controller in _customerItemNotes.values) { controller.dispose(); }
     super.dispose();
   }
 
@@ -236,7 +242,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                     title: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('تعداد: ${item.quantity}  ·  $statusLabel  ·  ${item.customerDecision.label}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('تعداد: ${item.quantity}  ·  $statusLabel', maxLines: 2, overflow: TextOverflow.ellipsis),
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
@@ -302,19 +308,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           isThreeLine: true,
                         ),
-                        if (isCustomer && order.status == OrderStatus.priced) ...[
+                        if (isCustomer && (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced)) ...[
                           const SizedBox(height: 8),
-                          DropdownButtonFormField<CustomerItemDecision>(
-                            value: item.customerDecision,
-                            decoration: const InputDecoration(labelText: 'نظر شما درباره این قلم', prefixIcon: Icon(Icons.fact_check_outlined), isDense: true),
-                            items: (item.supplyMode == ItemSupplyMode.unavailable
-                                ? const [CustomerItemDecision.pending, CustomerItemDecision.needsRevision]
-                                : CustomerItemDecision.values).map((decision) => DropdownMenuItem(value: decision, child: Text(decision.label))).toList(),
-                            onChanged: (decision) {
-                              if (decision == null) return;
-                              final updated = OrderStore.instance.customerSetItemDecision(orderId: order.id, itemId: item.id, decision: decision);
-                              if (updated == null && mounted) AppDialogs.error(context, 'ثبت نظر انجام نشد.');
-                            },
+                          TextField(
+                            controller: _itemNoteController(item),
+                            minLines: 1,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              labelText: 'توضیحات اختیاری درباره این قلم',
+                              hintText: 'اگر نکته‌ای دارید برای فروشنده بنویسید…',
+                              prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
+                              isDense: true,
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                final updated = OrderStore.instance.customerSetItemNote(
+                                  orderId: order.id,
+                                  itemId: item.id,
+                                  note: _itemNoteController(item).text,
+                                );
+                                if (updated == null && mounted) {
+                                  AppDialogs.error(context, 'ثبت توضیح انجام نشد.');
+                                } else if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('توضیح برای فروشنده ثبت شد.')));
+                                }
+                              },
+                              icon: const Icon(Icons.send_rounded, size: 17),
+                              label: const Text('ارسال توضیح به فروشنده'),
+                            ),
                           ),
                         ],
                         if (!isCustomer &&
@@ -469,7 +493,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               if (updated != null && mounted) {
                                 AppDialogs.success(context, 'سفارش تأیید شد و فروشنده مطلع شد.');
                               } else if (mounted) {
-                                AppDialogs.error(context, 'برای تأیید سفارش، نظر همه اقلام را روی «مورد تأیید مشتری» قرار دهید.');
+                                AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ جزئیات سفارش را بررسی کنید.');
                               }
                             },
                             child: const Text('تأیید نهایی سفارش'),
