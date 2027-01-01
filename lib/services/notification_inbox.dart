@@ -11,6 +11,22 @@ class NotificationInbox extends ChangeNotifier {
   int get unreadCount => _items.where((e) => !e.isRead).length;
   List<AppNotification> itemsForRole(String role) => _items.where((e) => e.recipientRole == role || e.recipientRole == 'all').toList(growable: false);
   int unreadCountForRole(String role) => _items.where((e) => !e.isRead && (e.recipientRole == role || e.recipientRole == 'all')).length;
+  int unreadCountForOrders(Iterable<String> orderIds, {required String role}) {
+    final ids = orderIds.toSet();
+    return _items.where((e) => !e.isRead && (e.recipientRole == role || e.recipientRole == 'all') && e.orderId != null && ids.contains(e.orderId)).length;
+  }
+  Future<void> markOrdersRead(Iterable<String> orderIds, {required String role}) async {
+    final ids = orderIds.toSet();
+    var changed = false;
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      if (!item.isRead && (item.recipientRole == role || item.recipientRole == 'all') && item.orderId != null && ids.contains(item.orderId)) {
+        _items[i] = item.copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) { notifyListeners(); await _persist(); }
+  }
   Future<void> load() async {
     final raw = LocalStorage.instance.getJson(_key);
     _items.clear();
