@@ -207,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Image.asset('assets/icons/home.png', width: 66, height: 66, fit: BoxFit.contain),
                       const SizedBox(height: 2),
                       Text('خانه', style: TextStyle(
-                        color: _currentIndex == 2 ? const Color(0xFF078B7C) : const Color(0xFF738391),
+                        color: _currentIndex == 2 ? const Color(0xFF1686C2) : const Color(0xFF738391),
                         fontSize: 11, fontWeight: FontWeight.w900,
                       )),
                     ],
@@ -251,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 4),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
-                color: selected ? const Color(0xFF078B7C) : const Color(0xFF536579),
+                color: selected ? const Color(0xFF1686C2) : const Color(0xFF536579),
                 fontSize: 9, fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
               )),
             ],
@@ -283,145 +283,189 @@ class _HomeScreenState extends State<HomeScreen> {
     return AnimatedBuilder(
       animation: Listenable.merge([OrderStore.instance, ProductStore.instance]),
       builder: (context, _) {
-        final products = ProductStore.instance.products
-            .where((product) => product.isAvailable)
+        final customerId = Session.instance.localUserKey.isEmpty
+            ? 'customer_demo'
+            : Session.instance.localUserKey;
+        final customerOrders = OrderStore.instance.ordersForCustomer(customerId);
+        final activeOrders = customerOrders
+            .where((o) => o.status != OrderStatus.delivered && o.status != OrderStatus.cancelled)
             .toList();
-        final categories = ProductStore.instance.mainCategories;
+        final products = ProductStore.instance.products
+            .where((product) => product.isAvailable).toList();
+        final categories = ProductStore.instance.mainCategories.take(5).toList();
         final filteredProducts = ProductStore.instance
             .filtered(main: _main, query: _search.text)
-            .where((product) => product.isAvailable)
-            .toList();
-
+            .where((product) => product.isAvailable).toList();
         final sales = <String, int>{};
         for (final order in OrderStore.instance.orders) {
           if (order.status == OrderStatus.cancelled) continue;
           for (final item in order.items) {
             if (item.productId.isEmpty) continue;
-            sales.update(
-              item.productId,
-              (quantity) => quantity + item.quantity,
-              ifAbsent: () => item.quantity,
-            );
+            sales.update(item.productId, (q) => q + item.quantity,
+                ifAbsent: () => item.quantity);
           }
         }
         final bestSellers = products
-            .where((product) => (sales[product.id] ?? 0) > 0)
-            .toList()
-          ..sort((a, b) =>
-              (sales[b.id] ?? 0).compareTo(sales[a.id] ?? 0));
+            .where((p) => (sales[p.id] ?? 0) > 0).toList()
+          ..sort((a, b) => (sales[b.id] ?? 0).compareTo(sales[a.id] ?? 0));
+        final shownProducts = (_search.text.isNotEmpty || _main != null)
+            ? filteredProducts : bestSellers;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF6F7FB),
+          backgroundColor: const Color(0xFFF8FBFF),
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 Row(
+                  textDirection: TextDirection.rtl,
                   children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE5F5F0),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: const Icon(Icons.roofing_rounded, color: Color(0xFF159B68), size: 27),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          tooltip: 'سبد خرید',
+                          onPressed: () => _selectTab(1),
+                          icon: const Icon(Icons.shopping_cart_outlined,
+                              color: Color(0xFF174C7E), size: 29),
+                        ),
+                        if (_cart.isNotEmpty)
+                          Positioned(
+                            top: 1, right: 1,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFE84949), shape: BoxShape.circle),
+                              child: Text('${_cart.length}',
+                                style: const TextStyle(color: Colors.white,
+                                  fontSize: 9, fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('ایران‌سقف', style: TextStyle(color: Color(0xFF172B3A), fontSize: 19, fontWeight: FontWeight.w900)),
-                          SizedBox(height: 2),
-                          Text('فروشگاه تخصصی کناف و سقف کاذب', style: TextStyle(color: Color(0xFF788794), fontSize: 11)),
-                        ],
-                      ),
+                    const Spacer(),
+                    Column(
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset('assets/iransaghf_launcher.png',
+                              width: 42, height: 42, fit: BoxFit.contain),
+                            const SizedBox(width: 6),
+                            const Text('ایران سقف',
+                              style: TextStyle(color: Color(0xFF174C7E),
+                                fontSize: 23, fontWeight: FontWeight.w900)),
+                          ],
+                        ),
+                        const Text('متخصص در فروش کناف و سقف کاذب',
+                          style: TextStyle(color: Color(0xFF245E91),
+                            fontSize: 10, fontWeight: FontWeight.w700)),
+                      ],
                     ),
+                    const Spacer(),
                     IconButton(
-                      tooltip: 'ورود با اثر انگشت',
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BiometricSettingsScreen())),
-                      icon: const Icon(Icons.fingerprint_rounded, color: Color(0xFF526574)),
-                    ),
-                    IconButton(
-                      tooltip: 'خروج از حساب',
-                      onPressed: _logout,
-                      icon: const Icon(Icons.logout_rounded, color: Color(0xFF526574)),
+                      tooltip: 'اعلان‌ها',
+                      onPressed: () => _selectTab(0),
+                      icon: const Icon(Icons.notifications_none_rounded,
+                        color: Color(0xFF174C7E), size: 29),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 15),
                 Material(
-                  color: Colors.white,
+                  color: const Color(0xFFEAF2FC),
                   borderRadius: BorderRadius.circular(18),
                   child: TextField(
                     controller: _search,
                     textInputAction: TextInputAction.search,
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (value) => _openShop(initialQuery: value),
-                    style: const TextStyle(color: Color(0xFF253746), fontSize: 14),
+                    style: const TextStyle(color: Color(0xFF20384F), fontSize: 14),
                     decoration: InputDecoration(
-                      hintText: 'جستجوی کالا، کد یا دسته‌بندی',
-                      hintStyle: const TextStyle(color: Color(0xFF9AA6B1), fontSize: 13),
+                      hintText: 'جستجو در محصولات ...',
+                      hintStyle: const TextStyle(color: Color(0xFF71869A), fontSize: 13),
                       prefixIcon: IconButton(
                         tooltip: 'جستجو',
                         onPressed: () => _openShop(initialQuery: _search.text),
-                        icon: const Icon(Icons.search_rounded, color: Color(0xFF159B68), size: 25),
+                        icon: const Icon(Icons.search_rounded,
+                          color: Color(0xFF176FA8), size: 27),
                       ),
                       suffixIcon: _search.text.isEmpty ? null : IconButton(
                         onPressed: () { _search.clear(); setState(() {}); },
-                        icon: const Icon(Icons.close_rounded, color: Color(0xFF8A98A4)),
-                      ),
+                        icon: const Icon(Icons.close_rounded)),
                       filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFFE7EBEF))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFFE7EBEF))),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFF159B68), width: 1.4)),
+                      fillColor: const Color(0xFFEAF2FC),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: Color(0xFFD5E5FA))),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: Color(0xFFD5E5FA))),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: Color(0xFF2786B9), width: 1.5)),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 17),
                 Material(
-                  color: const Color(0xFF123B56),
+                  color: const Color(0xFF07518B),
                   borderRadius: BorderRadius.circular(22),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: _openShop,
                     child: SizedBox(
-                      height: 154,
+                      height: 164,
                       child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          Positioned(left: -18, bottom: -35, child: Icon(Icons.roofing_rounded, size: 180, color: Colors.white.withOpacity(.07))),
+                          Positioned(
+                            left: 0, top: 0, bottom: 0, width: 175,
+                            child: Image.asset('assets/category_roof.webp',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                          ),
+                          Positioned(
+                            left: 130, top: 0, bottom: 0, width: 85,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [const Color(0x0007518B), const Color(0xFF07518B)],
+                                  begin: Alignment.centerLeft, end: Alignment.centerRight)),
+                            ),
+                          ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Text('همه ملزومات سقف کاذب، یک‌جا', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, height: 1.5)),
-                                      const SizedBox(height: 7),
-                                      const Text('محصولات موردنیازت را راحت‌تر پیدا کن', style: TextStyle(color: Color(0xFFD4E7EF), fontSize: 11)),
-                                      const SizedBox(height: 13),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        decoration: BoxDecoration(color: const Color(0xFF20A66F), borderRadius: BorderRadius.circular(22)),
-                                        child: const Text('مشاهده محصولات  ←', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-                                      ),
-                                    ],
-                                  ),
+                            padding: const EdgeInsets.fromLTRB(17, 16, 17, 15),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: SizedBox(
+                                width: 190,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Text('کیفیت بالا',
+                                      style: TextStyle(color: Colors.white,
+                                        fontSize: 20, fontWeight: FontWeight.w900)),
+                                    const SizedBox(height: 2),
+                                    const Text('قیمت مناسب',
+                                      style: TextStyle(color: Color(0xFFFFD23F),
+                                        fontSize: 23, fontWeight: FontWeight.w900)),
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 15, vertical: 9),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFC928),
+                                        borderRadius: BorderRadius.circular(24)),
+                                      child: const Text('خرید مطمئن  ❯',
+                                        style: TextStyle(color: Color(0xFF123C64),
+                                          fontSize: 12, fontWeight: FontWeight.w900)),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  width: 86,
-                                  height: 86,
-                                  decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(24)),
-                                  child: const Icon(Icons.construction_rounded, color: Color(0xFFBCEBD8), size: 54),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
@@ -429,58 +473,124 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 23),
-                Row(
-                  children: [
-                    const Expanded(child: Text('دسته‌بندی کالاها', style: TextStyle(color: Color(0xFF1F303D), fontSize: 16, fontWeight: FontWeight.w900))),
-                    TextButton(onPressed: _openShop, child: const Text('همه کالاها', style: TextStyle(color: Color(0xFF159B68), fontSize: 11))),
-                  ],
+                const SizedBox(height: 22),
+                _homeSectionTitle('دسته‌بندی محصولات', action: 'همه دسته‌ها',
+                  onTap: _openShop),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 132,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    itemCount: categories.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 9),
+                    itemBuilder: (context, index) =>
+                      SizedBox(width: 112,
+                        child: _homeCategoryTile(categories[index], categories[index])),
+                  ),
                 ),
-                const SizedBox(height: 9),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: .86,
-                  children: categories.take(5).map((category) => _homeCategoryTile(category, category)).toList(),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    const Expanded(child: Text('پرفروش‌ترین کالاها', style: TextStyle(color: Color(0xFF1F303D), fontSize: 16, fontWeight: FontWeight.w900))),
-                    TextButton(onPressed: _openShop, child: const Text('مشاهده همه', style: TextStyle(color: Color(0xFF159B68), fontSize: 11))),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (bestSellers.isEmpty)
+                const SizedBox(height: 21),
+                _homeSectionTitle('پرفروش‌ترین محصولات', action: 'مشاهده همه',
+                  onTap: _openShop),
+                const SizedBox(height: 10),
+                if (shownProducts.isEmpty)
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(17),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEBEEF2))),
-                    child: const Text('با ثبت سفارش‌ها، کالاهای پرفروش اینجا نمایش داده می‌شوند.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF7D8B96), fontSize: 12)),
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(color: const Color(0xFFDCE9F8))),
+                    child: Text(
+                      bestSellers.isEmpty && _search.text.isEmpty && _main == null
+                        ? 'با ثبت سفارش‌ها، محصولات پرفروش اینجا نمایش داده می‌شوند.'
+                        : 'محصولی با این مشخصات پیدا نشد.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xFF71869A), fontSize: 12)),
                   )
                 else
                   SizedBox(
-                    height: 224,
+                    height: 242,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: (_search.text.isNotEmpty || _main != null) ? filteredProducts.length.clamp(0, 8).toInt() : bestSellers.length.clamp(0, 8).toInt(),
+                      reverse: true,
+                      itemCount: shownProducts.length.clamp(0, 8).toInt(),
                       separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (context, index) {
-                        final list = (_search.text.isNotEmpty || _main != null) ? filteredProducts : bestSellers;
-                        return _dashboardProductCard(list[index]);
-                      },
+                      itemBuilder: (context, index) =>
+                        _dashboardProductCard(shownProducts[index]),
                     ),
                   ),
-
+                const SizedBox(height: 18),
+                if (activeOrders.isNotEmpty)
+                  Material(
+                    color: const Color(0xFFE5F1FF),
+                    borderRadius: BorderRadius.circular(22),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: () => _selectTab(0),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.local_shipping_rounded,
+                              color: Color(0xFF1477B7), size: 55),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  const Text('وضعیت سفارش شما',
+                                    style: TextStyle(color: Color(0xFF174C7E),
+                                      fontSize: 17, fontWeight: FontWeight.w900)),
+                                  const SizedBox(height: 4),
+                                  Text(activeOrders.first.status.label,
+                                    style: const TextStyle(color: Color(0xFF42647F),
+                                      fontSize: 13, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 9),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 13, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1686C2),
+                                      borderRadius: BorderRadius.circular(20)),
+                                    child: const Text('مشاهده سفارش‌ها  ❯',
+                                      style: TextStyle(color: Colors.white,
+                                        fontSize: 12, fontWeight: FontWeight.w800)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
-        );      },
+        );
+      },
     );
   }
+
+  Widget _homeSectionTitle(String title, {String? action, VoidCallback? onTap}) {
+    return Row(
+      children: [
+        Container(width: 4, height: 25,
+          decoration: BoxDecoration(color: const Color(0xFF1686C2),
+            borderRadius: BorderRadius.circular(4))),
+        const SizedBox(width: 9),
+        Expanded(child: Text(title,
+          style: const TextStyle(color: Color(0xFF183B5B),
+            fontSize: 17, fontWeight: FontWeight.w900))),
+        if (action != null)
+          TextButton(onPressed: onTap, child: Text(action,
+            style: const TextStyle(color: Color(0xFF1686C2),
+              fontSize: 11, fontWeight: FontWeight.w700))),
+      ],
+    );
+  }
+
 
   Widget _homeCategoryTile(String title, String? category) {
     return Material(
@@ -493,7 +603,7 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(8, 10, 8, 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE5EBF0)),
+            border: Border.all(color: const Color(0xFFD9E8FB)),
             boxShadow: const [BoxShadow(color: Color(0x0D29445A), blurRadius: 12, offset: Offset(0, 4))],
           ),
           child: Column(
