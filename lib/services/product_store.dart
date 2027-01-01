@@ -159,8 +159,8 @@ class ProductStore extends ChangeNotifier {
         .replaceAll('ي', 'ی')
         .replaceAll('ى', 'ی')
         .replaceAll('ك', 'ک')
-        .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670]'), '')
-        .replaceAll(RegExp(r'[\\s\\u200c\\u200f\\u200e]+'), '');
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+        .replaceAll(RegExp(r'[\s\u200c\u200f\u200e]+'), '');
   }
 
   List<Product> filtered({String? main, String? sub, String query = ''}) {
