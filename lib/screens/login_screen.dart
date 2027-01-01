@@ -7,9 +7,9 @@ import '../theme/app_theme.dart';
 import '../widgets/exit_confirmation_scope.dart';
 
 const _navy = Color(0xFFFFFFFF);
-const _navyMid = Color(0xFFE5F5F0);
-const _cyan = Color(0xFF159B68);
-const _cyanLight = Color(0xFF159B68);
+const _navyMid = Color(0xFFEAF2FC);
+const _cyan = Color(0xFF2786B9);
+const _cyanLight = Color(0xFF176FA8);
 
 class LoginScreen extends StatefulWidget {
   final bool startAtCredentials;
@@ -166,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, color: const Color(0xFF12845A)),
+      prefixIcon: Icon(icon, color: const Color(0xFF176FA8)),
       suffixIcon: suffix,
       filled: true,
       fillColor: Colors.white,
@@ -182,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xFF12845A), width: 1.7),
+        borderSide: const BorderSide(color: Color(0xFF176FA8), width: 1.7),
       ),
     );
   }
@@ -234,7 +234,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [_cyanLight, _cyan, Color(0xFF12845A)],
+                                colors: [_cyanLight, _cyan, Color(0xFF176FA8)],
                               ),
                               boxShadow: [
                                 BoxShadow(color: _cyan.withOpacity(.22), blurRadius: 28, spreadRadius: 1),
@@ -340,7 +340,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [_cyanLight, _cyan, Color(0xFF12845A)],
+                                colors: [_cyanLight, _cyan, Color(0xFF176FA8)],
                               ),
                               boxShadow: [
                                 BoxShadow(color: _cyan.withOpacity(.22), blurRadius: 28, spreadRadius: 1),
@@ -419,7 +419,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 textDirection: TextDirection.ltr,
                                 textAlign: TextAlign.left,
                                 style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 15, fontWeight: FontWeight.w600),
-                                cursorColor: const Color(0xFF159B68),
+                                cursorColor: const Color(0xFF2786B9),
                                 decoration: _inputDecoration(label: 'شماره موبایل', icon: Icons.phone_android_rounded),
                                 validator: (value) => PhoneFormat.validateMessage(value),
                               ),
@@ -428,13 +428,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _passwordController,
                                 obscureText: _obscurePassword,
                                 style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 15, fontWeight: FontWeight.w600),
-                                cursorColor: const Color(0xFF159B68),
+                                cursorColor: const Color(0xFF2786B9),
                                 decoration: _inputDecoration(
                                   label: 'رمز عبور',
                                   icon: Icons.lock_outline_rounded,
                                   suffix: IconButton(
                                     onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF12845A)),
+                                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF176FA8)),
                                   ),
                                 ),
                                 validator: (value) {
@@ -551,7 +551,7 @@ class _LoginArchitecturePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = const Color(0xFF159B68).withOpacity(.06)
+      ..color = const Color(0xFF2786B9).withOpacity(.06)
       ..strokeWidth = 1;
     for (var i = -size.height; i < size.width + size.height; i += 28) {
       canvas.drawLine(Offset(i.toDouble(), 0), Offset(i - size.height, size.height), p);
