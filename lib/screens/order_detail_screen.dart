@@ -348,6 +348,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             icon: const Icon(Icons.event_available_outlined),
                             label: Text(item.customerRequestedAt == null ? 'تعیین تاریخ موردنیاز' : 'تغییر تاریخ: ${formatJalaliDate(item.customerRequestedAt!)}'),
                           ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () async {
+                                final confirmed = await AppDialogs.confirm(context, title: 'حذف قلم از سفارش', message: '«${item.productName}» از این سفارش حذف شود؟', confirmText: 'حذف', destructive: true);
+                                if (!confirmed || !mounted) return;
+                                final updated = OrderStore.instance.customerRemovePendingItem(orderId: order.id, itemId: item.id);
+                                if (updated == null && mounted) AppDialogs.error(context, 'حذف قلم انجام نشد.');
+                              },
+                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                              label: const Text('حذف این قلم', style: TextStyle(color: AppColors.error)),
+                            ),
+                          ),
                         ],
                         if (isCustomer && (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced)) ...[
                           const SizedBox(height: 8),
