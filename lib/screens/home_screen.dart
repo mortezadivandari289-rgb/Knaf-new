@@ -363,10 +363,39 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     const Spacer(),
-                    IconButton(
-                      tooltip: 'اعلان‌ها',
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-                      icon: const ThreeDIcon(icon: Icons.notifications_rounded, color: Color(0xFFFFC928), size: 25),
+                    AnimatedBuilder(
+                      animation: NotificationInbox.instance,
+                      builder: (context, _) {
+                        final unread = NotificationInbox.instance.unreadCountForRole('customer');
+                        return IconButton(
+                          tooltip: 'اعلان‌ها',
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                          ),
+                          icon: Stack(clipBehavior: Clip.none, children: [
+                            const ThreeDIcon(
+                              icon: Icons.notifications_rounded,
+                              color: Color(0xFFFFC928),
+                              size: 25,
+                            ),
+                            if (unread > 0)
+                              Positioned(
+                                right: -5,
+                                top: -5,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE84949),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text('$unread', style: const TextStyle(
+                                    color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900,
+                                  )),
+                                ),
+                              ),
+                          ]),
+                        );
+                      },
                     ),
                   ],
                 ),
