@@ -1,8 +1,7 @@
 name: knaf
 description: اپلیکیشن مدیریت سفارش کناف - راست‌چین کامل
 publish_to: 'none'
-version: 0.6.18+83
-
+version: 0.6.18+84
 environment:
   sdk: '>=3.2.0 <4.0.0'
 
