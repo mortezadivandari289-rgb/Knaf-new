@@ -3,6 +3,7 @@ import '../services/notification_inbox.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
 import '../navigation/app_nav.dart';
+import '../services/session.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -11,10 +12,11 @@ class NotificationsScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
     appBar: AppBar(title: const Text('اعلان‌ها'), actions: [
-      TextButton(onPressed: () => NotificationInbox.instance.markAllRead(), child: const Text('همه خوانده‌شد')),
+      TextButton(onPressed: () => NotificationInbox.instance.markAllRead(recipientRole: Session.instance.isSeller ? 'seller' : 'customer'), child: const Text('همه خوانده‌شد')),
     ]),
     body: AnimatedBuilder(animation: NotificationInbox.instance, builder: (context, _) {
-      final items = NotificationInbox.instance.items;
+      final role = Session.instance.isSeller ? 'seller' : 'customer';
+      final items = NotificationInbox.instance.itemsForRole(role);
       if (items.isEmpty) return const Center(child: Text('اعلانی وجود ندارد'));
       return ListView.builder(padding: const EdgeInsets.all(12), itemCount: items.length, itemBuilder: (context, index) {
         final n = items[index];

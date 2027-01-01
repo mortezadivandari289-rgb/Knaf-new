@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, fix/iransaghf-version-history-from-270, integration/reconcile-main-features]
+    branches: [main, fix/iransaghf-version-history-from-270, integration/reconcile-main-features, feature/app-wide-visual-refresh]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -45,7 +45,12 @@ jobs:
             test -s "assets/fonts/Vazirmatn-$f.ttf"
           done
           ls -la assets/fonts
+      - name: Generate shared launcher logo asset for widget tests
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 scripts/generate_android_branding.py
       - run: flutter pub get
+      - run: flutter test
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
   build_android:

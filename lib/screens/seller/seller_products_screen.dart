@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/product_photo.dart';
 import '../../models/product.dart';
 import '../../services/product_store.dart';
 import '../../theme/app_theme.dart';
@@ -453,48 +454,48 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     final list = store.filtered(main: _main, sub: _sub, query: _search.text);
 
     final sellerScheme = Theme.of(context).colorScheme.copyWith(
-      primary: const Color(0xFF62D9E8),
-      secondary: const Color(0xFF62D9E8),
-      surface: const Color(0xFF102B45),
-      onSurface: const Color(0xFFEAF7FC),
+      primary: const Color(0xFF159B68),
+      secondary: const Color(0xFF159B68),
+      surface: const Color(0xFFFFFFFF),
+      onSurface: const Color(0xFF172B3A),
     );
     return Theme(
       data: Theme.of(context).copyWith(
         colorScheme: sellerScheme,
-        scaffoldBackgroundColor: const Color(0xFF061426),
+        scaffoldBackgroundColor: const Color(0xFFF6F7FB),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF07172D),
-          foregroundColor: Colors.white,
+          backgroundColor: Color(0xFFFFFFFF),
+          foregroundColor: AppColors.textPrimary,
           elevation: 0,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xFF102B45),
-          labelStyle: const TextStyle(color: Color(0xFFB7DCE8)),
-          hintStyle: const TextStyle(color: Color(0xFF8FB6C9)),
-          prefixIconColor: const Color(0xFF62D9E8),
+          fillColor: const Color(0xFFFFFFFF),
+          labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF788794)),
+          hintStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF788794)),
+          prefixIconColor: const Color(0xFF159B68),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFF37617A)),
+            borderSide: BorderSide(color: Color(0xFFE7EBEF)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFF62D9E8), width: 1.5),
+            borderSide: BorderSide(color: Color(0xFF159B68), width: 1.5),
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Color(0xFF1388A8),
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.textPrimary,
         ),
         chipTheme: Theme.of(context).chipTheme.copyWith(
-          backgroundColor: const Color(0xFF102B45),
-          selectedColor: const Color(0xFF174866),
-          labelStyle: const TextStyle(color: Color(0xFFEAF7FC)),
-          side: const BorderSide(color: Color(0xFF37617A)),
+          backgroundColor: const Color(0xFFFFFFFF),
+          selectedColor: const Color(0xFFE5F5F0),
+          labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF172B3A)),
+          side: const BorderSide(color: Color(0xFFE7EBEF)),
         ),
       ),
       child: Scaffold(
-      backgroundColor: const Color(0xFF061426),
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: widget.embedded ? null : AppBar(title: Text('کالاها (${store.products.length})')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
@@ -588,23 +589,23 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                 return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF102B45),
+                    color: const Color(0xFFFFFFFF),
                     borderRadius: BorderRadius.circular(17),
-                    border: Border.all(color: const Color(0xFF28516B)),
+                    border: Border.all(color: const Color(0xFFE8EDF1)),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.14), blurRadius: 10, offset: const Offset(0, 4))],
                   ),
                   child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                   leading: Container(
                     width: 46, height: 46,
-                    decoration: BoxDecoration(color: const Color(0xFF5AD6E8).withOpacity(.13), borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.inventory_2_rounded, color: Color(0xFF70E1EC), size: 25),
+                    decoration: BoxDecoration(color: const Color(0xFF159B68).withOpacity(.13), borderRadius: BorderRadius.circular(14)),
+                    child: ProductPhoto(category: p.category, name: p.name, subCategory: p.subCategory, size: 34),
                   ),
-                  title: Text(p.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                  title: Text(p.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 5),
                     child: Text('${p.code} · ${p.category} / ${p.subCategory}',
-                      style: const TextStyle(color: Color(0xFFB7DCE8), fontSize: 12)),
+                      style: const TextStyle(color: Color(0xFF788794), fontSize: 12)),
                   ),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(

@@ -27,7 +27,7 @@ class ProfileScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Column(children: [
               CircleAvatar(radius: 40, backgroundColor: AppColors.primaryLight,
-                child: Icon(Icons.person, size: 48, color: AppColors.primaryDark)),
+                child: Image.asset('assets/icons/profile.png', width: 54, height: 54, fit: BoxFit.contain)),
               const SizedBox(height: 12),
               Text('حساب مشتری', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),

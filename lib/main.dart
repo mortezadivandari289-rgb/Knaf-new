@@ -43,7 +43,10 @@ class KnafApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(fontFamily: AppTheme.fontFamily),
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       home: const SplashScreen(),
     );

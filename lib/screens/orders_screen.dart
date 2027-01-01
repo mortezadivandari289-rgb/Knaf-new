@@ -3,11 +3,13 @@ import '../models/order.dart';
 import '../services/order_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/jalali_format.dart';
+import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatelessWidget {
   final String customerId;
+  final bool trackingOnly;
 
-  const OrdersScreen({super.key, this.customerId = 'customer_demo'});
+  const OrdersScreen({super.key, this.customerId = 'customer_demo', this.trackingOnly = false});
 
   String _formatPrice(double? price) {
     if (price == null) return '—';
@@ -41,22 +43,20 @@ class OrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('سفارش‌های من')),
+      appBar: AppBar(title: Text(trackingOnly ? 'پیگیری سفارش' : 'سفارش‌های من')),
       body: AnimatedBuilder(
         animation: OrderStore.instance,
         builder: (context, _) {
           final orders = OrderStore.instance
               .ordersForCustomer(customerId)
-              .where((order) =>
-                  order.status == OrderStatus.confirmed ||
-                  order.status == OrderStatus.preparing ||
-                  order.status == OrderStatus.ready ||
-                  order.status == OrderStatus.delivered)
+              .where((order) => trackingOnly
+                  ? (order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled)
+                  : order.status == OrderStatus.delivered)
               .toList()
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
           if (orders.isEmpty) {
-            return const Center(child: Text('هنوز سفارشی ندارید'));
+            return Center(child: Text(trackingOnly ? 'سفارش فعالی برای پیگیری ندارید' : 'هنوز سفارشی ندارید'));
           }
 
           return ListView.builder(
@@ -83,7 +83,7 @@ class OrdersScreen extends StatelessWidget {
                         color: AppColors.primary.withOpacity(.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary),
+                      child: Image.asset('assets/icons/my_orders.png', width: 30, height: 30, fit: BoxFit.contain),
                     ),
                     title: Text(
                       'فاکتور شماره ${order.orderNumber}',
@@ -120,6 +120,17 @@ class OrdersScreen extends StatelessWidget {
                         order: order,
                         formatPrice: _formatPrice,
                       ),
+                      if (trackingOnly && order.status == OrderStatus.priced)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
+                            icon: const Icon(Icons.fact_check_outlined),
+                            label: const Text('بررسی و تأیید سفارش'),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => OrderDetailScreen(orderId: order.id),
+                            )),
+                          )),
+                        ),
                     ],
                   ),
                 ),
@@ -140,7 +151,7 @@ class _InvoiceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = order.quotedTotal ?? order.estimatedTotal;
+    final total = order.quotedTotal;
     const ink = Color(0xFF173047);
     const muted = Color(0xFF63798A);
     const line = Color(0xFFDCE5EA);
@@ -153,7 +164,7 @@ class _InvoiceView extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFD8E5EC)),
       ),
-      child: DefaultTextStyle(
+      child: DefaultTextStyle.merge(
         style: const TextStyle(color: ink, fontSize: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -246,22 +257,24 @@ class _InvoiceView extends StatelessWidget {
               Text('یادداشت مشتری: ${order.customerNote}', style: const TextStyle(fontSize: 11, color: muted)),
             ],
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2F4F2),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: const Color(0xFFB8E3DD)),
+            if (total != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2F4F2),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: const Color(0xFFB8E3DD)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('مبلغ قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w900, color: ink)),
+                    Text(formatPrice(total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F73))),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('مبلغ قابل پرداخت', style: TextStyle(fontWeight: FontWeight.w900, color: ink)),
-                  Text(formatPrice(total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F73))),
-                ],
-              ),
-            ),
-            const SizedBox(height: 9),
+              const SizedBox(height: 9),
+            ],
             const Center(
               child: Text('با سپاس از اعتماد شما', style: TextStyle(fontSize: 10, color: muted)),
             ),

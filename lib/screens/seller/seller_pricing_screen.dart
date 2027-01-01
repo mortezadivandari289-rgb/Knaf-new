@@ -42,6 +42,19 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
     _noteCtrls = List.generate(n, (_) => TextEditingController());
     _displayOrder = List.generate(n, (i) => i);
     if (order != null) {
+      for (var i = 0; i < n; i++) {
+        final item = order.items[i];
+        _priceCtrls[i].text = item.unitPrice?.toStringAsFixed(0) ?? '';
+        _modes[i] = item.supplyMode;
+        _lateDates[i] = item.supplyMode == ItemSupplyMode.delayed ? item.readyAt : null;
+        _noteCtrls[i].text = item.supplyNote ?? '';
+      }
+      _noteCtrl.text = order.sellerNote ?? '';
+      if (order.latestReadyAt != null) {
+        final ready = order.latestReadyAt!;
+        _orderDate = ready;
+        _orderTime = TimeOfDay(hour: ready.hour, minute: ready.minute);
+      }
       _displayOrder.sort((a, b) {
         final da = order.items[a].customerRequestedAt != null ? 0 : 1;
         final db = order.items[b].customerRequestedAt != null ? 0 : 1;
@@ -271,7 +284,7 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('قیمت‌گذاری ${order.orderNumber}')),
+      appBar: AppBar(title: Text(order.status == OrderStatus.priced ? 'اصلاح پیشنهاد ${order.orderNumber}' : 'قیمت‌گذاری ${order.orderNumber}')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -367,10 +380,22 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'تعداد: ${item.quantity}',
-                      style: const TextStyle(color: Color(0xFF5A7A8C), fontSize: 13),
-                    ),
+                    Text('تعداد: ${item.quantity}', style: const TextStyle(color: Color(0xFF5A7A8C), fontSize: 13)),
+                    if ((item.customerItemNote ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE0A52B))),
+                        child: Text('توضیح مشتری: ${item.customerItemNote}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF8A5200))),
+                      ),
+                    ],
+                    if (item.customerDecision != CustomerItemDecision.pending)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('بازخورد مشتری: ${item.customerDecision.label}',
+                          style: TextStyle(color: item.customerDecision == CustomerItemDecision.needsRevision ? AppColors.error : AppColors.success, fontWeight: FontWeight.w800, fontSize: 12)),
+                      ),
                     if (hasRequestDate) ...[
                       const SizedBox(height: 6),
                       Container(

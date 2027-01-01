@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 import '../models/order.dart';
 import '../models/address.dart';
 import '../services/order_store.dart';
@@ -20,10 +21,42 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _confirmNoteCtrl = TextEditingController();
   final Map<String, OrderItemStatus> _pendingItemStatuses = {};
+  final Map<String, TextEditingController> _customerItemNotes = {};
+
+  TextEditingController _itemNoteController(OrderItem item) => _customerItemNotes.putIfAbsent(
+    item.id, () => TextEditingController(text: item.customerItemNote ?? ''),
+  );
+
+  Future<void> _pickCustomerItemDate(Order order, OrderItem item) async {
+    final now = Jalali.now();
+    final picked = await showPersianDatePicker(
+      context: context,
+      initialDate: item.customerRequestedAt == null ? now : Jalali.fromDateTime(item.customerRequestedAt!),
+      firstDate: now,
+      lastDate: Jalali.fromDateTime(DateTime.now().add(const Duration(days: 365))),
+    );
+    if (picked == null || !mounted) return;
+    final date = picked.toDateTime();
+    final updated = OrderStore.instance.customerEditPendingItem(
+      orderId: order.id, itemId: item.id, quantity: item.quantity,
+      requestedAt: DateTime(date.year, date.month, date.day),
+    );
+    if (updated != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تاریخ درخواستی برای فروشنده ارسال شد.')));
+  }
+
+  void _changeCustomerItemQuantity(Order order, OrderItem item, int quantity) {
+    final updated = OrderStore.instance.customerEditPendingItem(
+      orderId: order.id, itemId: item.id, quantity: quantity,
+      requestedAt: item.customerRequestedAt,
+      clearRequestedAt: item.customerRequestedAt == null,
+    );
+    if (updated != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعداد جدید برای فروشنده ارسال شد.')));
+  }
 
   @override
   void dispose() {
     _confirmNoteCtrl.dispose();
+    for (final controller in _customerItemNotes.values) { controller.dispose(); }
     super.dispose();
   }
 
@@ -93,7 +126,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Card(
                 child: ListTile(
-                  title: Text(order.status.label),
+                  title: Text(isCustomer ? order.status.label : order.status.sellerLabel),
                   subtitle: Text('ثبت: ${formatJalaliDateTime(order.createdAt)}'),
                 ),
               ),
@@ -106,7 +139,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         : Icons.location_on_outlined,
                     color: AppColors.primary,
                   ),
-                  title: Text(order.deliveryType.label),
+                  title: Text(order.deliveryAddressTitle?.isNotEmpty == true ? order.deliveryAddressTitle! : order.deliveryType.label),
                   subtitle: order.deliveryType == DeliveryType.delivery &&
                           (order.deliveryAddressText?.isNotEmpty ?? false)
                       ? Text(order.deliveryAddressText!)
@@ -129,32 +162,29 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         prefixIcon: Icon(Icons.local_shipping_outlined),
                         isDense: true,
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: OrderStatus.confirmed,
-                          child: Text('تأیید شده توسط مشتری'),
-                        ),
-                        DropdownMenuItem(
-                          value: OrderStatus.preparing,
-                          child: Text('در حال آماده‌سازی'),
-                        ),
-                        DropdownMenuItem(
-                          value: OrderStatus.ready,
-                          child: Text('آماده تحویل'),
-                        ),
-                        DropdownMenuItem(
-                          value: OrderStatus.delivered,
-                          child: Text('تحویل شده'),
-                        ),
-                      ],
-                      onChanged: (value) {
+                      items: OrderStatus.values
+                          .where((candidate) =>
+                              candidate == order.status ||
+                              order.status.canAdvanceTo(candidate))
+                          .map((candidate) => DropdownMenuItem(
+                                value: candidate,
+                                child: Text(candidate.sellerLabel),
+                              ))
+                          .toList(),
+                      onChanged: (value) async {
                         if (value == null || value == order.status) return;
+                        final send = await AppDialogs.confirm(
+                          context,
+                          title: 'ارسال تغییر وضعیت به مشتری',
+                          message: 'وضعیت سفارش به «${value.sellerLabel}» تغییر می‌کند و اعلان آن برای مشتری ثبت می‌شود. ادامه می‌دهید؟',
+                          confirmText: 'تأیید و اطلاع‌رسانی',
+                        );
+                        if (!send || !mounted) return;
                         final updated = OrderStore.instance.updateStatus(order.id, value);
                         if (updated != null && mounted) {
-                          AppDialogs.success(
-                            context,
-                            'وضعیت سفارش برای مشتری به «${value.label}» تغییر کرد',
-                          );
+                          AppDialogs.success(context, 'وضعیت تغییر کرد و اعلان مشتری ثبت شد.');
+                        } else if (mounted) {
+                          AppDialogs.error(context, 'تغییر وضعیت انجام نشد.');
                         }
                       },
                     ),
@@ -235,17 +265,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       width: changed && isCustomer ? 1.5 : 0,
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    title: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text('تعداد: ${item.quantity}  ·  $statusLabel', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            item.productName,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                          title: const Text('جزئیات کالا', style: TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -302,6 +335,66 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           isThreeLine: true,
                         ),
+                        if (isCustomer && order.status == OrderStatus.pendingPrice) ...[
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            const Text('ویرایش تعداد:'),
+                            IconButton(onPressed: item.quantity > 1 ? () => _changeCustomerItemQuantity(order, item, item.quantity - 1) : null, icon: const Icon(Icons.remove_circle_outline)),
+                            Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                            IconButton(onPressed: () => _changeCustomerItemQuantity(order, item, item.quantity + 1), icon: const Icon(Icons.add_circle_outline)),
+                          ]),
+                          OutlinedButton.icon(
+                            onPressed: () => _pickCustomerItemDate(order, item),
+                            icon: const Icon(Icons.event_available_outlined),
+                            label: Text(item.customerRequestedAt == null ? 'تعیین تاریخ موردنیاز' : 'تغییر تاریخ: ${formatJalaliDate(item.customerRequestedAt!)}'),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () async {
+                                final confirmed = await AppDialogs.confirm(context, title: 'حذف قلم از سفارش', message: '«${item.productName}» از این سفارش حذف شود؟', confirmText: 'حذف', destructive: true);
+                                if (!confirmed || !mounted) return;
+                                final updated = OrderStore.instance.customerRemovePendingItem(orderId: order.id, itemId: item.id);
+                                if (updated == null && mounted) AppDialogs.error(context, 'حذف قلم انجام نشد.');
+                              },
+                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                              label: const Text('حذف این قلم', style: TextStyle(color: AppColors.error)),
+                            ),
+                          ),
+                        ],
+                        if (isCustomer && (order.status == OrderStatus.pendingPrice || order.status == OrderStatus.priced)) ...[
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _itemNoteController(item),
+                            minLines: 1,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              labelText: 'توضیحات اختیاری درباره این قلم',
+                              hintText: 'اگر نکته‌ای دارید برای فروشنده بنویسید…',
+                              prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
+                              isDense: true,
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                final updated = OrderStore.instance.customerSetItemNote(
+                                  orderId: order.id,
+                                  itemId: item.id,
+                                  note: _itemNoteController(item).text,
+                                );
+                                if (updated == null && mounted) {
+                                  AppDialogs.error(context, 'ثبت توضیح انجام نشد.');
+                                } else if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('توضیح برای فروشنده ثبت شد.')));
+                                }
+                              },
+                              icon: const Icon(Icons.send_rounded, size: 17),
+                              label: const Text('ارسال توضیح به فروشنده'),
+                            ),
+                          ),
+                        ],
                         if (!isCustomer &&
                             order.status != OrderStatus.pendingPrice &&
                             order.status != OrderStatus.priced) ...[
@@ -311,12 +404,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               labelText: 'وضعیت این کالا',
                               isDense: true,
                             ),
-                            items: const [
-                              DropdownMenuItem(value: OrderItemStatus.pending, child: Text('در انتظار آماده‌سازی')),
-                              DropdownMenuItem(value: OrderItemStatus.preparing, child: Text('در حال آماده‌سازی')),
-                              DropdownMenuItem(value: OrderItemStatus.ready, child: Text('آماده شده')),
-                              DropdownMenuItem(value: OrderItemStatus.completed, child: Text('تحویل شده')),
-                            ],
+                            items: OrderItemStatus.values
+                                .where((candidate) =>
+                                    candidate == item.status ||
+                                    item.status.canAdvanceTo(candidate))
+                                .map((candidate) => DropdownMenuItem(
+                                      value: candidate,
+                                      child: Text(candidate.label),
+                                    ))
+                                .toList(),
                             onChanged: (value) {
                               if (value != null) setState(() => _pendingItemStatuses[item.id] = value);
                             },
@@ -325,21 +421,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ElevatedButton(
                             onPressed: selectedStatus == item.status
                                 ? null
-                                : () {
+                                : () async {
+                                    final send = await AppDialogs.confirm(
+                                      context,
+                                      title: 'ارسال وضعیت کالا به مشتری',
+                                      message: 'وضعیت این قلم تغییر می‌کند و اعلان برای مشتری ثبت می‌شود. ادامه می‌دهید؟',
+                                      confirmText: 'تأیید و ارسال',
+                                    );
+                                    if (!send || !mounted) return;
                                     final updated = OrderStore.instance.updateItemStatus(
                                       orderId: order.id,
                                       itemId: item.id,
                                       status: selectedStatus,
                                     );
                                     if (updated != null && mounted) {
-                                      AppDialogs.success(context, 'وضعیت به‌روز شد');
+                                      AppDialogs.success(context, 'وضعیت به‌روز شد و اعلان مشتری ثبت شد.');
+                                    } else if (mounted) {
+                                      AppDialogs.error(context, 'تغییر وضعیت انجام نشد.');
                                     }
                                   },
                             child: const Text('ذخیره وضعیت قلم'),
                           ),
                         ],
-                      ],
-                    ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }),
@@ -438,9 +545,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 customerNote: note.isEmpty ? null : note,
                               );
                               if (updated != null && mounted) {
-                                AppDialogs.success(context, 'سفارش تأیید شد');
+                                AppDialogs.success(context, 'سفارش تأیید شد و فروشنده مطلع شد.');
                               } else if (mounted) {
-                                AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ دوباره تلاش کنید');
+                                AppDialogs.error(context, 'تأیید سفارش انجام نشد؛ جزئیات سفارش را بررسی کنید.');
                               }
                             },
                             child: const Text('تأیید نهایی سفارش'),

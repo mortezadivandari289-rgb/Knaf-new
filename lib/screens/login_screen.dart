@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import '../widgets/iransaghf_logo.dart';
 import '../utils/phone_format.dart';
 import '../navigation/app_nav.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/session.dart';
+import '../theme/app_theme.dart';
 import '../widgets/exit_confirmation_scope.dart';
 
-const _navy = Color(0xFF07172D);
-const _navyMid = Color(0xFF0A2B4B);
-const _cyan = Color(0xFF5AD6E8);
-const _cyanLight = Color(0xFFB7F5F8);
+const _navy = Color(0xFFFFFFFF);
+const _navyMid = Color(0xFFEAF2FC);
+const _cyan = Color(0xFF2786B9);
+const _cyanLight = Color(0xFF176FA8);
 
 class LoginScreen extends StatefulWidget {
   final bool startAtCredentials;
@@ -165,23 +167,23 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, color: const Color(0xFF1686A5)),
+      prefixIcon: Icon(icon, color: const Color(0xFF176FA8)),
       suffixIcon: suffix,
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      labelStyle: const TextStyle(color: Color(0xFF607887), fontSize: 13),
+      labelStyle: const TextStyle(fontFamily: AppTheme.fontFamily, color: Color(0xFF607887), fontSize: 13),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xFFD8E6EC)),
+        borderSide: const BorderSide(color: Color(0xFF172B3A)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xFFD8E6EC)),
+        borderSide: const BorderSide(color: Color(0xFF172B3A)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xFF1686A5), width: 1.7),
+        borderSide: const BorderSide(color: Color(0xFF176FA8), width: 1.7),
       ),
     );
   }
@@ -233,7 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [_cyanLight, _cyan, Color(0xFF126C96)],
+                                colors: [_cyanLight, _cyan, Color(0xFF176FA8)],
                               ),
                               boxShadow: [
                                 BoxShadow(color: _cyan.withOpacity(.22), blurRadius: 28, spreadRadius: 1),
@@ -243,40 +245,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Container(
                               margin: const EdgeInsets.all(5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF09233D),
+                                color: const Color(0xFFFFFFFF),
                                 borderRadius: BorderRadius.circular(23),
                                 border: Border.all(color: _cyanLight.withOpacity(.55)),
                               ),
-                              child: const Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Positioned(top: 7, child: Icon(Icons.roofing_rounded, color: _cyan, size: 22)),
-                                  Padding(
-                                    padding: EdgeInsets.only(top: 12),
-                                    child: Row(
-                                      textDirection: TextDirection.ltr,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text('I', style: TextStyle(fontSize: 53, height: 1, fontWeight: FontWeight.w900, color: _cyan, letterSpacing: -2)),
-                                        Text('S', style: TextStyle(fontSize: 53, height: 1, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -2)),
-                                      ],
-                                    ),
-                                  ),
-                                  Positioned(bottom: 6, child: Text('IRAN SAGHF', style: TextStyle(color: _cyanLight, fontSize: 7, fontWeight: FontWeight.w700, letterSpacing: 1.8))),
-                                ],
-                              ),
+                              child: const IranSaghfLogo(size: 92),
                             ),
                           ),
                         ),
                         const SizedBox(height: 22),
                         const Text('ایران سقف', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
-                          style: TextStyle(fontSize: 29, height: 1.4, fontWeight: FontWeight.w800, color: Colors.white)),
+                          style: TextStyle(fontSize: 29, height: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF172B3A))),
                         const SizedBox(height: 7),
                         const Text('مدیریت هوشمند سفارش و فروش', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
-                          style: TextStyle(fontSize: 14, color: Color(0xFFD8EAF3), fontWeight: FontWeight.w500)),
+                          style: TextStyle(fontSize: 14, color: Color(0xFF172B3A), fontWeight: FontWeight.w500)),
                         const SizedBox(height: 34),
                         const Text('برای ادامه، نوع حساب خود را انتخاب کنید', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
-                          style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w700)),
+                          style: TextStyle(fontSize: 16, color: Color(0xFF172B3A), fontWeight: FontWeight.w700)),
                         const SizedBox(height: 20),
                         _RoleChoiceCard(
                           title: 'ورود مشتری',
@@ -293,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 20),
                         const Text('ایران سقف؛ همراه مطمئن سفارش‌های شما', textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF91AFC2), fontSize: 11)),
+                          style: TextStyle(color: Color(0xFF788794), fontSize: 11)),
                       ],
                     ),
                   ),
@@ -339,7 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [_cyanLight, _cyan, Color(0xFF126C96)],
+                                colors: [_cyanLight, _cyan, Color(0xFF176FA8)],
                               ),
                               boxShadow: [
                                 BoxShadow(color: _cyan.withOpacity(.22), blurRadius: 28, spreadRadius: 1),
@@ -348,45 +333,25 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF09233D),
+                                color: const Color(0xFFFFFFFF),
                                 borderRadius: BorderRadius.circular(25),
                                 border: Border.all(color: _cyanLight.withOpacity(.55)),
                               ),
-                              child: const Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Positioned(top: 8, child: Icon(Icons.roofing_rounded, color: _cyan, size: 23)),
-                                  Padding(
-                                    padding: EdgeInsets.only(top: 13),
-                                    child: Row(
-                                      textDirection: TextDirection.ltr,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text('I', style: TextStyle(fontSize: 57, height: 1, fontWeight: FontWeight.w900, color: _cyan, letterSpacing: -2)),
-                                        Text('S', style: TextStyle(fontSize: 57, height: 1, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -2)),
-                                      ],
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 7,
-                                    child: Text('IRAN SAGHF', style: TextStyle(color: _cyanLight, fontSize: 7, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
-                                  ),
-                                ],
-                              ),
+                              child: const IranSaghfLogo(size: 96),
                             ),
                           ),
                         ),
                         const SizedBox(height: 19),
                         const Text('ایران سقف', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
-                          style: TextStyle(fontSize: 29, height: 1.4, fontWeight: FontWeight.w800, color: Colors.white)),
+                          style: TextStyle(fontSize: 29, height: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF172B3A))),
                         const SizedBox(height: 7),
                         const Text('مدیریت هوشمند سفارش و فروش', textAlign: TextAlign.center, textDirection: TextDirection.rtl,
-                          style: TextStyle(fontSize: 14, color: Color(0xFFD8EAF3), fontWeight: FontWeight.w500)),
+                          style: TextStyle(fontSize: 14, color: Color(0xFF172B3A), fontWeight: FontWeight.w500)),
                         const SizedBox(height: 25),
                         Container(
                           padding: const EdgeInsets.fromLTRB(19, 21, 19, 19),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF102B45),
+                            color: const Color(0xFFFFFFFF),
                             borderRadius: BorderRadius.circular(25),
                             border: Border.all(color: _cyan.withOpacity(.55), width: 1),
                             boxShadow: const [
@@ -399,7 +364,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               Text(
                                 _asSeller ? 'ورود فروشنده' : 'ورود مشتری',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white),
+                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF172B3A)),
                               ),
                               const SizedBox(height: 19),
                               Align(
@@ -417,8 +382,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 keyboardType: TextInputType.phone,
                                 textDirection: TextDirection.ltr,
                                 textAlign: TextAlign.left,
-                                style: const TextStyle(color: Color(0xFF102B43), fontSize: 15, fontWeight: FontWeight.w600),
-                                cursorColor: const Color(0xFF087FA7),
+                                style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 15, fontWeight: FontWeight.w600),
+                                cursorColor: const Color(0xFF2786B9),
                                 decoration: _inputDecoration(label: 'شماره موبایل', icon: Icons.phone_android_rounded),
                                 validator: (value) => PhoneFormat.validateMessage(value),
                               ),
@@ -426,14 +391,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               TextFormField(
                                 controller: _passwordController,
                                 obscureText: _obscurePassword,
-                                style: const TextStyle(color: Color(0xFF102B43), fontSize: 15, fontWeight: FontWeight.w600),
-                                cursorColor: const Color(0xFF087FA7),
+                                style: const TextStyle(color: Color(0xFFFFFFFF), fontSize: 15, fontWeight: FontWeight.w600),
+                                cursorColor: const Color(0xFF2786B9),
                                 decoration: _inputDecoration(
                                   label: 'رمز عبور',
                                   icon: Icons.lock_outline_rounded,
                                   suffix: IconButton(
                                     onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF1686A5)),
+                                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF176FA8)),
                                   ),
                                 ),
                                 validator: (value) {
@@ -509,7 +474,7 @@ class _RoleChoiceCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
-            color: const Color(0xFF102B45),
+            color: const Color(0xFFFFFFFF),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: _cyan.withOpacity(.45)),
           ),
@@ -529,9 +494,9 @@ class _RoleChoiceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(title, style: const TextStyle(color: Color(0xFF172B3A), fontSize: 16, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    Text(subtitle, style: const TextStyle(color: Color(0xFFB7DCE8), fontSize: 12)),
+                    Text(subtitle, style: const TextStyle(color: Color(0xFF788794), fontSize: 12)),
                   ],
                 ),
               ),
@@ -550,7 +515,7 @@ class _LoginArchitecturePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = const Color(0xFF5DD6E6).withOpacity(.06)
+      ..color = const Color(0xFF2786B9).withOpacity(.06)
       ..strokeWidth = 1;
     for (var i = -size.height; i < size.width + size.height; i += 28) {
       canvas.drawLine(Offset(i.toDouble(), 0), Offset(i - size.height, size.height), p);

@@ -3,6 +3,44 @@ import 'address.dart';
 
 enum OrderItemStatus { pending, preparing, ready, completed }
 
+enum CustomerItemDecision { pending, accepted, needsRevision }
+
+extension CustomerItemDecisionX on CustomerItemDecision {
+  String get label => switch (this) {
+    CustomerItemDecision.pending => 'هنوز بررسی نشده',
+    CustomerItemDecision.accepted => 'مورد تأیید مشتری',
+    CustomerItemDecision.needsRevision => 'نیازمند اصلاح فروشنده',
+  };
+}
+
+extension OrderItemStatusWorkflowX on OrderItemStatus {
+  String get label {
+    switch (this) {
+      case OrderItemStatus.pending:
+        return 'در انتظار آماده‌سازی';
+      case OrderItemStatus.preparing:
+        return 'در حال آماده‌سازی';
+      case OrderItemStatus.ready:
+        return 'آماده شده';
+      case OrderItemStatus.completed:
+        return 'تحویل شده';
+    }
+  }
+
+  bool canAdvanceTo(OrderItemStatus next) {
+    switch (this) {
+      case OrderItemStatus.pending:
+        return next == OrderItemStatus.preparing;
+      case OrderItemStatus.preparing:
+        return next == OrderItemStatus.ready;
+      case OrderItemStatus.ready:
+        return next == OrderItemStatus.completed;
+      case OrderItemStatus.completed:
+        return false;
+    }
+  }
+}
+
 /// وضعیت تأمین قلم از نظر فروشنده هنگام قیمت‌گذاری
 enum ItemSupplyMode {
   available,
@@ -45,6 +83,23 @@ enum OrderStatus {
 }
 
 extension OrderStatusX on OrderStatus {
+  /// Only the seller's next sequential fulfillment step is allowed.
+  bool canAdvanceTo(OrderStatus next) {
+    switch (this) {
+      case OrderStatus.confirmed:
+        return next == OrderStatus.preparing;
+      case OrderStatus.preparing:
+        return next == OrderStatus.ready;
+      case OrderStatus.ready:
+        return next == OrderStatus.delivered;
+      case OrderStatus.pendingPrice:
+      case OrderStatus.priced:
+      case OrderStatus.delivered:
+      case OrderStatus.cancelled:
+        return false;
+    }
+  }
+
   String get label {
     switch (this) {
       case OrderStatus.pendingPrice:
@@ -93,6 +148,8 @@ class OrderItem {
   final DateTime? readyAt;
   final DateTime? customerRequestedAt;
   final OrderItemStatus status;
+  final CustomerItemDecision customerDecision;
+  final String? customerItemNote;
   final ItemSupplyMode supplyMode;
   final String? supplyNote;
 
@@ -105,6 +162,8 @@ class OrderItem {
     this.readyAt,
     this.customerRequestedAt,
     this.status = OrderItemStatus.pending,
+    this.customerDecision = CustomerItemDecision.pending,
+    this.customerItemNote,
     this.supplyMode = ItemSupplyMode.available,
     this.supplyNote,
   });
@@ -124,6 +183,9 @@ class OrderItem {
     DateTime? customerRequestedAt,
     bool clearCustomerRequestedAt = false,
     OrderItemStatus? status,
+    CustomerItemDecision? customerDecision,
+    String? customerItemNote,
+    bool clearCustomerItemNote = false,
     ItemSupplyMode? supplyMode,
     String? supplyNote,
     bool clearSupplyNote = false,
@@ -139,6 +201,8 @@ class OrderItem {
           ? null
           : customerRequestedAt ?? this.customerRequestedAt,
       status: status ?? this.status,
+      customerDecision: customerDecision ?? this.customerDecision,
+      customerItemNote: clearCustomerItemNote ? null : (customerItemNote ?? this.customerItemNote),
       supplyMode: supplyMode ?? this.supplyMode,
       supplyNote: clearSupplyNote ? null : (supplyNote ?? this.supplyNote),
     );
@@ -153,6 +217,8 @@ class OrderItem {
         'readyAt': readyAt?.toIso8601String(),
         'customerRequestedAt': customerRequestedAt?.toIso8601String(),
         'status': status.name,
+        'customerDecision': customerDecision.name,
+        'customerItemNote': customerItemNote,
         'supplyMode': supplyMode.name,
         'supplyNote': supplyNote,
       };
@@ -172,6 +238,11 @@ class OrderItem {
         (e) => e.name == json['status'],
         orElse: () => OrderItemStatus.pending,
       ),
+      customerDecision: CustomerItemDecision.values.firstWhere(
+        (e) => e.name == json['customerDecision'],
+        orElse: () => CustomerItemDecision.pending,
+      ),
+      customerItemNote: json['customerItemNote'] as String?,
       supplyMode: ItemSupplyMode.values.firstWhere(
         (e) => e.name == json['supplyMode'],
         orElse: () => ItemSupplyMode.available,
@@ -200,6 +271,7 @@ class Order {
   final DateTime createdAt;
   final DeliveryType deliveryType;
   final String? deliveryAddressText;
+  final String? deliveryAddressTitle;
 
   const Order({
     required this.id,
@@ -220,6 +292,7 @@ class Order {
     required this.createdAt,
     this.deliveryType = DeliveryType.delivery,
     this.deliveryAddressText,
+    this.deliveryAddressTitle,
   });
 
   int get totalQuantity => items.fold(0, (sum, item) => sum + item.quantity);
@@ -242,12 +315,14 @@ class Order {
     double? quotedTotal,
     bool clearEstimatedTotal = false,
     String? sellerNote,
+    bool clearSellerNote = false,
     DateTime? quotedAt,
     DateTime? customerConfirmedAt,
     String? customerNote,
     String? sellerId,
     DeliveryType? deliveryType,
     String? deliveryAddressText,
+    String? deliveryAddressTitle,
   }) {
     return Order(
       id: id,
@@ -261,13 +336,14 @@ class Order {
       items: items ?? this.items,
       estimatedTotal: clearEstimatedTotal ? null : estimatedTotal ?? this.estimatedTotal,
       quotedTotal: quotedTotal ?? this.quotedTotal,
-      sellerNote: sellerNote ?? this.sellerNote,
+      sellerNote: clearSellerNote ? null : sellerNote ?? this.sellerNote,
       quotedAt: quotedAt ?? this.quotedAt,
       customerConfirmedAt: customerConfirmedAt ?? this.customerConfirmedAt,
       customerNote: customerNote ?? this.customerNote,
       createdAt: createdAt,
       deliveryType: deliveryType ?? this.deliveryType,
       deliveryAddressText: deliveryAddressText ?? this.deliveryAddressText,
+      deliveryAddressTitle: deliveryAddressTitle ?? this.deliveryAddressTitle,
     );
   }
 
@@ -290,6 +366,7 @@ class Order {
         'createdAt': createdAt.toIso8601String(),
         'deliveryType': deliveryType.code,
         'deliveryAddressText': deliveryAddressText,
+        'deliveryAddressTitle': deliveryAddressTitle,
       };
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -319,6 +396,7 @@ class Order {
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
       deliveryType: deliveryTypeFromCode(json['deliveryType'] as String?),
       deliveryAddressText: json['deliveryAddressText'] as String?,
+      deliveryAddressTitle: json['deliveryAddressTitle'] as String?,
     );
   }
 }

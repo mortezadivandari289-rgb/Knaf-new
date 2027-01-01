@@ -19,6 +19,7 @@ class CartScreen extends StatefulWidget {
   final void Function(int index, int quantity) onQuantityChanged;
   final void Function(int index, DateTime? date) onRequestedAtChanged;
   final VoidCallback? onOrderPlaced;
+  final VoidCallback? onAddMoreProducts;
 
   const CartScreen({
     super.key,
@@ -28,6 +29,7 @@ class CartScreen extends StatefulWidget {
     required this.onQuantityChanged,
     required this.onRequestedAtChanged,
     this.onOrderPlaced,
+    this.onAddMoreProducts,
   });
 
   @override
@@ -93,6 +95,44 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  Future<void> _addAddressInline() async {
+    final title = TextEditingController();
+    final fullAddress = TextEditingController();
+    final phone = TextEditingController();
+    var makeDefault = AddressStore.instance.addresses.isEmpty;
+    final created = await showDialog<DeliveryAddress>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setLocal) => AlertDialog(
+        title: const Text('افزودن آدرس جدید'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان آدرس *', hintText: 'مثلاً منزل یا محل کار')),
+          TextField(controller: fullAddress, maxLines: 3, decoration: const InputDecoration(labelText: 'آدرس کامل *')),
+          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تلفن (اختیاری)')),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('ثبت به‌عنوان آدرس پیش‌فرض'), value: makeDefault, onChanged: (v) => setLocal(() => makeDefault = v ?? false)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          ElevatedButton(onPressed: () {
+            if (title.text.trim().isEmpty || fullAddress.text.trim().isEmpty) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('عنوان و آدرس کامل الزامی است.')));
+              return;
+            }
+            Navigator.pop(dialogContext, DeliveryAddress(
+              id: 'addr_${DateTime.now().microsecondsSinceEpoch}', title: title.text.trim(),
+              fullAddress: fullAddress.text.trim(), phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
+              isDefault: makeDefault,
+            ));
+          }, child: const Text('ذخیره آدرس')),
+        ],
+      )),
+    );
+    title.dispose(); fullAddress.dispose(); phone.dispose();
+    if (created == null || !mounted) return;
+    await AddressStore.instance.add(created);
+    if (!mounted) return;
+    setState(() => _selectedAddressId = created.id);
+  }
+
   void _submitOrder() {
     if (widget.cartItems.isEmpty) return;
     final addresses = AddressStore.instance.addresses;
@@ -120,7 +160,8 @@ class _CartScreenState extends State<CartScreen> {
       cartItems: List<CartLine>.from(widget.cartItems),
       customerNote: note.isEmpty ? null : note,
       deliveryType: _deliveryType,
-      deliveryAddressText: selectedAddress?.fullAddress,
+      deliveryAddressText: _deliveryType == DeliveryType.delivery ? selectedAddress?.fullAddress : null,
+      deliveryAddressTitle: _deliveryType == DeliveryType.delivery ? selectedAddress?.title : null,
     );
     _noteCtrl.clear();
     widget.onOrderPlaced?.call();
@@ -201,26 +242,35 @@ class _CartScreenState extends State<CartScreen> {
         final pendingOrders = OrderStore.instance
             .ordersForCustomer(widget.customerId)
             .where((order) =>
-                order.status == OrderStatus.pendingPrice ||
-                order.status == OrderStatus.priced)
+                order.status != OrderStatus.delivered &&
+                order.status != OrderStatus.cancelled)
             .toList();
         final cartItems = widget.cartItems;
-        final count = cartItems.fold<int>(0, (s, l) => s + l.quantity);
+        final count = cartItems.length;
         final isEmpty = cartItems.isEmpty && pendingOrders.isEmpty;
 
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(title: const Text('سبد خرید')),
           body: isEmpty
-              ? const Center(child: Text('سبد خرید خالی است'))
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('سبد خرید خالی است'),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(onPressed: widget.onAddMoreProducts, icon: const Icon(Icons.add_shopping_cart_rounded), label: const Text('افزودن کالا')),
+                ]))
               : ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+                      onPressed: widget.onAddMoreProducts,
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
+                      label: const Text('افزودن قلم کالای دیگر'),
+                    )),
                     if (pendingOrders.isNotEmpty) ...[
                       const Padding(
                         padding: EdgeInsets.only(bottom: 10),
                         child: Text(
-                          'سفارش‌های در انتظار تأیید نهایی',
+                          'سفارش‌های فعال (تا زمان تحویل)',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
                         ),
                       ),
@@ -373,12 +423,14 @@ class _CartScreenState extends State<CartScreen> {
                                       prefixIcon: Icon(Icons.location_on_outlined),
                                     ),
                                     items: AddressStore.instance.addresses.map((a) =>
-                                      DropdownMenuItem(value: a.id, child: Text(
-                                        '${a.title} — ${a.fullAddress}',
-                                        overflow: TextOverflow.ellipsis,
-                                      ))).toList(),
+                                      DropdownMenuItem(value: a.id, child: Text(a.title, overflow: TextOverflow.ellipsis))).toList(),
                                     onChanged: (value) => setState(() => _selectedAddressId = value),
                                   ),
+                                TextButton.icon(
+                                  onPressed: _addAddressInline,
+                                  icon: const Icon(Icons.add_location_alt_outlined),
+                                  label: const Text('افزودن آدرس جدید'),
+                                ),
                               ],
                               const SizedBox(height: 8),
                               TextField(
@@ -392,8 +444,8 @@ class _CartScreenState extends State<CartScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('مجموع تعداد کالاها'),
-                                  Text('$count عدد',
+                                  const Text('تعداد اقلام متفاوت'),
+                                  Text('$count قلم',
                                       style: const TextStyle(fontWeight: FontWeight.bold)),
                                 ],
                               ),

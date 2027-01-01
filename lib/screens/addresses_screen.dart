@@ -16,14 +16,20 @@ class AddressesScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) => AlertDialog(
         title: Text(existing == null ? 'آدرس جدید' : 'ویرایش آدرس'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان (مثلاً منزل)')),
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان آدرس *', hintText: 'مثلاً منزل یا محل کار')),
           TextField(controller: addr, maxLines: 3, decoration: const InputDecoration(labelText: 'آدرس کامل')),
           TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تلفن (اختیاری)')),
           CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('آدرس پیش‌فرض'), value: isDefault, onChanged: (v) => setLocal(() => isDefault = v ?? false)),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+          ElevatedButton(onPressed: () {
+            if (title.text.trim().isEmpty || addr.text.trim().isEmpty) {
+              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('عنوان و آدرس کامل الزامی است.')));
+              return;
+            }
+            Navigator.pop(ctx, true);
+          }, child: const Text('ذخیره')),
         ],
       )),
     );

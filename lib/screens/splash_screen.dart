@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'login_screen.dart';
+import '../widgets/iransaghf_logo.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -11,11 +13,12 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _navigationTimer;
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    Future.delayed(const Duration(milliseconds: 3800), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 3800), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -26,6 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   void dispose() {
+    _navigationTimer?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -77,64 +81,7 @@ class _SplashContent extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const SizedBox(height: 8),
-                  Container(
-                    width: 174,
-                    height: 174,
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(38),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF6FE6F2), Color(0xFF167FAD), Color(0xFF0A416F)],
-                      ),
-                      boxShadow: [
-                        BoxShadow(color: Color(0x6635C7E4), blurRadius: 38, spreadRadius: 2),
-                        BoxShadow(color: Colors.black45, blurRadius: 24, offset: Offset(0, 15)),
-                      ],
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF09233D),
-                        borderRadius: BorderRadius.circular(31),
-                        border: Border.all(color: const Color(0xFFB7F5F8).withOpacity(.65), width: 1.2),
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Positioned.fill(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(30),
-                              child: CustomPaint(painter: _LogoGridPainter()),
-                            ),
-                          ),
-                          const Positioned(
-                            top: 18,
-                            left: 0,
-                            right: 0,
-                            height: 28,
-                            child: CustomPaint(painter: _MonogramRoofPainter()),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.only(top: 19),
-                            child: Row(
-                              textDirection: TextDirection.ltr,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text('I', style: TextStyle(fontSize: 86, height: .98, fontWeight: FontWeight.w900, color: Color(0xFF5AD6E8), letterSpacing: -3)),
-                                Text('S', style: TextStyle(fontSize: 86, height: .98, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -3)),
-                              ],
-                            ),
-                          ),
-                          const Positioned(
-                            bottom: 17,
-                            child: Text('IRAN SAGHF', style: TextStyle(color: Color(0xFFBFEFF4), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 2.8)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  const IranSaghfLogo(size: 174),
                   const SizedBox(height: 34),
                   const Text(
                     'ایران سقف',
