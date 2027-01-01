@@ -422,7 +422,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Positioned(
                             left: 0, top: 0, bottom: 0, width: 175,
-                            child: Image.asset('assets/category_roof.webp',
+                            child: Image.asset('assets/iransaghf_promo_banner.webp',
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                           ),
