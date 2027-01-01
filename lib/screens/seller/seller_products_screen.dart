@@ -484,7 +484,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Color(0xFF1388A8),
+          backgroundColor: AppColors.primary,
           foregroundColor: AppColors.textPrimary,
         ),
         chipTheme: Theme.of(context).chipTheme.copyWith(
