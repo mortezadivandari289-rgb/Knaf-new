@@ -19,6 +19,7 @@ import '../../widgets/exit_confirmation_scope.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/three_d_icon.dart';
 import '../../widgets/iransaghf_3d_icons.dart';
+import '../../widgets/iransaghf_logo.dart';
 
 class SellerHomeScreen extends StatefulWidget {
   const SellerHomeScreen({super.key});
@@ -78,7 +79,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   color: const Color(0xFFE5F5F0),
                 ),
                 alignment: Alignment.center,
-                child: const _IranSaghfMark(compact: true),
+                child: const IranSaghfLogo(size: 32),
               ),
               const SizedBox(width: 11),
               Column(
@@ -103,7 +104,7 @@ class _SellerHomeScreenState extends State<SellerHomeScreen> {
                   tooltip: 'اعلان‌های مشتریان',
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
                   icon: Stack(clipBehavior: Clip.none, children: [
-                    const Icon(Icons.notifications_outlined),
+                    const ThreeDIcon(icon: Icons.notifications_rounded, color: Color(0xFFFFC928), size: 23),
                     if (unread > 0) Positioned(right: -6, top: -5, child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                       decoration: const BoxDecoration(color: Color(0xFFE84949), shape: BoxShape.circle),
