@@ -19,6 +19,8 @@ import 'biometric_settings_screen.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/three_d_icon.dart';
 import '../widgets/iransaghf_3d_icons.dart';
+import 'notifications_screen.dart';
+import '../widgets/iransaghf_logo.dart';
 
 String _customerNavAsset(IranSaghfIconKind kind) {
   switch (kind) {
@@ -326,8 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         IconButton(
                           tooltip: 'سبد خرید',
                           onPressed: () => _selectTab(1),
-                          icon: const Icon(Icons.shopping_cart_outlined,
-                              color: Color(0xFF174C7E), size: 29),
+                          icon: Image.asset('assets/icons/cart.png', width: 34, height: 34, fit: BoxFit.contain),
                         ),
                         if (_cart.isNotEmpty)
                           Positioned(
@@ -349,8 +350,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Image.asset('assets/iransaghf_launcher.png',
-                              width: 42, height: 42, fit: BoxFit.contain),
+                            const IranSaghfLogo(size: 42),
                             const SizedBox(width: 6),
                             const Text('ایران سقف',
                               style: TextStyle(color: Color(0xFF174C7E),
@@ -365,9 +365,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     const Spacer(),
                     IconButton(
                       tooltip: 'اعلان‌ها',
-                      onPressed: () => _selectTab(0),
-                      icon: const Icon(Icons.notifications_none_rounded,
-                        color: Color(0xFF174C7E), size: 29),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                      icon: const ThreeDIcon(icon: Icons.notifications_rounded, color: Color(0xFFFFC928), size: 25),
                     ),
                   ],
                 ),
@@ -416,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: InkWell(
                     onTap: _openShop,
                     child: SizedBox(
-                      height: 174,
+                      height: 154,
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -427,16 +426,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                           ),
                           Positioned(
-                            left: 130, top: 0, bottom: 0, width: 85,
+                            left: 130, top: 0, bottom: 0, width: 105,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [const Color(0x0007518B), const Color(0xFF07518B)],
+                                  colors: [const Color(0x00176FA8), const Color(0xE6174F7C), const Color(0xFF0C3D68)],
+                                  stops: const [0, .48, 1],
                                   begin: Alignment.centerLeft, end: Alignment.centerRight)),
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(17, 16, 17, 15),
+                            padding: const EdgeInsets.fromLTRB(15, 10, 17, 10),
                             child: Align(
                               alignment: Alignment.centerRight,
                               child: SizedBox(
@@ -445,14 +445,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Text('کیفیت بالا',
+                                    const Text('کیفیت بالا', textAlign: TextAlign.right,
                                       style: TextStyle(color: Colors.white,
-                                        fontSize: 22, height: 1.35, fontWeight: FontWeight.w900)),
+                                        fontSize: 22, height: 1.25, fontWeight: FontWeight.w900)),
                                     const SizedBox(height: 2),
-                                    const Text('قیمت مناسب',
+                                    const Text('قیمت مناسب', textAlign: TextAlign.right,
                                       style: TextStyle(color: Color(0xFFFFD23F),
-                                        fontSize: 26, height: 1.25, fontWeight: FontWeight.w900)),
-                                    const SizedBox(height: 12),
+                                        fontSize: 25, height: 1.2, fontWeight: FontWeight.w900)),
+                                    const SizedBox(height: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 17, vertical: 9),
