@@ -4,6 +4,7 @@ class AppColors {
   static const Color primary = Color(0xFF2786B9);
   static const Color primaryDark = Color(0xFF176FA8);
   static const Color primaryLight = Color(0xFFEAF2FC);
+  static const Color accent = Color(0xFFFFC928);
   static const Color grey = Color(0xFF8996A1);
   static const Color greyLight = Color(0xFFE7EBEF);
   static const Color greyDark = Color(0xFF788794);
@@ -52,12 +53,12 @@ class AppTheme {
       titleLarge: appliedTextTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
       titleMedium: appliedTextTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.45),
       titleSmall: appliedTextTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.45),
-      bodyLarge: appliedTextTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400, height: 1.7),
-      bodyMedium: appliedTextTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w400, height: 1.65),
-      bodySmall: appliedTextTheme.bodySmall?.copyWith(fontWeight: FontWeight.w400, height: 1.55),
-      labelLarge: appliedTextTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-      labelMedium: appliedTextTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500),
-      labelSmall: appliedTextTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500),
+      bodyLarge: appliedTextTheme.bodyLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w400, height: 1.7),
+      bodyMedium: appliedTextTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.w400, height: 1.65),
+      bodySmall: appliedTextTheme.bodySmall?.copyWith(fontSize: 13, fontWeight: FontWeight.w400, height: 1.55),
+      labelLarge: appliedTextTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+      labelMedium: appliedTextTheme.labelMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
+      labelSmall: appliedTextTheme.labelSmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
     );
 
     return base.copyWith(
