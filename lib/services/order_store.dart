@@ -207,6 +207,23 @@ class OrderStore extends ChangeNotifier {
     return updated;
   }
 
+  Order? customerRemovePendingItem({required String orderId, required String itemId}) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.pendingPrice || !current.items.any((item) => item.id == itemId)) return null;
+    final removed = current.items.firstWhere((item) => item.id == itemId);
+    final remaining = current.items.where((item) => item.id != itemId).toList(growable: false);
+    final updated = current.copyWith(items: remaining, status: remaining.isEmpty ? OrderStatus.cancelled : current.status, clearEstimatedTotal: true);
+    _orders[index] = updated;
+    _notify('ویرایش سفارش توسط مشتری', remaining.isEmpty
+        ? 'مشتری سفارش ${updated.orderNumber} را حذف کرد.'
+        : 'مشتری قلم «${removed.productName}» را از سفارش ${updated.orderNumber} حذف کرد.', orderId: updated.id, recipientRole: 'seller');
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
   Order? customerEditPendingItem({required String orderId, required String itemId, required int quantity, DateTime? requestedAt, bool clearRequestedAt = false}) {
     final index = _orders.indexWhere((o) => o.id == orderId);
     if (index < 0 || quantity < 1) return null;
