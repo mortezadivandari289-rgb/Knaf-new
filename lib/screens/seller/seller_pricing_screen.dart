@@ -381,6 +381,15 @@ class _SellerPricingScreenState extends State<SellerPricingScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text('تعداد: ${item.quantity}', style: const TextStyle(color: Color(0xFF5A7A8C), fontSize: 13)),
+                    if ((item.customerItemNote ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE0A52B))),
+                        child: Text('توضیح مشتری: ${item.customerItemNote}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF8A5200))),
+                      ),
+                    ],
                     if (item.customerDecision != CustomerItemDecision.pending)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
