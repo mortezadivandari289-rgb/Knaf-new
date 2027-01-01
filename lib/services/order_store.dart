@@ -178,7 +178,7 @@ class OrderStore extends ChangeNotifier {
     if (index < 0) return null;
     final current = _orders[index];
     if (current.status != OrderStatus.priced) return null;
-    if (current.items.isEmpty || current.items.any((item) => item.customerDecision != CustomerItemDecision.accepted)) return null;
+    if (current.items.isEmpty) return null;
 
     final extra = customerNote?.trim();
     String? merged = current.customerNote;
@@ -202,6 +202,28 @@ class OrderStore extends ChangeNotifier {
       orderId: updated.id,
       recipientRole: 'seller',
     );
+    notifyListeners();
+    _persist(updated);
+    return updated;
+  }
+
+  Order? customerSetItemNote({required String orderId, required String itemId, required String? note}) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index < 0) return null;
+    final current = _orders[index];
+    if (current.status != OrderStatus.pendingPrice && current.status != OrderStatus.priced) return null;
+    final itemIndex = current.items.indexWhere((item) => item.id == itemId);
+    if (itemIndex < 0) return null;
+    final clean = note?.trim() ?? '';
+    final old = current.items[itemIndex];
+    if ((old.customerItemNote ?? '') == clean) return current;
+    final items = List<OrderItem>.from(current.items);
+    items[itemIndex] = old.copyWith(customerItemNote: clean.isEmpty ? null : clean, clearCustomerItemNote: clean.isEmpty);
+    final updated = current.copyWith(items: items);
+    _orders[index] = updated;
+    if (clean.isNotEmpty) {
+      _notify('توضیح مشتری درباره یک قلم', 'مشتری درباره «${old.productName}» در سفارش ${updated.orderNumber} توضیحی ثبت کرده است.', orderId: updated.id, recipientRole: 'seller');
+    }
     notifyListeners();
     _persist(updated);
     return updated;
