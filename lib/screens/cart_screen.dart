@@ -19,6 +19,7 @@ class CartScreen extends StatefulWidget {
   final void Function(int index, int quantity) onQuantityChanged;
   final void Function(int index, DateTime? date) onRequestedAtChanged;
   final VoidCallback? onOrderPlaced;
+  final VoidCallback? onAddMoreProducts;
 
   const CartScreen({
     super.key,
@@ -28,6 +29,7 @@ class CartScreen extends StatefulWidget {
     required this.onQuantityChanged,
     required this.onRequestedAtChanged,
     this.onOrderPlaced,
+    this.onAddMoreProducts,
   });
 
   @override
@@ -244,17 +246,26 @@ class _CartScreenState extends State<CartScreen> {
                 order.status != OrderStatus.cancelled)
             .toList();
         final cartItems = widget.cartItems;
-        final count = cartItems.fold<int>(0, (s, l) => s + l.quantity);
+        final count = cartItems.length;
         final isEmpty = cartItems.isEmpty && pendingOrders.isEmpty;
 
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(title: const Text('سبد خرید')),
           body: isEmpty
-              ? const Center(child: Text('سبد خرید خالی است'))
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('سبد خرید خالی است'),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(onPressed: widget.onAddMoreProducts, icon: const Icon(Icons.add_shopping_cart_rounded), label: const Text('افزودن کالا')),
+                ]))
               : ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+                      onPressed: widget.onAddMoreProducts,
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
+                      label: const Text('افزودن قلم کالای دیگر'),
+                    )),
                     if (pendingOrders.isNotEmpty) ...[
                       const Padding(
                         padding: EdgeInsets.only(bottom: 10),
@@ -433,8 +444,8 @@ class _CartScreenState extends State<CartScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('مجموع تعداد کالاها'),
-                                  Text('$count عدد',
+                                  const Text('تعداد اقلام متفاوت'),
+                                  Text('$count قلم',
                                       style: const TextStyle(fontWeight: FontWeight.bold)),
                                 ],
                               ),
