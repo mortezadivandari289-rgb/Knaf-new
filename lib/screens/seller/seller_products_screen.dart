@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/product_photo.dart';
 import '../../models/product.dart';
 import '../../services/product_store.dart';
 import '../../theme/app_theme.dart';
@@ -598,7 +599,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
                   leading: Container(
                     width: 46, height: 46,
                     decoration: BoxDecoration(color: const Color(0xFF159B68).withOpacity(.13), borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.inventory_2_rounded, color: Color(0xFF159B68), size: 25),
+                    child: ProductPhoto(category: p.category, name: p.name, subCategory: p.subCategory, size: 34),
                   ),
                   title: Text(p.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
                   subtitle: Padding(

@@ -20,6 +20,17 @@ import '../widgets/product_photo.dart';
 import '../widgets/three_d_icon.dart';
 import '../widgets/iransaghf_3d_icons.dart';
 
+String _customerNavAsset(IranSaghfIconKind kind) {
+  switch (kind) {
+    case IranSaghfIconKind.tracking: return 'assets/icons/order_tracking.png';
+    case IranSaghfIconKind.cart: return 'assets/icons/cart.png';
+    case IranSaghfIconKind.home: return 'assets/icons/home.png';
+    case IranSaghfIconKind.invoice: return 'assets/icons/my_orders.png';
+    case IranSaghfIconKind.profile: return 'assets/icons/profile.png';
+    default: return 'assets/icons/tools.png';
+  }
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -192,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IranSaghf3DIcon(kind: IranSaghfIconKind.home, size: 66),
+                      Image.asset('assets/icons/home.png', width: 66, height: 66, fit: BoxFit.contain),
                       const SizedBox(height: 2),
                       Text('خانه', style: TextStyle(
                         color: _currentIndex == 2 ? const Color(0xFF078B7C) : const Color(0xFF738391),
@@ -225,7 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  IranSaghf3DIcon(kind: kind, size: 39),
+                  Image.asset(_customerNavAsset(kind), width: 39, height: 39, fit: BoxFit.contain),
                   if (badge > 0)
                     Positioned(
                       top: -5, right: -8,
@@ -483,7 +494,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(child: Center(child: ProductPhoto(category: category, name: title))),
+              Expanded(child: Center(child: ProductPhoto(category: category, name: title, size: 104))),
               const SizedBox(height: 5),
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Color(0xFF344451), fontSize: 11, fontWeight: FontWeight.w800)),

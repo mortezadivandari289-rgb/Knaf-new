@@ -83,7 +83,7 @@ class OrdersScreen extends StatelessWidget {
                         color: AppColors.primary.withOpacity(.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary),
+                      child: Image.asset('assets/icons/my_orders.png', width: 30, height: 30, fit: BoxFit.contain),
                     ),
                     title: Text(
                       'فاکتور شماره ${order.orderNumber}',
